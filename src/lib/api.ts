@@ -137,3 +137,22 @@ export type Recommendation = {
 export function getTeacherRecommendations(jobId?: number) {
   return apiFetch<Recommendation[]>('/teacher/recommendations' + (jobId ? '?job_id=' + jobId : ''))
 }
+
+export async function downloadTeacherZip(jobId: number, resumeIds: number[]) {
+  const response = await fetch(API_BASE_URL + '/teacher/resumes/zip', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + getToken() },
+    body: JSON.stringify({ job_id: jobId, resume_ids: resumeIds }),
+  })
+  if (!response.ok) {
+    const body = await response.json().catch(() => ({}))
+    throw new Error(typeof body.detail === 'string' ? body.detail : '暂时无法下载简历')
+  }
+  const link = document.createElement('a')
+  link.href = URL.createObjectURL(await response.blob())
+  link.download = 'authorized-resumes.zip'
+  document.body.append(link)
+  link.click()
+  link.remove()
+  window.setTimeout(() => URL.revokeObjectURL(link.href), 1000)
+}
