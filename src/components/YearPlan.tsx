@@ -62,15 +62,21 @@ function phaseGuide(direction: string, phase: number, skills: string[] = [], ste
     pitfalls: generated.pitfalls?.length ? generated.pitfalls : ['只展示最终截图，没有保留输入、版本和失败记录', '只描述“学会了”，没有给出可检查的结果'],
   }
   if (phase <= 0) {
+    const task = step?.task.trim()
+    const result = step?.result.trim()
     return {
-      objective: `本周围绕 ${blueprint.focus} 完成一个小实验，留下可以检查的过程记录。`,
+      objective: task || `本周围绕 ${blueprint.focus} 完成一个小实验，留下可以检查的过程记录。`,
       guidance: generated.guidance?.length ? generated.guidance : [
-        `准备 ${blueprint.tools.slice(0, 2).join('、')} 环境并记录版本，确认示例可以正常运行。`,
-        `选择一个小输入，先跑通基线，再只修改一个参数或步骤进行对照。`,
-        `保存输入、关键参数、输出截图和一次失败记录，不要只保留最终结果。`,
-        `用三句话写复盘：做了什么、结果怎样、下一次准备改什么。`,
+        `围绕「${step?.title || blueprint.focus}」准备可用的材料、样例数据或工具，先确认任务的输入是什么。`,
+        task ? `完成本周指定任务：${task}` : '先独立走通一个小样例，确认操作能够完成。',
+        result ? `按本周完成标准整理成果：${result}` : '保留实际操作的输入、输出和过程中遇到的一个问题。',
+        '写出一条可以复现的操作记录，说明结果是否达标以及下次需要改进的地方。',
       ],
       ...common,
+      deliverables: generated.deliverables?.length ? generated.deliverables :
+        [result || '本周可检查的练习成果', '操作记录或结果截图'],
+      acceptance: generated.acceptance?.length ? generated.acceptance :
+        [result || '能独立完成本周任务', '对照本周完成标准，标出仍未完成的内容'],
     }
   }
   if (phase === 1) {
