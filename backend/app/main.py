@@ -999,6 +999,11 @@ class Step(BaseModel):
     title: str = Field(min_length=1,max_length=120)
     task: str = Field(min_length=1,max_length=400)
     result: str = Field(min_length=1,max_length=240)
+    guidance: list[str] = Field(default_factory=list,max_length=6)
+    resources: list[str] = Field(default_factory=list,max_length=5)
+    deliverables: list[str] = Field(default_factory=list,max_length=5)
+    acceptance: list[str] = Field(default_factory=list,max_length=5)
+    pitfalls: list[str] = Field(default_factory=list,max_length=5)
 
 
 class Roadmap(BaseModel):
@@ -1039,7 +1044,16 @@ async def _ask(schema, instruction, data, demo):
     for attempt in range(2):
         answer = await ai_service.complete(instruction,prompt)
         try:
-            return _ai_data(schema,ai_service._parse_json(answer,demo))
+            value = _ai_data(schema,ai_service._parse_json(answer,demo))
+            if schema is Roadmap:
+                def compact_step(step: dict[str, Any]) -> dict[str, Any]:
+                    return {key: item for key, item in step.items() if item not in (None, [], '')}
+                value['weeks'] = [compact_step(step) for step in value['weeks']]
+                if value.get('outlook') is not None:
+                    value['outlook'] = [compact_step(step) for step in value['outlook']]
+                if not value.get('outlook'):
+                    value.pop('outlook', None)
+            return value
         except (HTTPException,AIError):
             if attempt: raise
             instruction += " 严格按以下结构返回，不得增加层级。"+_json(schema.model_json_schema())
@@ -1173,9 +1187,9 @@ async def roadmap(req:GrowthRequest,user=Depends(student_only)):
     with get_db() as db:
         profile=_profile(db,user["id"])
     return await _ask(Roadmap,
-        "根据方向、年级、可投入时间和已有基础设计一年的中文成长路线。只返回 {weeks:[{title,task,result}],outlook:[{title,task,result}]}。weeks 仅首月，恰好四项，每周一个具体任务、方法及可检查的成果。outlook 恰好三项，按顺序为第2–3月巩固基础、第4–6月独立项目、第7–12月岗位实践。远期只写阶段建议和代表性成果，不拆周。各字段不超过100字，避免重复。",
+        "根据方向、年级、可投入时间和已有基础设计一年的中文成长路线。只返回 {weeks:[Step],outlook:[Step]}。Step 必须包含 title、task、result、guidance、resources、deliverables、acceptance、pitfalls。weeks 仅首月，恰好四项，每周一个具体任务、操作步骤和可检查成果。outlook 恰好三项，按顺序为第2–3月巩固基础、第4–6月独立项目、第7–12月岗位实践。每个远期阶段要给 3–5 条具体操作步骤、2–4 个推荐资源或工具、2–3 个阶段产出、2–3 个验收标准和 1–3 个常见问题。资源写官方文档、课程、工具或可执行的学习材料名称，不要编造链接。每个数组元素不超过80字，避免空泛表述。",
         {**req.model_dump(),"skills_known":profile["skills"],"grade":profile["grade"],"projects":profile["projects"]},
-        dict(weeks=[dict(title=s,task="为"+s+"完成一次小实验",result="提交实验结果及一条改进记录") for s in (req.skills*4)[:4]]))
+        dict(weeks=[dict(title=s,task="为"+s+"完成一次小实验",result="提交实验结果及一条改进记录") for s in (req.skills*4)[:4]], outlook=None))
 
 
 def _discoverable(db, job, student_id=None):
@@ -1508,8 +1522,8 @@ async def next_stage(jid: int, user=Depends(student_only)):
     skill = (target["match"]["missing_skills"] or target["job"]["analysis"]["required_skills"])[0]
     plan = await _ask(
         Roadmap,
-        "对照目标岗位、学生年级、测评和面试短板，设计本月四周实践。衔接上期成果和年度方向，不重复已完成内容。仅返回 {weeks:[{title,task,result}]}，恰好4项，result 为可核实标准，每个字段不超过100字。"
-        + ("另在同一个对象增加 outlook 数组，恰好三项，每项为 {title,task,result}，依次概述第2–3月基础、第4–6月项目、第7–12月岗位实践。不要拆周。" if stage==1 else ""),
+        "对照目标岗位、学生年级、测评和面试短板，设计本月四周实践。衔接上期成果和年度方向，不重复已完成内容。返回 {weeks:[Step],outlook:[Step]}，weeks 恰好4项。每个 Step 都要包含 title、task、result、guidance、resources、deliverables、acceptance、pitfalls。每周 guidance 写清操作步骤。"
+        + ("outlook 恰好三项，每项写 3–5 条具体操作步骤、2–4 个推荐资源或工具、2–3 个阶段产出、2–3 个验收标准和 1–3 个常见问题，依次概述第2–3月基础、第4–6月项目、第7–12月岗位实践。" if stage==1 else "outlook 传入上一阶段已有的长期建议并保持内容连续，不要清空。"),
         info,
         dict(
             weeks=[
@@ -1518,7 +1532,7 @@ async def next_stage(jid: int, user=Depends(student_only)):
                     ["入门实验", "对照实验", "工程实践", "项目展示"],
                     ["记录运行结果", "对比两组指标", "提交测试记录", "提交演示和复现方法"],
                 )
-            ]
+            ], outlook=target["stages"][-1]["plan"].get("outlook") if target["stages"] else None
         ),
     )
     with get_db() as db:

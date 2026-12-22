@@ -1,4 +1,4 @@
-import { JobOutlook,type Plan } from './YearPlan'
+import { DetailedGuide, JobOutlook,type Plan } from './YearPlan'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { apiFetch } from '../lib/api'
@@ -98,7 +98,7 @@ export function Target({ compact = false }: { compact?: boolean }) {
         </button>
       </div>
       <h2>{title}</h2>
-      <JobOutlook key={stage?.id} stage={(stage?.stage??1)+(week===4?1:0)} plan={stages[stages.length-1]?.plan} skills={match.missing_skills.length?match.missing_skills:job.analysis.required_skills??[]}/>
+      <JobOutlook key={stage?.id} direction={job.title} stage={(stage?.stage??1)+(week===4?1:0)} plan={stages[stages.length-1]?.plan} skills={match.missing_skills.length?match.missing_skills:job.analysis.required_skills??[]}/>
       <div className="learning-split">
         <div>
           <h3>{task?'第 '+stage.stage+' 月 · 每周任务':status}</h3>

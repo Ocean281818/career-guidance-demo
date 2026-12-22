@@ -1,4 +1,4 @@
-import {Timeline,directionOutlook,type Plan} from '../components/YearPlan'
+import {DetailedGuide,Timeline,directionOutlook,type Plan} from '../components/YearPlan'
 import { useEffect, useState,useRef } from 'react'
 import { Assessment, Stories, Target } from '../components/Learning'
 import { Classroom } from '../components/Classroom'
@@ -167,6 +167,7 @@ export function GrowthPage(){
           <div className="weeks">{weeks.map((w,i)=><button className="secondary-button" key={i} aria-pressed={view===i} disabled={!!busy} onClick={()=>{setView(i);setNote('')}}>{progress[i]&&<Icon name="check" size={14}/>}第 {i+1} 周</button>)}</div>
         </>}
         <h3>{step.title}</h3><p>{step.task}</p><p className="muted">{phase?'建议成果':'完成标准'} · {step.result}</p>
+        {phase&&<DetailedGuide direction={direction} phase={selected} step={phase} skills={track.slice(2,6)}/>}
         {recorded?<><p className="notice">{recorded}</p><button className="text-button" disabled={!!busy} onClick={()=>addProject(recorded)}>将成果加入项目经历 <Icon name="plus"/></button></>:canSave?<><label>{phase?'阶段回顾':'我的实践成果'} <small>还可填 {800-proof.length} 字</small>
         <textarea rows={3} maxLength={800} disabled={!!busy} value={proof} placeholder="记录具体做了什么、学到了什么，或粘贴作品链接" onChange={e=>setDrafts({...drafts,[draftKey]:e.target.value})}/></label>
         <button className="primary-button" disabled={!!busy||!proof.trim()} onClick={finish}>{busy==='完成'?'正在保存…':phase?'保存阶段成果':'保存成果并完成本周'}</button></>:<button className="text-button" onClick={()=>{setPeriod(active);setView(Math.min(done,3))}}>返回当前任务 <Icon name="arrow"/></button>}
