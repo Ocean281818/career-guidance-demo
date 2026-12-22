@@ -1,0 +1,29 @@
+import type { JobApi } from './api'
+
+export function jobKind(job: JobApi) {
+  if (job.data_kind === 'public') return 'public'
+  if (job.data_kind === 'demo_template' || (job.company === '示例企业' && job.analysis?.summary === '演示岗位，仅用于体验。')) return 'sample'
+  return 'user'
+}
+
+export function jobTitle(job?: JobApi) {
+  if (!job) return ''
+  return jobKind(job) === 'sample' ? job.title.replace(/^岗位样例 · /, '') : job.title
+}
+
+export function companyName(job: JobApi) {
+  return jobKind(job) === 'sample' ? job.company.replace(/^岗位样例企业 · /, '') : job.company
+}
+
+export const kindLabels = { public: '公开岗位', sample: '岗位样例', user: '自录岗位' }
+
+export function jobOption(job: JobApi) {
+  const title = jobKind(job) === 'sample' ? '样例 · ' + jobTitle(job) : job.title
+  return [title, companyName(job)].filter(Boolean).join(' · ')
+}
+
+export function orderJobs<T extends JobApi>(jobs: T[]) {
+  return [...jobs].sort((a, b) =>
+    Number(jobKind(a) === 'sample') - Number(jobKind(b) === 'sample') ||
+    (b.source_date || '').localeCompare(a.source_date || ''))
+}

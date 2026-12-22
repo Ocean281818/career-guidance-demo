@@ -1,3 +1,4 @@
+import { jobOption, orderJobs } from '../lib/jobDisplay'
 import { useEffect, useState, type FormEvent } from 'react'
 import { Link, useOutletContext, useSearchParams } from 'react-router-dom'
 import { Icon } from '../components/Icon'
@@ -30,7 +31,8 @@ function resumeDraft(resume: Resume) {
   }
 }
 
-function ResumeEditor({ resume, user, onSave }: { resume: Resume; user: ApiUser; onSave: (resume: Resume) => void }) {
+function ResumeEditor({ resume, user, onSave, onDirty }: { onDirty: (value: boolean) => void; resume: Resume; user: ApiUser; onSave: (resume: Resume) => void }) {
+  const [preview, setPreview] = useState(false)
   const [draft, setDraft] = useState(() => resumeDraft(resume))
   const [error, setError] = useState('')
   const [shareError, setShareError] = useState('')
@@ -42,6 +44,8 @@ function ResumeEditor({ resume, user, onSave }: { resume: Resume; user: ApiUser;
   const [shareAttempt, setShareAttempt] = useState(0)
   const [teacherId, setTeacherId] = useState('')
   const dirty = JSON.stringify(draft) !== JSON.stringify(resumeDraft(resume))
+
+  useEffect(() => { onDirty(dirty) }, [dirty, onDirty])
 
   useEffect(() => {
     let active = true
@@ -123,7 +127,11 @@ function ResumeEditor({ resume, user, onSave }: { resume: Resume; user: ApiUser;
   const availableTeachers = teachers.filter(teacher => !shares.some(item => item.teacher_id === teacher.id))
 
   return <>
-    <div className="resume-layout">
+    <div className="preview-toggle">
+      <button className="secondary-button" aria-pressed={!preview} onClick={() => setPreview(false)}>编辑简历</button>
+      <button className="secondary-button" aria-pressed={preview} onClick={() => setPreview(true)}>预览简历</button>
+    </div>
+    <div className={'resume-layout' + (preview ? ' preview-open' : '')}>
       <section className="panel editor-panel">
         <div className="panel-header"><h2 className="section-title">编辑简历</h2><span className={dirty ? 'muted' : 'status-dot'}>{dirty ? '有未保存修改' : '已保存'}</span></div>
         <form onSubmit={save}>
@@ -147,14 +155,21 @@ function ResumeEditor({ resume, user, onSave }: { resume: Resume; user: ApiUser;
             </div>)}
             <RequestError message={error} />
             {notice && <div className="notice" role="status">{notice}</div>}
+            {dirty && !!shares.length && <p className="muted">保存后，当前版本的教师授权会自动撤回。</p>}
             <div className="header-actions wrapping-actions">
               <button className="primary-button" type="submit" disabled={!dirty || !!busy}>{busy === 'save' ? '正在保存…' : '保存修改'}</button>
+              {dirty && <button className="secondary-button" type="button" onClick={() => { setDraft(resumeDraft(resume)); setError(''); setNotice('') }}>取消修改</button>}
               <button className="secondary-button" type="button" onClick={download} disabled={dirty || !!busy}><Icon name="download" />{busy === 'pdf' ? '正在生成 PDF…' : '下载 PDF'}</button>
             </div>
           </fieldset>
         </form>
       </section>
       <section className="resume-preview" aria-label="简历内容预览">
+        <div className="preview-label">实时预览
+          <button className="text-button" onClick={download} disabled={dirty || !!busy}><Icon name="download" />下载 PDF</button>
+        </div>
+        {dirty && <p className="muted">保存修改后即可下载最新版本。</p>}
+        {error && preview && <RequestError message={error} />}
         <article className="paper">
           <header className="paper-header"><div><h2>{user.display_name}</h2><p>{draft.headline}</p></div></header>
           {draft.summary && <section className="paper-section"><h3>个人简介</h3><p>{draft.summary}</p></section>}
@@ -167,7 +182,7 @@ function ResumeEditor({ resume, user, onSave }: { resume: Resume; user: ApiUser;
       </section>
     </div>
     <section className="panel create-panel resume-share">
-      <div className="panel-header"><h2 className="section-title">教师授权</h2><Link className="text-button" to={'/app/interview?resume=' + resume.id}>用此简历练习面试 <Icon name="arrow" /></Link></div>
+      <div className="panel-header"><h2 className="section-title">教师授权</h2>{dirty ? <span className="muted">请先保存修改</span> : <Link className="text-button" to={'/app/interview?resume=' + resume.id}>用此简历练习面试 <Icon name="arrow" /></Link>}</div>
       {!resume.job_id && <p className="muted">请选择一个岗位生成简历，再将它授权给对应的教师。</p>}
       {resume.job_id && <>
         <p className="muted">确认简历后再分享。重新编辑会撤回旧版本的授权。撤回后，教师无法再次下载，已经下载的文件仍由对方保管。</p>
@@ -193,6 +208,8 @@ export function ResumePage() {
   const [params, setParams] = useSearchParams()
   const [resumes, setResumes] = useState<Resume[]>()
   const [jobs, setJobs] = useState<StudentJob[]>([])
+  const [editing, setEditing] = useState(false)
+  const [creating, setCreating] = useState(params.has('job'))
   const [jobId, setJobId] = useState(params.get('job') || '')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -202,19 +219,20 @@ export function ResumePage() {
   useEffect(() => {
     let mounted = true
     Promise.all([listResumes(), listStudentJobs()]).then(([items, positions]) => {
-      if (mounted) { setResumes(items); setJobs(positions) }
+      if (mounted) { setResumes(items); setJobs(orderJobs(positions)) }
     }).catch(problem => { if (mounted) setError(errorMessage(problem)) })
     return () => { mounted = false }
   }, [attempt])
 
   const generate = async (event: FormEvent) => {
     event.preventDefault()
-    if (busy) return
+    if (busy || editing) return
     setBusy(true)
     setError('')
     try {
       const job = jobs.find(item => item.id === Number(jobId))
       const resume = await generateResume(job?.id ?? null, job ? job.title + ' · 定制简历' : '求职简历')
+      setCreating(false)
       setResumes(current => [resume, ...(current ?? [])])
       setParams({ resume: String(resume.id) }, { replace: true })
     } catch (problem) {
@@ -225,23 +243,30 @@ export function ResumePage() {
   }
 
   return <div className="page">
-    <header className="page-header"><div><h1>我的简历</h1><p className="muted">从自己的经历生成简历，检查内容后保存或导出。</p></div><Link className="secondary-button" to="/app/profile">维护个人资料</Link></header>
+    <header className="page-header"><div><h1>我的简历</h1><p className="muted">选择岗位生成初稿，编辑后可导出 PDF。</p></div><Link className="secondary-button" to="/app/profile">个人资料</Link></header>
     {!resumes && <PageState title={error ? '未能读取简历' : '正在读取简历和岗位'} description={error || undefined} loading={!error}
       action={error && <button className="secondary-button" onClick={() => { setError(''); setAttempt(attempt + 1) }}>重试</button>} />}
-    {resumes && <section className="panel create-panel">
-      <h2 className="section-title">生成简历</h2>
+    {!!resumes?.length && <div className="resume-picker">
+      <label className="existing-select">已保存的简历
+        <select value={active?.id ?? ''} onChange={e => setParams({ resume: e.target.value }, { replace: true })} disabled={busy || editing}>
+          {resumes.map(resume => <option key={resume.id} value={resume.id}>{resume.title} · {dateLabel(resume.updated_at)}</option>)}
+        </select>
+      </label>
+      <button className={creating ? 'secondary-button' : 'primary-button'} aria-expanded={creating} disabled={busy || (editing && !creating)}
+        onClick={() => { setCreating(!creating); setError('') }}><Icon name={creating ? 'close' : 'plus'} />{creating ? '收起' : '新建简历'}</button>
+    </div>}
+    {editing && <p className="edit-hint">请先保存修改，再切换或生成简历。</p>}
+    {resumes && (!resumes.length || creating) && <section className="panel create-panel generate-panel">
       <form className="inline-form" onSubmit={generate}>
         <label>目标岗位<select value={jobId} onChange={e => setJobId(e.target.value)} disabled={busy}>
-          <option value="">通用简历</option>{jobs.map(job => <option key={job.id} value={job.id}>{job.title}{job.company ? ' · ' + job.company : ''}</option>)}
+          <option value="">通用简历</option>{jobs.map(job => <option key={job.id} value={job.id}>{jobOption(job)}</option>)}
         </select></label>
-        <button className="primary-button" type="submit" disabled={busy}><Icon name="spark" />{busy ? '正在生成…' : 'AI 生成简历'}</button>
+        <button className="primary-button" type="submit" disabled={busy || editing}><Icon name="spark" />{busy ? '正在生成…' : 'AI 生成简历'}</button>
       </form>
       <RequestError message={error} />
-      {!!resumes.length && <label className="existing-select">已保存的简历<select value={active?.id ?? ''} onChange={e => setParams({ resume: e.target.value }, { replace: true })} disabled={busy}>
-        {resumes.map(resume => <option key={resume.id} value={resume.id}>{resume.title} · {dateLabel(resume.updated_at)}</option>)}
-      </select></label>}
     </section>}
-    {resumes?.length === 0 && <PageState title="还没有简历" description="先填写技能与项目，再选择目标岗位开始生成。" />}
-    {active && <ResumeEditor key={active.id} resume={active} user={user} onSave={updated => setResumes(current => current?.map(item => item.id === updated.id ? updated : item))} />}
+    {resumes?.length === 0 && <PageState title="准备第一份简历" description="填写你的技能和项目经历，AI 会用这些资料生成初稿。"
+      action={<Link className="text-button" to="/app/profile">完善个人资料 <Icon name="arrow" /></Link>} />}
+    {active && <ResumeEditor key={active.id} resume={active} onDirty={setEditing} user={user} onSave={updated => setResumes(current => current?.map(item => item.id === updated.id ? updated : item))} />}
   </div>
 }

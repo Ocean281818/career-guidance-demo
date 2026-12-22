@@ -18,7 +18,7 @@ export function ProfilePage() {
     return () => { active = false }
   }, [attempt])
 
-  if (!profile) return <div className="page"><PageState title={error ? '未能读取资料' : '正在读取个人资料'} description={error || undefined} loading={!error}
+  if (!profile) return <div className="page profile-page"><PageState title={error ? '未能读取资料' : '正在读取个人资料'} description={error || undefined} loading={!error}
     action={error && <button className="secondary-button" onClick={() => { setError(''); setAttempt(attempt + 1) }}>重试</button>} /></div>
 
   const edit = (patch: Partial<Profile>) => {
@@ -56,7 +56,7 @@ export function ProfilePage() {
     }
   }
 
-  return <div className="page">
+  return <div className="page profile-page">
     <header className="page-header">
       <div><h1>个人资料</h1><p className="muted">岗位匹配和简历生成会使用这里填写的经历与技能。</p></div>
       <Link className="secondary-button" to="/app/jobs">查看岗位 <Icon name="arrow" /></Link>
@@ -75,7 +75,7 @@ export function ProfilePage() {
           </div>
         </section>
         <section className="panel">
-          <div className="panel-header"><h2 className="section-title">技能自评</h2><button type="button" className="secondary-button" onClick={() => edit({ skills: [...profile.skills, { name: '', level: 2 }] })}>添加技能</button></div>
+          <div className="panel-header"><h2 className="section-title">技能自评</h2><button type="button" className="secondary-button" onClick={() => edit({ skills: [...profile.skills, { name: '', level: 2 }] })}><Icon name="plus" />添加技能</button></div>
           {!profile.skills.length && <p className="muted">添加你学过的工具、编程语言或专业知识。</p>}
           {profile.skills.map((skill, index) => <div key={index} className="edit-row">
             <label>技能名称<input value={skill.name} required maxLength={80} onChange={e => edit({ skills: profile.skills.map((item, i) => i === index ? { ...item, name: e.target.value } : item) })} placeholder="例如 Python" /></label>
@@ -86,7 +86,7 @@ export function ProfilePage() {
           </div>)}
         </section>
         <section className="panel">
-          <div className="panel-header"><h2 className="section-title">项目经历</h2><button type="button" className="secondary-button" onClick={() => edit({ projects: [...profile.projects, { name: '', detail: '' }] })}>添加项目</button></div>
+          <div className="panel-header"><h2 className="section-title">项目经历</h2><button type="button" className="secondary-button" onClick={() => edit({ projects: [...profile.projects, { name: '', detail: '' }] })}><Icon name="plus" />添加项目</button></div>
           {!profile.projects.length && <p className="muted">课程实践、竞赛或个人作品都可以写在这里。</p>}
           {profile.projects.map((project, index) => <div className="project-input" key={index}>
             <div className="project-edit-title">
@@ -97,8 +97,10 @@ export function ProfilePage() {
           </div>)}
         </section>
         <RequestError message={error} />
-        {notice && <div className="notice" role="status">{notice}</div>}
-        <div><button className="primary-button" type="submit" disabled={busy}>{busy ? '正在保存…' : '保存个人资料'}</button></div>
+        <div className="save-bar">
+          {notice && <div className="notice" role="status">{notice}</div>}
+          <button className="primary-button" type="submit" disabled={busy}>{busy ? '正在保存…' : '保存个人资料'}</button>
+        </div>
       </fieldset>
     </form>
   </div>

@@ -32,7 +32,8 @@ export function AdminPage() {
   const [generated, setGenerated] = useState<string[]>([])
   const [error, setError] = useState('')
   const [role, setRole] = useState<'student' | 'teacher'>('student')
-  const [count, setCount] = useState(20)
+  const [count, setCount] = useState('20')
+  const [filter, setFilter] = useState('')
   const [expiry, setExpiry] = useState('')
 
   const reload = useCallback(async () => {
@@ -67,7 +68,8 @@ export function AdminPage() {
   const create = (event: FormEvent) => {
     event.preventDefault()
     void perform(async () => {
-      const result = await generateInvites(count, role, expiry ? new Date(expiry).toISOString() : undefined)
+      const result = await generateInvites(Number(count), role, expiry ? new Date(expiry).toISOString() : undefined)
+      setFilter('')
       setGenerated(result.codes)
       setNotice('已生成 ' + result.count + ' 个' + roleLabel[role] + '邀请码。请私下复制或下载并发放。')
       await reload()
@@ -100,8 +102,9 @@ export function AdminPage() {
 
   const tabs = [{ id: 'invites', label: '邀请码' }, { id: 'users', label: '注册用户' }, { id: 'logs', label: '使用记录' }, { id: 'ai', label: 'AI 配置' }] as const
 
-  return <div className="page">
-    <header className="page-header"><div><h1>管理后台</h1><p className="muted">维护邀请、用户使用情况和模型设置。</p></div><button className="secondary-button" onClick={() => { setError(''); void reload() }}>刷新数据</button></header>
+  const visibleCodes = codes.filter(code => !filter || code.status === filter)
+  return <div className="page admin-page">
+    <header className="page-header"><div><h1>管理后台</h1><p className="muted">管理邀请码、用户和模型设置。</p></div><button className="secondary-button" onClick={() => { setError(''); void reload() }}>刷新数据</button></header>
     {!loaded && <PageState title={error ? '后台暂时不可用' : '正在读取后台数据'} description={error || undefined} loading={!error} action={error && <button className="secondary-button" onClick={() => { setError(''); void reload() }}>重新加载</button>} />}
     {loaded && <>
       <div className="admin-grid">
@@ -116,21 +119,26 @@ export function AdminPage() {
         <h2 className="section-title">生成邀请码</h2>
         <form className="form-grid admin-invite-form" onSubmit={create}>
           <label>角色<select value={role} onChange={event => setRole(event.target.value as 'student' | 'teacher')}><option value="student">学生</option><option value="teacher">教师</option></select></label>
-          <label>数量<input type="number" value={count} min={1} max={100} required onChange={event => setCount(Number(event.target.value))} /></label>
+          <label>数量<input type="number" value={count} min={1} max={100} required onChange={event => setCount(event.target.value)} /></label>
           <label>有效期（选填）<input type="datetime-local" value={expiry} onChange={event => setExpiry(event.target.value)} /></label>
           <button className="primary-button" disabled={busy} type="submit"><Icon name="plus" />{busy ? '生成中…' : '生成邀请码'}</button>
         </form>
         {!!generated.length && <div className="admin-generated"><div className="panel-header"><h3>本次生成的完整邀请码</h3><button className="secondary-button" type="button" onClick={downloadCodes}>下载列表</button></div><p className="muted">完整邀请码仅在生成时显示，离开此页面前请妥善保存。</p><div className="generated-list">{generated.map(code => <code key={code}>{code}</code>)}</div></div>}
-        <div className="panel-header"><h2 className="section-title">邀请记录</h2></div>
-        {!codes.length && <p className="muted">暂无邀请记录。</p>}
-        <div className="code-list">{codes.map(code => <div className="code-row" key={code.id}>
+        <div className="panel-header invite-heading"><h2 className="section-title">邀请记录</h2>
+          <select aria-label="筛选邀请状态" value={filter} onChange={e => setFilter(e.target.value)}>
+            <option value="">全部状态</option>
+            {Object.entries(statusLabel).map(([id, name]) => <option key={id} value={id}>{name}</option>)}
+          </select>
+        </div>
+        {!visibleCodes.length && <p className="muted">暂无邀请记录。</p>}
+        <div className="code-list">{visibleCodes.map(code => <div className="code-row" key={code.id}>
           <code>••••{code.code_hint}</code><span className={code.status === 'used' ? 'tag-green' : code.status === 'unused' ? 'tag-yellow' : 'tag-gray'}>{statusLabel[code.status]}</span>
           <span className="muted">{roleLabel[code.role]} · {code.used_by_name || (code.expires_at ? '到期 ' + timeLabel(code.expires_at) : '长期有效')}{code.used_at && <><br />{timeLabel(code.used_at)}</>}</span>
           {code.status === 'unused' ? <button className="text-button" disabled={busy} onClick={() => void perform(async () => { await disableInvite(code.id); await reload() })}>停用</button> : <span />}
         </div>)}</div>
       </section>}
-      {tab === 'users' && <section className="panel"><h2 className="section-title">注册用户</h2><div className="admin-table"><table><thead><tr><th>姓名</th><th>账号</th><th>角色</th><th>注册时间</th><th>最近登录</th></tr></thead><tbody>{users.map(user => <tr key={user.id}><td>{user.display_name}</td><td>{user.username}</td><td>{roleLabel[user.role]}</td><td>{timeLabel(user.created_at)}</td><td>{timeLabel(user.last_login_at)}</td></tr>)}</tbody></table></div></section>}
-      {tab === 'logs' && <section className="panel"><h2 className="section-title">最近 200 条使用记录</h2><div className="admin-table"><table><thead><tr><th>账号</th><th>操作</th><th>时间</th></tr></thead><tbody>{logs.map(log => <tr key={log.id}><td>{log.username || '系统'}</td><td>{actions[log.action] || log.action}</td><td>{timeLabel(log.created_at)}</td></tr>)}</tbody></table></div></section>}
+      {tab === 'users' && <section className="panel"><h2 className="section-title">注册用户</h2><div className="admin-table"><table><thead><tr><th>姓名</th><th>账号</th><th>角色</th><th>注册时间</th><th>最近登录</th></tr></thead><tbody>{users.map(user => <tr key={user.id}><td data-label="姓名">{user.display_name}</td><td data-label="账号">{user.username}</td><td data-label="角色">{roleLabel[user.role]}</td><td data-label="注册时间">{timeLabel(user.created_at)}</td><td data-label="最近登录">{timeLabel(user.last_login_at)}</td></tr>)}</tbody></table></div></section>}
+      {tab === 'logs' && <section className="panel"><h2 className="section-title">最近 200 条使用记录</h2><div className="admin-table"><table><thead><tr><th>账号</th><th>操作</th><th>时间</th></tr></thead><tbody>{logs.map(log => <tr key={log.id}><td data-label="账号">{log.username || '系统'}</td><td data-label="操作">{actions[log.action] || log.action}</td><td data-label="时间">{timeLabel(log.created_at)}</td></tr>)}</tbody></table></div></section>}
       {tab === 'ai' && settings && <section className="panel config-panel">
         <h2 className="section-title">模型配置</h2>
         <form className="form-stack" onSubmit={saveSettings}>

@@ -1,5 +1,6 @@
-import { Link, NavLink, Outlet, useMatch, useNavigate } from 'react-router-dom'
-import { Icon } from './Icon'
+import { Link, NavLink, Outlet, useLocation, useMatch, useNavigate } from 'react-router-dom'
+import { useLayoutEffect, useRef } from 'react'
+import { Icon, Brand } from './Icon'
 import { clearSession, type ApiUser } from '../lib/api'
 
 type NavigationItem = { to: string; label: string; icon: string; end?: boolean }
@@ -31,36 +32,45 @@ export function AppShell({ user }: { user: ApiUser }) {
     navigate('/login', { replace: true })
   }
 
-  const brand = <Link className="brand" to="/app">
-    <div className="brand-mark"><Icon name="spark" size={17} /></div><strong>大海大海浪浪浪</strong>
-  </Link>
+  const { pathname } = useLocation()
+  const account = useRef<HTMLDetailsElement>(null)
+  useLayoutEffect(() => {
+    if (account.current) account.current.open = false
+    window.scrollTo(0, 0)
+    const title = navigation[user.role].find(item => item.to === pathname)?.label
+    document.title = (title || '职业成长助手') + ' · 大海大海浪浪浪'
+    return () => { document.title = '大海大海浪浪浪 · 职业成长助手' }
+  }, [pathname, user.role])
 
-  const menu = (className: string) => <nav className={className} aria-label="工作台">
-    {navigation[user.role].map(item => <NavLink key={item.to} to={item.to} end={item.end}
-      className={({ isActive }) => 'nav-item' + (isActive ? ' active' : '')}>
-      <Icon name={item.icon} /><span>{item.label}</span>
-    </NavLink>)}
-  </nav>
+  useLayoutEffect(() => {
+    const close = (event: PointerEvent) => {
+      if (account.current && !account.current.contains(event.target as Node)) account.current.open = false
+    }
+    document.addEventListener('pointerdown', close)
+    return () => document.removeEventListener('pointerdown', close)
+  }, [])
 
-  return <div className={jobsWorkspace ? 'app-shell jobs-shell' : 'app-shell'}>
-    <aside className="sidebar">
-      {brand}
-      <div className="profile-mini">
-        <div className="avatar" aria-hidden="true">{avatar}</div>
-        <div><strong>{user.display_name}</strong><span>{roleLabel[user.role]}</span></div>
+  return <div className={'app-shell' + (jobsWorkspace ? ' jobs-shell' : '') + (user.role === 'admin' ? ' admin-shell' : '')}>
+    <header className="topbar">
+      <div className="topbar-inner">
+        <Link to="/app"><Brand /></Link>
+        <nav className="nav-list" aria-label="工作台">
+          {navigation[user.role].map(item => <NavLink key={item.to} to={item.to} end={item.end}
+            className={({ isActive }) => 'nav-item' + (isActive ? ' active' : '')}>
+            <Icon name={item.icon} size={20} /><span>{item.label}</span>
+          </NavLink>)}
+        </nav>
+        <details className="account" ref={account}
+          onBlur={e => { if (e.relatedTarget && !e.currentTarget.contains(e.relatedTarget)) e.currentTarget.open = false }}
+          onKeyDown={e => { if (e.key === 'Escape') { e.currentTarget.open = false; e.currentTarget.querySelector('summary')?.focus() } }}>
+          <summary aria-label="账户菜单"><span className="avatar">{avatar}</span><strong>{user.display_name}</strong><Icon name="down" size={15} /></summary>
+          <div className="account-menu">
+            <strong>{user.display_name}</strong><p className="muted">{roleLabel[user.role]} · {user.username}</p>
+            <button onClick={logout}><Icon name="logout" />退出登录</button>
+          </div>
+        </details>
       </div>
-      {menu('nav-list')}
-      <div className="sidebar-bottom">
-        <button className="nav-item subtle" onClick={logout}><Icon name="logout" /><span>退出登录</span></button>
-      </div>
-    </aside>
-    <main className="main-content">
-      <header className="mobile-header">
-        {brand}
-        <button className="secondary-button mobile-logout" onClick={logout}><Icon name="logout" />退出</button>
-      </header>
-      {menu('mobile-nav')}
-      <Outlet context={user} />
-    </main>
+    </header>
+    <main className="main-content"><Outlet context={user} /></main>
   </div>
 }

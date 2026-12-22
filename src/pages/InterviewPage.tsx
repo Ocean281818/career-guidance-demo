@@ -1,8 +1,8 @@
-import { useEffect, useMemo, useState, type FormEvent } from 'react'
-import { Link, useOutletContext, useSearchParams } from 'react-router-dom'
+import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from 'react'
+import { Link, useSearchParams } from 'react-router-dom'
 import { Icon } from '../components/Icon'
 import { PageState, RequestError } from '../components/PageState'
-import type { ApiUser } from '../lib/api'
+import { jobTitle, companyName, jobOption, orderJobs } from '../lib/jobDisplay'
 import {
   answerInterview,
   dateLabel,
@@ -14,7 +14,6 @@ import {
   startInterview,
   type Interview,
   type InterviewReport,
-  type Message,
   type Resume,
   type StudentJob,
 } from '../lib/student'
@@ -31,21 +30,50 @@ export function InterviewPage() {
   const [resumeId, setResumeId] = useState(params.get('resume') || '')
   const [jobId, setJobId] = useState(params.get('job') || '')
   const [selectedId, setSelectedId] = useState<number>()
-  const [input, setInput] = useState('')
+  const [answersInProgress, setAnswersInProgress] = useState<Record<number, string>>({})
+  const input = selectedId ? answersInProgress[selectedId] ?? '' : ''
+  const setInput = (value: string) => {
+    if (selectedId) setAnswersInProgress(current => ({ ...current, [selectedId]: value }))
+  }
   const [error, setError] = useState('')
   const [busy, setBusy] = useState('')
   const [attempt, setAttempt] = useState(0)
   const [historyOpen, setHistoryOpen] = useState(false)
-  const user = useOutletContext<ApiUser>()
+  const [setupOpen, setSetupOpen] = useState(false)
+  const messages = useRef<HTMLDivElement>(null)
+  const conversation = useRef<HTMLElement>(null)
+  const report = useRef<HTMLElement>(null)
+  const [startError, setStartError] = useState('')
 
   const selected = interviews?.find(interview => interview.id === selectedId)
   const active = selected && selected.status !== 'finished' ? selected : undefined
   const finished = selected?.status === 'finished' ? selected : undefined
   const selectedResume = resumes.find(item => item.id === Number(resumeId))
-  const selectedJob = jobs.find(item => item.id === Number(jobId)) ||
-    jobs.find(item => item.id === selected?.job_id)
+  const sessionJob = jobs.find(item => item.id === selected?.job_id)
+  const answers = selected?.messages.filter(message => message.role === 'user').length ?? 0
+  const canAnswer = active?.status === 'active' && answers < 5
+  const incompatible = !!selectedResume?.job_id && selectedResume.job_id !== Number(jobId)
 
-  const historyItems = useMemo(() => interviews || [], [interviews])
+  // Keep the latest reply visible across rotations, unless the reader scrolled up.
+  useLayoutEffect(() => {
+    const log = messages.current
+    if (!log) return
+    let follow = true
+    const scroll = () => { if (follow) log.scrollTop = log.scrollHeight }
+    const track = () => { follow = log.scrollHeight - log.scrollTop - log.clientHeight < 8 }
+    const observer = new ResizeObserver(scroll)
+    scroll()
+    observer.observe(log)
+    log.addEventListener('scroll', track)
+    return () => {
+      observer.disconnect()
+      log.removeEventListener('scroll', track)
+    }
+  }, [selected?.id, selected?.messages.length, busy === 'answer'])
+
+  const showSession = () => requestAnimationFrame(() => {
+    conversation.current?.scrollIntoView({ block: 'nearest' })
+  })
 
   useEffect(() => {
     let mounted = true
@@ -53,14 +81,15 @@ export function InterviewPage() {
       if (!mounted) return
       setInterviews(items)
       setResumes(saved)
-      setJobs(positions)
+      setJobs(orderJobs(positions))
       const interviewFromUrl = Number(params.get('interview'))
-      const id = interviewFromUrl || items[0]?.id
+      const id = interviewFromUrl || (!params.has('resume') && !params.has('job') ? items[0]?.id : undefined)
+      const session = items.find(item => item.id === id)
       if (id) setSelectedId(id)
-      const firstResume = params.get('resume') || String(saved[0]?.id || '')
+      const firstResume = params.get('resume') || String(session?.resume_id || saved[0]?.id || '')
       if (firstResume) setResumeId(firstResume)
       const resume = saved.find(item => item.id === Number(firstResume))
-      const firstJob = params.get('job') || String(resume?.job_id || '')
+      const firstJob = params.get('job') || String(session?.job_id || resume?.job_id || '')
       if (firstJob) setJobId(firstJob)
     }).catch(problem => { if (mounted) setError(errorMessage(problem)) })
     return () => { mounted = false }
@@ -68,8 +97,9 @@ export function InterviewPage() {
 
   const start = async (event: FormEvent) => {
     event.preventDefault()
-    if (busy || !resumeId || !selectedResume) return
+    if (busy || !resumeId || !selectedResume || incompatible) return
     setBusy('start')
+    setStartError('')
     setError('')
     try {
       const interview = await startInterview(Number(jobId) || selectedResume.job_id, selectedResume.id)
@@ -80,30 +110,33 @@ export function InterviewPage() {
         resume: String(selectedResume.id),
         ...(jobId ? { job: jobId } : {}),
       }, { replace: true })
-      setInput('')
+      setSetupOpen(false)
       setHistoryOpen(false)
+      showSession()
     } catch (problem) {
-      setError(errorMessage(problem))
+      setStartError(errorMessage(problem))
     } finally {
       setBusy('')
     }
   }
 
   const selectHistory = (interview: Interview) => {
+    setError('')
+    setStartError('')
+    setJobId(String(interview.job_id || ''))
+    setResumeId(String(interview.resume_id || ''))
     setSelectedId(interview.id)
+    setSetupOpen(false)
+    showSession()
     setParams({ interview: String(interview.id) }, { replace: true })
     setHistoryOpen(false)
   }
 
   const submit = async (event: FormEvent) => {
     event.preventDefault()
-    if (!active || busy || !input.trim()) return
+    if (!canAnswer || !active || busy || !input.trim()) return
     const answer = input.trim()
-    const round = active.messages.filter(message => message.role === 'user').length + 1
-    if (round > 5) {
-      setError('这场面试已经完成五轮回答，请查看报告')
-      return
-    }
+    const round = answers + 1
     setBusy('answer')
     setError('')
     try {
@@ -125,6 +158,7 @@ export function InterviewPage() {
     setError('')
     try {
       const result = await finishInterview(active.id)
+      requestAnimationFrame(() => report.current?.scrollIntoView({ block: 'nearest' }))
       setInterviews(current => current?.map(item => item.id === active.id
         ? { ...item, status: 'finished', report: result.report }
         : item))
@@ -136,14 +170,11 @@ export function InterviewPage() {
   }
 
   return <div className="page interview-page">
-    <header className="page-header interview-page-header">
-      <div>
-        <span className="eyebrow">TEXT INTERVIEW · FIVE ROUNDS</span>
-        <h1>模拟面试</h1>
-        <p className="muted">先选目标岗位和简历，再在同一条流程里完成对话与复盘。</p>
-      </div>
-      <button className={'secondary-button ' + (historyOpen ? 'tab-active' : '')} type="button" onClick={() => setHistoryOpen(value => !value)}>
-        <Icon name="resume" />{historyOpen ? '收起历史记录' : '历史记录'}
+    <header className="page-header">
+      <div><h1>模拟面试</h1><p className="muted">五轮文字问答，结束后查看复盘。</p></div>
+      <button className={'secondary-button ' + (historyOpen ? 'tab-active' : '')} type="button"
+        aria-expanded={historyOpen} disabled={!!busy} onClick={() => setHistoryOpen(value => !value)}>
+        <Icon name="history" />{historyOpen ? '收起记录' : '历史记录'}
       </button>
     </header>
 
@@ -151,65 +182,102 @@ export function InterviewPage() {
       action={error && <button className="secondary-button" onClick={() => { setError(''); setAttempt(attempt + 1) }}>重试</button>} />}
 
     {interviews && <div className="interview-flow">
-      <section className="panel interview-setup">
-        <div className="setup-heading">
-          <div>
-            <span className="eyebrow">START A SESSION</span>
-            <h2>准备一场新面试</h2>
+      {historyOpen && <section className="panel interview-history-panel">
+        <div className="panel-header"><h2 className="section-title">历史面试</h2><span className="muted">共 {interviews.length} 场</span></div>
+        {!interviews.length && <p className="muted">还没有面试记录。</p>}
+        <div className="history-grid">{interviews.map(interview => <button type="button" key={interview.id} disabled={!!busy}
+          className={'history-card ' + (selectedId === interview.id ? 'selected' : '')} onClick={() => selectHistory(interview)}>
+          <Icon name="interview" size={21}/>
+          <div><strong>{jobs.find(job => job.id === interview.job_id)?.title || '通用面试'}</strong>
+            <span>{dateLabel(interview.updated_at)} · {interview.status === 'finished' ? reportTitle(interview.report) : interview.status === 'active' ? '进行中' : '待生成复盘'}</span>
           </div>
-          <span className="setup-hint">约 5 轮 · 技术与沟通问题</span>
-        </div>
+          <Icon name="next" size={16}/>
+        </button>)}</div>
+      </section>}
+
+      {resumes.length ? <section className={'panel interview-setup' + (selected && !setupOpen ? ' collapsed' : '')}>
+        {selected && <button className="new-interview" type="button" aria-expanded={setupOpen} disabled={!!busy} onClick={() => setSetupOpen(!setupOpen)}>
+          <Icon name={setupOpen ? 'close' : 'plus'} />{setupOpen ? '收起设置' : '开始新面试'}
+        </button>}
         <form className="setup-form" onSubmit={start}>
-          <label>目标岗位
-            <select value={jobId} onChange={event => setJobId(event.target.value)} disabled={!!busy}>
-              <option value="">从岗位中选择</option>
-              {jobs.map(job => <option key={job.id} value={job.id}>{job.title}{job.company ? ' · ' + job.company : ''}</option>)}
-            </select>
-          </label>
-          <label>用于面试的简历
+          <label>面试简历
             <select value={resumeId} onChange={event => {
               const nextResume = resumes.find(item => item.id === Number(event.target.value))
               setResumeId(event.target.value)
+              setStartError('')
               if (nextResume?.job_id) setJobId(String(nextResume.job_id))
             }} disabled={!!busy}>
               <option value="">请选择简历</option>
               {resumes.map(resume => <option key={resume.id} value={resume.id}>{resume.title}</option>)}
             </select>
           </label>
-          <button className="primary-button setup-start" type="submit" disabled={!!busy || !resumeId}>
-            {busy === 'start' ? '正在准备…' : '开始新面试'} <Icon name="arrow" />
+          <label>目标岗位
+            <select value={jobId} onChange={event => {
+              setJobId(event.target.value)
+              setStartError('')
+              const id = Number(event.target.value)
+              if (selectedResume?.job_id && selectedResume.job_id !== id) {
+                const next = resumes.find(r => r.job_id === id) ?? resumes.find(r => !r.job_id)
+                setResumeId(String(next?.id ?? ''))
+              }
+            }} disabled={!!busy}>
+              <option value="">通用面试</option>
+              {jobs.map(job => <option key={job.id} value={job.id}>{jobOption(job)}</option>)}
+            </select>
+          </label>
+          <button className="primary-button setup-start" type="submit" disabled={!!busy || !selectedResume || incompatible}>
+            {busy === 'start' ? '正在准备…' : '开始面试'} <Icon name="arrow" />
           </button>
         </form>
-        {selectedJob && <div className="setup-summary"><span className="avatar small">{selectedJob.title.slice(0, 1)}</span><div><strong>{selectedJob.title}</strong><span>{selectedJob.company || '未填写企业'} · {selectedJob.location || '地点待确认'}</span></div><span className="round-pill">当前目标</span></div>}
-        <RequestError message={error} />
-      </section>
+        {(!selectedResume || incompatible) && <p className="muted setup-hint">请选择匹配的简历，或
+          <Link to={'/app/resume' + (jobId ? '?job=' + jobId : '')}>制作新简历</Link>。
+        </p>}
+        <RequestError message={startError} />
+      </section> : <PageState title="先准备一份简历" description="面试官会根据简历中的项目和岗位要求提问。"
+        action={<Link className="primary-button" to="/app/resume">制作简历 <Icon name="arrow" /></Link>} />}
 
-      {historyOpen && <section className="panel interview-history-panel">
-        <div className="panel-header"><div><span className="eyebrow">HISTORY</span><h2>历史面试</h2></div><span className="muted">{historyItems.length} 场记录</span></div>
-        {!historyItems.length && <p className="muted">还没有面试记录。</p>}
-        <div className="history-grid">{historyItems.map(interview => <button type="button" key={interview.id} className={'history-card ' + (selectedId === interview.id ? 'selected' : '')} onClick={() => selectHistory(interview)}>
-          <div className="history-card-icon"><Icon name="interview" /></div>
-          <div><strong>{interview.status === 'finished' ? reportTitle(interview.report) : '进行中的面试'}</strong><span>{jobs.find(job => job.id === interview.job_id)?.title || '通用面试'}</span><small>{dateLabel(interview.updated_at)}</small></div>
-          <span className="history-arrow">→</span>
-        </button>)}</div>
-      </section>}
-
-      <section className="panel conversation-panel">
-        {!selected && <PageState title="选择一份简历开始面试" description={resumes.length ? '在上方选择岗位和简历，点击开始新面试。' : '请先在简历页面生成一份简历。'} action={!resumes.length && <Link className="primary-button" to="/app/resume">前往简历</Link>} />}
-        {selected && <>
-          <div className="conversation-header">
-            <div className="conversation-agent"><div className="ai-avatar"><Icon name="spark" /></div><div><strong>大海大海浪浪浪面试官</strong><span>{selectedJob?.title || '通用面试'} · {selectedJob?.company || '岗位待确认'}</span></div></div>
-            <div className="conversation-meta"><span className="round-pill">{selected.status === 'finished' ? '已完成' : selected.status === 'awaiting_report' ? '待生成报告' : (selected.messages.filter(message => message.role === 'user').length + ' / 5 轮')}</span><button className="icon-button" type="button" title="打开历史记录" onClick={() => setHistoryOpen(true)}><Icon name="resume" /></button></div>
-          </div>
-          <div className="conversation-body">
-            <div className="chat-messages">{selected.messages.map((message: Message, index) => <div key={index} className={'message-row ' + (message.role === 'user' ? 'me' : 'ai')}><div className="message-bubble">{message.content}</div></div>)}
-              {finished?.report && <div className="report-card"><div className="report-heading"><span className="eyebrow">SESSION REPORT</span><h3>{reportTitle(finished.report)}</h3></div>{finished.report.strengths?.length ? <div><strong>表现较好的地方</strong><ul>{finished.report.strengths.map(item => <li key={item}>{item}</li>)}</ul></div> : null}{finished.report.weaknesses?.length ? <div><strong>可以继续提升</strong><ul>{finished.report.weaknesses.map(item => <li key={item}>{item}</li>)}</ul></div> : null}{finished.report.suggestions?.length ? <div><strong>下一步建议</strong><ul>{finished.report.suggestions.map(item => <li key={item}>{item}</li>)}</ul></div> : null}</div>}
+      {selected && <section ref={conversation} className="panel conversation-panel">
+        <div className="conversation-header">
+          <div className="conversation-agent">
+            <div className="ai-avatar"><Icon name="spark" size={22} /></div>
+            <div><strong>AI 面试官</strong>
+              <span>{sessionJob ? [jobTitle(sessionJob), companyName(sessionJob)].filter(Boolean).join(' · ') : '通用面试'}</span>
             </div>
-            {active && <form className="conversation-composer" onSubmit={submit}><input value={input} onChange={event => setInput(event.target.value)} maxLength={8000} disabled={!!busy} placeholder="输入你的回答，按 Enter 发送…" /><button className="send-button" type="submit" disabled={!!busy || !input.trim()}><Icon name="arrow" /></button></form>}
-            {active && <div className="conversation-footer"><span className="muted">回答完成后可结束面试并生成复盘。</span><button className="outline-button" type="button" disabled={!!busy} onClick={finish}>{busy === 'finish' ? '正在生成…' : '结束并查看报告'}</button></div>}
           </div>
-        </>}
-      </section>
+          <span className="round-pill">{finished ? '已完成' : canAnswer ? '第 ' + (answers + 1) + ' / 5 轮' : '待生成复盘'}</span>
+        </div>
+        <div className="chat-messages" role="log" aria-label="面试对话" ref={messages} tabIndex={0}>
+          {selected.messages.map((message, index) => <div key={index} className={'message-row ' + (message.role === 'user' ? 'me' : 'ai')}>
+            <div className="message-bubble">{message.content}</div>
+          </div>)}
+          {busy === 'answer' && <div className="message-row"><div className="message-bubble">面试官正在思考…</div></div>}
+        </div>
+        <RequestError message={error} />
+        {canAnswer && <form className="conversation-composer" onSubmit={submit}>
+          <textarea rows={2} aria-label="面试回答" value={input} onChange={event => setInput(event.target.value)}
+            maxLength={8000} readOnly={!!busy} placeholder="输入你的回答…" onKeyDown={event => {
+              if (window.matchMedia('(pointer: coarse)').matches) return
+              if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing && event.keyCode !== 229) {
+                event.preventDefault()
+                event.currentTarget.form?.requestSubmit()
+              }
+            }} />
+          <button className="send-button" type="submit" aria-label="发送回答" disabled={!!busy || !input.trim()}><Icon name="send" size={21} /></button>
+        </form>}
+        {active && <div className="conversation-footer">
+          <span className="muted">{canAnswer ? 'Enter 发送，Shift + Enter 换行' : '已完成五轮问答，可以生成复盘了。'}</span>
+          <button className="outline-button" type="button" disabled={!!busy || !answers} onClick={finish}>
+            {busy === 'finish' ? '正在生成…' : canAnswer ? '结束并查看报告' : '生成复盘报告'}
+          </button>
+        </div>}
+        {finished?.report && <section className="report-card" ref={report}>
+          <h3>{reportTitle(finished.report)}</h3>
+          {([['strengths','表现较好'],['weaknesses','可提升之处'],['suggestions','下一步建议']] as const).map(([field, title]) => {
+            const lines = finished.report?.[field]
+            return lines?.length ? <div key={field}><strong>{title}</strong><ul>{lines.map((item,i) => <li key={i}>{item}</li>)}</ul></div> : null
+          })}
+        </section>}
+      </section>}
     </div>}
   </div>
 }
