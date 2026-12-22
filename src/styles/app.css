@@ -225,7 +225,6 @@ input:not([type=checkbox]):read-only { background: #f6f7f9; color: var(--muted);
 .generate-panel .inline-form, .teacher-filter .inline-form { gap: 18px; }
 .resume-picker { display: flex; align-items: end; gap: 14px; margin-bottom: 20px; }
 .existing-select { flex: 1; min-width: 0; max-width: 550px; }
-.new-interview { display: none; }
 .resume-layout { display: grid; grid-template-columns: minmax(0,.87fr) minmax(0,1.13fr); align-items: start; gap: 20px; }
 .editor-panel > .panel-header { margin-bottom: 22px; }
 .editor-panel fieldset > label, .editor-panel .form-grid { margin-bottom: 16px; }
@@ -252,7 +251,6 @@ input:not([type=checkbox]):read-only { background: #f6f7f9; color: var(--muted);
 .interview-flow { display: grid; grid-template-columns: minmax(0,1fr); gap: 18px; }
 .interview-setup { padding-block: 22px; }
 .setup-form { grid-template-columns: repeat(2,minmax(0,1fr)) auto; }
-.setup-start { min-height: 45px; }
 .setup-hint { margin-top: 12px; }
 .setup-hint a { color: var(--blue); }
 .interview-history-panel { max-height: min(50dvh, 460px); }
@@ -456,10 +454,6 @@ input:not([type=checkbox]):read-only { background: #f6f7f9; color: var(--muted);
   .job-detail .primary-button, .save-bar button { width: 100%; }
   .resume-preview { padding: 14px; }
   .paper { padding: 22px; }
-  .new-interview { width: 100%; min-height: 44px; display: flex; align-items: center; justify-content: center; gap: 6px; color: var(--blue); }
-  .interview-setup:has(.new-interview) { padding-top: 0; }
-  .interview-setup.collapsed { padding: 0; }
-  .interview-setup.collapsed > :not(.new-interview) { display: none; }
   .conversation-panel { padding: 0; }
   .interview-flow { gap: 12px; }
   .chat-messages { max-height: clamp(190px, 100dvh - 522px, 460px); }
@@ -563,19 +557,15 @@ label small, .track small, .answer-limit, .voice-call small { color: var(--muted
 .revision { margin-top: 15px; padding: 12px 20px; background: var(--tint); border-radius: 14px; }
 .editor-panel .project-input { margin-bottom: 20px; }
 .voice-call { padding: 12px 24px; border-top: 1px solid var(--line); color: #435a7a; flex-wrap: wrap; }
-.voice-call.online { background: #eef7ff; justify-content: space-between; }
 .voice-call .caption, .voice-call [role=alert] { flex-basis: 100%; max-height: 120px; overflow: auto; font-size: 14px; }
 .voice-call [role=alert] { color: #ad3030; }
 .voice-call .hangup { background: #cf343a; }
-.signal { width: 10px; height: 10px; background: #158660; border-radius: 100%; box-shadow: 0 0 0 4px #d4f4eb; }
 .conversation-composer { position: relative; }
 .conversation-composer textarea { padding-right: 85px; }
 .answer-limit { position: absolute; right: 88px; bottom: 10px; font-size: 12px; }
 .conversation-panel:has(.voice-call.online) .conversation-composer { display: none; }
-.conversation-panel:has(.voice-call.online) .conversation-footer span { visibility: hidden; }
 @media(min-width:761px) {
   .nav-list { gap: clamp(15px,2vw,34px); }
-  .conversation-panel:has(.voice-call) .chat-messages { min-height: 145px; max-height: clamp(165px,100dvh - 631px,530px); }
 }
 @media(max-width:970px) {
   .track-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
@@ -597,8 +587,6 @@ label small, .track small, .answer-limit, .voice-call small { color: var(--muted
   .answer-limit { right: 76px; }
   .first-step { flex-wrap: wrap; }
   .first-step div { flex: 1; min-width: 160px; }
-  .conversation-panel:has(.voice-call) .chat-messages { min-height: 150px; max-height: clamp(160px,100dvh - 607px,420px); }
-  .conversation-panel:has(.voice-call.online) .chat-messages { max-height: clamp(180px,100dvh - 520px,480px); }
 }
 @media(max-width:390px) {
   .voice-state { font-size: 13px; gap: 8px; }
@@ -612,8 +600,6 @@ label small, .track small, .answer-limit, .voice-call small { color: var(--muted
   .interview-page .conversation-header { padding-block: 10px; }
   .interview-page .conversation-composer textarea { min-height: 48px; height: 52px; }
   .interview-page .conversation-footer { padding-bottom: 9px; }
-  .interview-page .conversation-panel:has(.voice-call) .chat-messages { min-height: 130px; max-height: clamp(130px,100dvh - 615px,440px); }
-  .interview-page .conversation-panel:has(.voice-call.online) .chat-messages { max-height: clamp(155px,100dvh - 545px,500px); }
   .admin-stat .stat-trend { text-wrap: balance; }
 }
 
@@ -653,7 +639,6 @@ label small, .track small, .answer-limit, .voice-call small { color: var(--muted
 .history-list { flex-basis:100%; max-height:200px; overflow:auto; }
 .history-list button { white-space:normal; }
 .voice-call select { width:auto; min-height:36px; margin:0; font-size:13px; padding:6px; }
-@media(min-width:761px) { .setup-form { grid-template-columns:1fr 1fr minmax(130px,.55fr) auto; } }
 @media(max-width:760px) {
  .switcher { width:100%; }
  .switcher button { flex:1; font-size:13px; padding:8px 0; }
@@ -666,4 +651,146 @@ label small, .track small, .answer-limit, .voice-call small { color: var(--muted
  .voice-call select { max-width:135px; }
  .voice-call small { flex-basis:100%; }
  .detail-top > div:first-child { min-width:0; }
+}
+
+/* One year at a glance, with only the first month broken into weeks. */
+.direction-plan { scroll-margin-top: 10px; }
+.direction-plan > .panel-header .muted { margin: 7px 0 0; }
+.year-line { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:8px; margin:20px 0; }
+.year-line button { display:grid; grid-template-columns:34px 1fr; gap:2px 10px; align-items:center; text-align:left; min-width:0; padding:15px; border:1px solid transparent; border-radius:14px; background:#f5f7fa; }
+.year-line button:hover { border-color:#b6d4f6; }
+.year-line button span { display:grid; place-items:center; grid-row:span 2; background:#e6ebf2; color:#53627a; font-weight:600; border-radius:50%; width:32px; height:32px; }
+.year-line button[aria-pressed=true] span { background:var(--blue);color:white; }
+.year-line button.reached span { color:#107351; background:#d8f3e9; }
+.year-line small { color:#596980; font-size:13px; }
+.growth-columns { gap:30px; margin-top:26px; }
+.practice .panel-header { margin-bottom:0; }
+.practice .weeks { margin-block:16px 22px; }
+.practice .notice { white-space:pre-wrap; }
+.gap-side { padding-left:26px; border-left:1px solid var(--line); }
+.job-horizon { margin:18px 0; }
+.job-horizon .year-line { margin-bottom:12px; }
+.job-horizon p { color:#465771; font-size:14px; }
+@media(max-width:970px) {
+ .gap-side { padding:20px 0 0; border:0; border-top:1px solid var(--line); }
+ .year-line button { padding:10px; gap:3px 8px; }
+}
+@media(max-width:760px) {
+ .year-line { gap:4px; margin:16px 0; }
+ .year-line button { grid-template-columns:1fr; justify-items:center; text-align:center; padding:10px 1px; font-size:12px; border-radius:11px; }
+ .year-line button span { width:23px;height:23px;font-size:12px; margin-bottom:4px; }
+ .year-line small { font-size:11px; }
+ .growth-columns { margin-top:18px; gap:18px; }
+ .direction-plan h2 { font-size:19px; }
+ .growth-page .page-header .muted { font-size:14px; }
+ .growth-page .page-header { flex-direction:row; align-items:center; }
+ .growth-page .page-header > div { flex:1; }
+ .growth-page .page-header .primary-button { padding:0 12px; }
+ .direction-plan .weeks { grid-template-columns:repeat(4,minmax(0,1fr)); }
+ .direction-plan .weeks button { min-width:0; }
+}
+@media(max-width:370px) {
+ .year-line { grid-template-columns:1fr 1fr; }
+ .year-line button { grid-template-columns:24px 1fr; text-align:left; padding:8px; }
+ .direction-plan .weeks .icon { display:none; }
+}
+
+/* Choose how to start, then keep the current conversation in focus. */
+.interview-page { max-width:1000px; }
+.interview-setup .setup-form { grid-template-columns:minmax(0,1fr) minmax(0,1.2fr) minmax(150px,.64fr); margin-top:18px; }
+.entry-options { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; margin:24px 0 16px; }
+.entry-options > div { border-radius:18px; border:1px solid var(--line); padding:22px; display:flex; flex-direction:column; gap:12px; }
+.entry-options .entry-voice { background:linear-gradient(120deg,#eef7ff,#f6faff); border-color:#c9dffc; }
+.entry-text { background:#f8f9fb; }
+.entry-text .tile { background:#e9edf4; color:#435875; }
+.entry-title,.pause-row,.entry-note,.continue-session,.call-strip,.entry-note span { display:flex; align-items:center; gap:10px; }
+.entry-title .tile { width:38px;height:38px;border-radius:12px; }
+.entry-options p,.pause-row,.entry-note { color:#54647b; font-size:14px; line-height:1.6; }
+.pause-row select { width:auto; min-height:36px; font-size:14px; padding:5px 8px; margin:0; }
+.entry-options button { width:100%; min-height:46px; font-size:15px; margin-top:auto; }
+.entry-note { justify-content:space-between; font-size:13px; flex-wrap:wrap; }
+.entry-note span { gap:6px; }
+.continue-session { width:100%; text-align:left; padding-block:18px; gap:16px; }
+.continue-session span { flex:1; min-width:0; }
+.continue-session small { display:block; color:var(--muted); margin-top:4px; }
+.continue-session .icon { color:var(--blue); }
+.interview-page .conversation-panel .chat-messages { min-height:160px; height:clamp(170px,100dvh - 554px,500px); max-height:none; overscroll-behavior:contain; }
+.interview-page .conversation-panel.in-call .chat-messages { height:clamp(180px,100dvh - 460px,570px); }
+.interview-page .conversation-panel { overflow:hidden; }
+.conversation-agent { min-width:0; }
+.conversation-agent span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.voice-call.online { background:linear-gradient(145deg,#f6fbff,#edf5ff); padding:22px 24px 16px; gap:14px; }
+.call-strip { width:100%; justify-content:space-between; }
+.voice-state strong,.voice-state span { display:block; }
+.voice-state strong { font-size:16px; color:#153350; }
+.voice-state span { font-size:13px; font-variant-numeric:tabular-nums; color:#57708b; margin-top:3px; }
+.voice-meter { display:flex; gap:3px; align-items:center; height:44px; justify-content:center; }
+.voice-meter i { width:4px; border-radius:5px; background:#0677ec; transform:scaleY(calc(.18 + var(--volume,0)*.82)); transition:transform 100ms ease; }
+.voice-meter.muted-meter i { background:#8592a4; }
+.voice-call .hangup .icon { transform:rotate(135deg); }
+.voice-call .hangup:enabled:hover { background:#b5262c; }
+.voice-call .caption { margin:0; line-height:1.6; font-size:14px; }
+@media(max-width:760px) {
+ .interview-page .page-header { align-items:center; }
+ .interview-page .page-header h1 { font-size:26px; }
+ .interview-page .page-header .muted { font-size:13px; }
+ .interview-page .page-header .header-actions { gap:8px; }
+ .interview-page .page-header .secondary-button { padding:0 10px; }
+ .interview-setup .setup-form { grid-template-columns:minmax(0,1fr) minmax(0,.85fr); gap:10px 12px; margin-top:14px; }
+ .setup-form label:nth-child(2) { grid-column:1/-1; grid-row:2; }
+ .interview-setup select { margin-top:4px; }
+ .entry-options { grid-template-columns:1fr; gap:12px; margin:16px 0 12px; }
+ .entry-options > div { padding:14px; gap:10px; border-radius:14px; }
+ .entry-options p { font-size:13px; }
+ .entry-options .entry-voice { display:grid; grid-template-columns:1fr auto; align-items:center; }
+ .entry-voice .pause-row { grid-row:1;grid-column:2; }
+ .entry-voice p,.entry-voice button { grid-column:1/-1; }
+ .entry-title { gap:6px; }
+ .entry-title .tile { height:30px; width:30px; border-radius:9px; }
+ .entry-title h3 { font-size:16px; }
+ .entry-title .icon { width:17px; }
+ .pause-row span { display:none; }
+ .pause-row select { min-height:36px; font-size:13px; padding-inline:6px; }
+ .entry-note { font-size:12px; }
+ .interview-page .conversation-panel .chat-messages { height:clamp(130px,100dvh - 525px,470px); }
+ .interview-page .conversation-panel.in-call .chat-messages { height:clamp(140px,100dvh - 478px,510px); }
+ .voice-call.online { padding:16px; gap:12px; }
+ .call-strip { flex-direction:column; align-items:stretch; gap:14px; }
+ .voice-state { justify-content:center; }
+ .call-strip .header-actions { gap:10px; }
+ .call-strip button { flex:1; min-height:46px; }
+ .voice-call .caption { text-align:center; font-size:13px; max-height:64px; }
+}
+@media(max-width:365px) {
+ .entry-options .entry-voice { display:flex; align-items:stretch; }
+ .pause-row span { display:inline; }
+}
+@media(prefers-reduced-motion:reduce) { .voice-meter i { transition:none; } }
+.in-call .chat-messages:has(.opening-icon) {
+  display:flex; flex-direction:column; align-items:center; justify-content:safe center; gap:18px;
+  background:linear-gradient(180deg,#f7fbff,white);
+}
+.opening-icon { width:66px; height:66px; flex:none; color:white; display:grid; place-items:center; border-radius:50%; background:linear-gradient(140deg,#65caff,#0660d8 75%); box-shadow:0 0 0 8px #bfe2ff44,0 10px 24px #1c71d02b; }
+.opening-icon + .message-row { justify-content:center; }
+.opening-icon + .message-row .message-bubble { max-width:640px; font-size:clamp(17px,1.6vw,22px); font-weight:550; text-align:center; background:none; padding:4px; text-wrap:pretty; }
+.job-horizon { padding-bottom:14px; border-bottom:1px solid var(--line); }
+.job-horizon p { margin-bottom:0; }
+.interview-page { padding-bottom:22px; }
+@media(max-height:670px) { .opening-icon { display:none; } }
+@media(max-width:760px) and (max-height:720px) {
+ .interview-page { padding-block:12px; }
+ .interview-page .page-header .muted,.interview-setup > h2 { display:none; }
+ .interview-setup { padding:14px; }
+ .interview-setup .setup-form { margin-top:0; }
+ .interview-page .entry-options { margin-top:12px; gap:8px; }
+ .entry-options > div { gap:8px; padding:10px 12px; }
+ .entry-options .entry-text p { display:none; }
+ .entry-options .entry-voice p { font-size:12px; }
+ .entry-options .entry-voice { display:grid; grid-template-columns:1fr auto; align-items:center; }
+ .entry-voice .pause-row span { display:none; }
+ .entry-title .tile { display:none; }
+ .entry-title h3 { font-size:15px; }
+ .entry-options button { min-height:42px; }
+ .interview-page .conversation-panel.in-call .chat-messages { height:clamp(110px,100dvh - 425px,300px); min-height:110px; }
+ .conversation-panel.in-call .voice-call { padding:10px 14px; gap:6px; }
 }

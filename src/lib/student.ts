@@ -85,7 +85,7 @@ export const shareResume = (resumeId: number, teacher_id: number, version?: numb
 export const revokeShare = (resumeId: number, teacherId: number) => apiFetch('/resumes/' + resumeId + '/share/' + teacherId, { method: 'DELETE' })
 
 export const listInterviews = () => apiFetch<Interview[]>('/interviews')
-export const startInterview = (job_id: number | null, resume_id: number,mode:string) => apiFetch<Interview>('/interviews', write('POST', { job_id, resume_id, mode }))
+export const startInterview = (job_id: number | null, resume_id: number|null,mode:string,signal?:AbortSignal) => apiFetch<Interview>('/interviews', {...write('POST', { job_id, resume_id, mode }),signal})
 export const answerInterview = (id: number, answer: string, round: number, version:number, request_id:string) => apiFetch<Interview>('/interviews/' + id + '/turn', write('POST', { answer, round, version, request_id }))
 export const finishInterview = (id: number) => apiFetch<{ report: InterviewReport }>('/interviews/' + id + '/finish', { method: 'POST' })
 

@@ -1,4 +1,4 @@
-import { VoiceCall } from '../components/VoiceCall'
+import { VoiceCall,PauseSelect,prepareVoice,type VoiceDevice } from '../components/VoiceCall'
 import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { Icon } from '../components/Icon'
@@ -42,12 +42,35 @@ export function InterviewPage() {
   const [attempt, setAttempt] = useState(0)
   const [historyOpen, setHistoryOpen] = useState(false)
   const [connected,setConnected]=useState(false)
-  const [setupOpen, setSetupOpen] = useState(false)
+  const [pause,setPause]=useState(45)
+  const launch=useRef<AbortController|null>(null)
+  const device=useRef<VoiceDevice|undefined>(undefined)
+  const takeDevice=()=>{
+    const prepared=device.current
+    device.current=undefined
+    return prepared
+  }
+  const cancelStart=()=>{
+    launch.current?.abort()
+    launch.current=null
+    takeDevice()?.release()
+    setBusy('')
+  }
+  useEffect(()=>{
+    const hide=()=>{if(document.hidden&&launch.current)cancelStart()}
+    document.addEventListener('visibilitychange',hide)
+    return ()=>{
+      document.removeEventListener('visibilitychange',hide)
+      launch.current?.abort()
+      takeDevice()?.release()
+    }
+  },[])
   const messages = useRef<HTMLDivElement>(null)
   const conversation = useRef<HTMLElement>(null)
   const report = useRef<HTMLElement>(null)
   const [startError, setStartError] = useState('')
 
+  const recent=interviews?.find(i=>i.status==='active')
   const selected = interviews?.find(interview => interview.id === selectedId)
   const active = selected && selected.status !== 'finished' ? selected : undefined
   const finished = selected?.status === 'finished' ? selected : undefined
@@ -85,11 +108,12 @@ export function InterviewPage() {
       setInterviews(items)
       setResumes(saved)
       setJobs(orderJobs(positions))
-      const interviewFromUrl = Number(params.get('interview'))
-      const id = interviewFromUrl || (!params.has('resume') && !params.has('job') ? items[0]?.id : undefined)
+      const id = Number(params.get('interview'))
       const session = items.find(item => item.id === id)
-      if (id) setSelectedId(id)
-      const firstResume = params.get('resume') || String(session?.resume_id || saved[0]?.id || '')
+      if (session){setSelectedId(id);setMode(session.mode||'综合面试')}
+      const preset=saved.find(r=>r.id===Number(params.get('resume')||session?.resume_id))
+      const requestedJob=Number(params.get('job'))
+      const firstResume=String(preset?.id??(requestedJob?saved.find(r=>r.job_id===requestedJob)?.id:saved[0]?.id)??'')
       if (firstResume) setResumeId(firstResume)
       const resume = saved.find(item => item.id === Number(firstResume))
       const firstJob = params.get('job') || String(session?.job_id || resume?.job_id || '')
@@ -98,29 +122,43 @@ export function InterviewPage() {
     return () => { mounted = false }
   }, [attempt])
 
-  const start = async (event: FormEvent) => {
-    event.preventDefault()
-    if (busy || !resumeId || !selectedResume || incompatible) return
-    setBusy('start')
+  const start = async (voice:boolean) => {
+    if (busy || launch.current || connected || incompatible) return
+    const controller=new AbortController()
+    launch.current=controller
+    setBusy(voice?'microphone':'start')
     setStartError('')
     setError('')
     try {
-      const interview = await startInterview(Number(jobId) || selectedResume.job_id, selectedResume.id,mode)
+      if(voice){
+        const ready=await prepareVoice(controller.signal)
+        if(controller.signal.aborted){ready.release();return}
+        device.current=ready
+        setBusy('dial')
+      }
+      const interview=await startInterview(Number(jobId)||null,selectedResume?.id??null,mode,controller.signal)
+      if(controller.signal.aborted)return
       setInterviews(current => [interview, ...(current ?? [])])
       setSelectedId(interview.id)
-      setParams({
-        interview: String(interview.id),
-        resume: String(selectedResume.id),
-        ...(jobId ? { job: jobId } : {}),
-      }, { replace: true })
-      setSetupOpen(false)
+      setParams({interview:String(interview.id)},{replace:true})
       setHistoryOpen(false)
       showSession()
     } catch (problem) {
-      setStartError(errorMessage(problem))
+      if(!controller.signal.aborted){
+        takeDevice()?.release()
+        setStartError(errorMessage(problem))
+      }
     } finally {
-      setBusy('')
+      if(launch.current===controller){launch.current=null;setBusy('')}
     }
+  }
+
+  const newSession=()=>{
+    setSelectedId(undefined)
+    setHistoryOpen(false)
+    setStartError('')
+    setError('')
+    setParams({},{replace:true})
   }
 
   const selectHistory = (interview: Interview) => {
@@ -129,7 +167,7 @@ export function InterviewPage() {
     setJobId(String(interview.job_id || ''))
     setResumeId(String(interview.resume_id || ''))
     setSelectedId(interview.id)
-    setSetupOpen(false)
+    setMode(interview.mode||"综合面试")
     showSession()
     setParams({ interview: String(interview.id) }, { replace: true })
     setHistoryOpen(false)
@@ -176,11 +214,14 @@ export function InterviewPage() {
 
   return <div className="page interview-page">
     <header className="page-header">
-      <div><h1>模拟面试</h1><p className="muted">{selected?.mode||'五轮面试'} · 语音或文字作答</p></div>
+      <div><h1>模拟面试</h1><p className="muted">{selected?selected.mode||'综合面试':'五轮问答，结束后查看个人复盘。'}</p></div>
+      {!connected&&<div className="header-actions">
+      {selected&&<button className="text-button" disabled={!!busy} onClick={newSession}><Icon name="plus"/>新面试</button>}
       <button className={'secondary-button ' + (historyOpen ? 'tab-active' : '')} type="button"
         aria-expanded={historyOpen} disabled={!!busy||connected} onClick={() => setHistoryOpen(value => !value)}>
         <Icon name="history" />{historyOpen ? '收起记录' : '历史记录'}
       </button>
+      </div>}
     </header>
 
     {!interviews && <PageState title={error ? '未能读取面试记录' : '正在读取面试记录'} description={error || undefined} loading={!error}
@@ -194,25 +235,23 @@ export function InterviewPage() {
           className={'history-card ' + (selectedId === interview.id ? 'selected' : '')} onClick={() => selectHistory(interview)}>
           <Icon name="interview" size={21}/>
           <div><strong>{jobs.find(job => job.id === interview.job_id)?.title || '通用面试'}</strong>
-            <span>{dateLabel(interview.updated_at)} · {interview.status === 'finished' ? reportTitle(interview.report) : interview.status === 'active' ? '进行中' : '待生成复盘'}</span>
+            <span>{dateLabel(interview.updated_at)} · {interview.mode||'综合面试'} · {interview.status === 'finished' ? reportTitle(interview.report) : interview.status === 'active' ? '进行中' : '待生成复盘'}</span>
           </div>
           <Icon name="next" size={16}/>
         </button>)}</div>
       </section>}
 
-      {resumes.length ? <section className={'panel interview-setup' + (selected && !setupOpen ? ' collapsed' : '')}>
-        {selected && <button className="new-interview" type="button" aria-expanded={setupOpen} disabled={!!busy} onClick={() => setSetupOpen(!setupOpen)}>
-          <Icon name={setupOpen ? 'close' : 'plus'} />{setupOpen ? '收起设置' : '开始新面试'}
-        </button>}
-        <form className="setup-form" onSubmit={start}>
-          <label>面试简历
+      {!selected&&<section className="panel interview-setup">
+        <h2 className="section-title">准备面试</h2>
+        <div className="setup-form">
+          <label>面试资料
             <select value={resumeId} onChange={event => {
               const nextResume = resumes.find(item => item.id === Number(event.target.value))
               setResumeId(event.target.value)
               setStartError('')
               if (nextResume?.job_id) setJobId(String(nextResume.job_id))
             }} disabled={!!busy}>
-              <option value="">请选择简历</option>
+              <option value="">使用个人资料</option>
               {resumes.map(resume => <option key={resume.id} value={resume.id}>{resume.title}</option>)}
             </select>
           </label>
@@ -231,18 +270,36 @@ export function InterviewPage() {
             </select>
           </label>
           <label>面试类型<select disabled={!!busy} value={mode} onChange={e=>setMode(e.target.value)}>{['综合面试','技术一面','技术二面','HR 面试','自我介绍专项'].map(m=><option key={m}>{m}</option>)}</select></label>
-          <button className="primary-button setup-start" type="submit" disabled={connected || !!busy || !selectedResume || incompatible}>
-            {busy === 'start' ? '正在准备…' : '开始面试'} <Icon name="arrow" />
-          </button>
-        </form>
-        {(!selectedResume || incompatible) && <p className="muted setup-hint">请选择匹配的简历，或
-          <Link to={'/app/resume' + (jobId ? '?job=' + jobId : '')}>制作新简历</Link>。
-        </p>}
+        </div>
+        {!selectedResume&&<p className="muted setup-hint">将参考个人资料中的技能和项目。也可以先<Link to={'/app/resume'+(jobId?'?job='+jobId:'')}>制作简历</Link>。</p>}
+        {incompatible&&<p className="form-error">请重新选择与简历匹配的目标岗位。</p>}
+        <div className="entry-options">
+          <div className="entry-voice">
+            <div className="entry-title"><span className="tile"><Icon name="phone" size={22}/></span>
+            <h3>语音面试</h3></div>
+            <p>可随时插话，停顿后自动提交。</p>
+            <div className="pause-row"><PauseSelect pause={pause} onChange={setPause} disabled={!!busy}/><span>后自动提交</span></div>
+            <button className="primary-button" disabled={!!busy||incompatible} onClick={()=>start(true)}>
+              <Icon name="phone"/>{busy==='microphone'?'等待麦克风授权…':busy==='dial'?'正在准备第一题…':'直接拨打语音'}
+            </button>
+          </div>
+          <div className="entry-text">
+            <div className="entry-title"><span className="tile"><Icon name="interview" size={22}/></span>
+            <h3>文字面试</h3></div>
+            <p>逐题输入回答，发送前可修改。中途可切换语音。</p>
+            <button className="secondary-button" disabled={!!busy||incompatible} onClick={()=>start(false)}>
+              <Icon name="interview"/>{busy==='start'?'正在准备第一题…':'开始文字面试'}
+            </button>
+          </div>
+        </div>
+        <div className="entry-note"><span><Icon name="lock" size={15}/> 语音由豆包处理，本站保存文字记录，不保存录音。</span>
+        {!!busy&&<button className="text-button" onClick={cancelStart}>取消准备</button>}</div>
         <RequestError message={startError} />
-      </section> : <PageState title="先准备一份简历" description="面试官会根据简历中的项目和岗位要求提问。"
-        action={<Link className="primary-button" to="/app/resume">制作简历 <Icon name="arrow" /></Link>} />}
+      </section>}
+      {!selected&&recent&&!historyOpen&&<button className="panel continue-session" disabled={!!busy} onClick={()=>selectHistory(recent)}>
+      <Icon name="history"/><span><strong>继续上次面试</strong><small>{recent.mode||'综合面试'} · {jobTitle(jobs.find(j=>j.id===recent.job_id))||'通用面试'} · 第 {recent.answers+1} 轮</small></span><Icon name="next"/></button>}
 
-      {selected && <section ref={conversation} className="panel conversation-panel">
+      {selected && <section ref={conversation} className={connected?"panel conversation-panel in-call":"panel conversation-panel"}>
         <div className="conversation-header">
           <div className="conversation-agent">
             <div className="ai-avatar"><Icon name="spark" size={22} /></div>
@@ -253,12 +310,13 @@ export function InterviewPage() {
           <span className="round-pill">{finished ? '已完成' : canAnswer ? '第 ' + (answers + 1) + ' / 5 轮' : '待生成复盘'}</span>
         </div>
         <div className="chat-messages" role="log" aria-label="面试对话" ref={messages} tabIndex={0}>
+          {connected&&selected.messages.length===1&&<span className="opening-icon" aria-hidden="true"><Icon name="spark" size={32}/></span>}
           {selected.messages.map((message, index) => <div key={index} className={'message-row ' + (message.role === 'user' ? 'me' : 'ai')}>
             <div className="message-bubble">{message.content}</div>
           </div>)}
           {busy === 'answer' && <div className="message-row"><div className="message-bubble">面试官正在思考…</div></div>}
         </div>
-        {canAnswer&&active&&<VoiceCall key={active.id} id={active.id} onConnection={setConnected} question={active.messages[active.messages.length-1]?.content||''}
+        {canAnswer&&active&&<VoiceCall takeDevice={takeDevice} pause={pause} setPause={setPause} key={active.id} id={active.id} onConnection={setConnected} question={active.messages[active.messages.length-1]?.content||''}
           disabled={!!busy||!!input.trim()||historyOpen} draft={text=>setInput(text)} onAnswer={respond}/>}
         <RequestError message={error} />
         {canAnswer && <form className="conversation-composer" onSubmit={submit}>
@@ -273,10 +331,10 @@ export function InterviewPage() {
           <small className="answer-limit">{input.length}/1800</small>
           <button className="send-button" type="submit" aria-label="发送回答" disabled={!!busy || !input.trim()||input.length>1800}><Icon name="send" size={21} /></button>
         </form>}
-        {active && <div className="conversation-footer">
+        {active && !connected && <div className="conversation-footer">
           <span className="muted">{canAnswer ? 'Enter 发送，Shift + Enter 换行' : '已完成五轮问答，可以生成复盘了。'}</span>
           <button className="outline-button" type="button" disabled={connected || !!busy || !answers} onClick={finish}>
-            {busy === 'finish' ? '正在生成…' : connected ? '请先挂断再复盘' : canAnswer ? '结束并查看报告' : '生成复盘报告'}
+            {busy === 'finish' ? '正在生成…' : canAnswer ? '结束并查看报告' : '生成复盘报告'}
           </button>
         </div>}
         {finished?.report && <section className="report-card" ref={report}>

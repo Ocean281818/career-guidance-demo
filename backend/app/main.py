@@ -13,7 +13,7 @@ from pathlib import Path
 from typing import Any
 from zipfile import ZIP_DEFLATED, ZipFile
 
-from fastapi import WebSocket, Depends, FastAPI, Header, HTTPException, Response
+from fastapi import Request, WebSocket, Depends, FastAPI, Header, HTTPException, Response
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
@@ -711,7 +711,7 @@ async def _next_question(context: dict[str, Any]) -> dict[str, str]:
 
 
 @app.post("/api/interviews")
-async def create_interview(request: InterviewCreate, user: dict[str, Any] = Depends(student_only)) -> dict[str, Any]:
+async def create_interview(request: InterviewCreate, http_request: Request, user: dict[str, Any] = Depends(student_only)) -> dict[str, Any]:
     with get_db() as db:
         resume = _owned_resume(db, request.resume_id, user["id"]) if request.resume_id is not None else None
         job_id = request.job_id
@@ -729,6 +729,8 @@ async def create_interview(request: InterviewCreate, user: dict[str, Any] = Depe
             profile = _profile(db, user["id"])
             context["profile"] = remove_contacts({key: profile[key] for key in ("major", "grade", "skills", "projects")})
     messages = [await _next_question({**context, "messages": [], "round": 1})]
+    if await http_request.is_disconnected():
+        raise HTTPException(409,"已取消面试准备")
     with get_db() as db:
         interview_id = db.execute(
             "INSERT INTO interviews(student_id, job_id, resume_id, messages_json, context_json) VALUES (?, ?, ?, ?, ?)",
@@ -1000,10 +1002,12 @@ class Step(BaseModel):
 
 
 class Roadmap(BaseModel):
+    outlook: list[Step] | None = Field(default=None,min_length=3,max_length=3)
     weeks: list[Step] = Field(min_length=4,max_length=4)
 
 
 class GrowthState(BaseModel):
+    milestones: dict[str,list[str]] = Field(default_factory=dict,max_length=12)
     direction: str = Field(default="",max_length=60)
     progress: dict[str,dict[str,str]] = Field(default_factory=dict,max_length=12)
     routes: dict[str,Roadmap] = Field(default_factory=dict,max_length=12)
@@ -1121,13 +1125,26 @@ def growth(user=Depends(student_only)):
 @app.put("/api/growth")
 def save_growth(state:GrowthState,user=Depends(student_only)):
     data=state.model_dump()
-    if (state.direction and state.direction not in TRACKS) or any(name not in TRACKS for name in {*state.routes,*state.progress}):
+    if (state.direction and state.direction not in TRACKS) or any(name not in TRACKS for name in {*state.routes,*state.progress,*state.milestones}):
         raise HTTPException(422,"未知职业方向")
     if any(set(values)!={str(i) for i in range(len(values))} for values in state.progress.values()):
         raise HTTPException(422,"请按周完成")
-    if len(_json(data))>90000 or any(len(tasks)>4 or any(len(val)>800 for val in tasks.values()) for tasks in state.progress.values()):
+    if any(len(notes)>3 or (notes and len(state.progress.get(name,{}))!=4)
+           or any(not note.strip() or len(note)>800 for note in notes)
+           for name,notes in state.milestones.items()):
+        raise HTTPException(422,"请先完成首月任务，再按顺序记录阶段成果")
+    if len(_json(data))>240000 or any(len(tasks)>4 or any(not val.strip() or len(val)>800 for val in tasks.values()) for tasks in state.progress.values()):
         raise HTTPException(422,"成长记录超出长度限制")
     with get_db() as db:
+        db.execute("BEGIN IMMEDIATE")
+        previous=db.execute("SELECT state_json FROM growth WHERE student_id=?",(user["id"],)).fetchone()
+        if previous:
+            old=json.loads(previous[0])
+            if any(data["progress"].get(name,{}).get(week)!=note
+                   for name,entries in old.get("progress",{}).items() for week,note in entries.items()):
+                raise HTTPException(409,"首月记录已更新，请刷新后再保存")
+            if any(data["milestones"].get(name,[])[:len(notes)]!=notes for name,notes in old.get("milestones",{}).items()):
+                raise HTTPException(409,"阶段记录已更新，请刷新后再保存")
         db.execute("INSERT OR REPLACE INTO growth VALUES(?,?)",(user["id"],_json(data)))
         _activity(db,user["id"],"growth_progress")
     return data
@@ -1156,7 +1173,7 @@ async def roadmap(req:GrowthRequest,user=Depends(student_only)):
     with get_db() as db:
         profile=_profile(db,user["id"])
     return await _ask(Roadmap,
-        "根据方向、目标技能和已有基础设计四周循序渐进的中文学习计划，全篇不超过六百字，零基础者从安装工具和第一个小练习开始。只返回 {weeks:[{title,task,result}]}，恰好4项。task是具体任务，result是学生可提交的成果和验证标准。",
+        "根据方向、年级、可投入时间和已有基础设计一年的中文成长路线。只返回 {weeks:[{title,task,result}],outlook:[{title,task,result}]}。weeks 仅首月，恰好四项，每周一个具体任务、方法及可检查的成果。outlook 恰好三项，按顺序为第2–3月巩固基础、第4–6月独立项目、第7–12月岗位实践。远期只写阶段建议和代表性成果，不拆周。各字段不超过100字，避免重复。",
         {**req.model_dump(),"skills_known":profile["skills"],"grade":profile["grade"],"projects":profile["projects"]},
         dict(weeks=[dict(title=s,task="为"+s+"完成一次小实验",result="提交实验结果及一条改进记录") for s in (req.skills*4)[:4]]))
 
@@ -1484,13 +1501,15 @@ async def next_stage(jid: int, user=Depends(student_only)):
         "skills": profile["skills"],
         "stage": stage,
         "last": target["stages"][:1],
+        "annual_outlook": target["stages"][-1]["plan"].get("outlook") if target["stages"] else None,
         "assessments": tests,
         "interview": json.loads(report[0]).get("weaknesses", []) if report else [],
     }
     skill = (target["match"]["missing_skills"] or target["job"]["analysis"]["required_skills"])[0]
     plan = await _ask(
         Roadmap,
-        "对照目标岗位、学生年级、测评和面试短板，设计本阶段的四周实践。衔接上期成果，逐阶段增加难度，不重复已完成内容。仅返回 {weeks:[{title,task,result}]}，恰好4项，result 为可核实标准，每个字段不超过100字。",
+        "对照目标岗位、学生年级、测评和面试短板，设计本月四周实践。衔接上期成果和年度方向，不重复已完成内容。仅返回 {weeks:[{title,task,result}]}，恰好4项，result 为可核实标准，每个字段不超过100字。"
+        + ("另在同一个对象增加 outlook 数组，恰好三项，每项为 {title,task,result}，依次概述第2–3月基础、第4–6月项目、第7–12月岗位实践。不要拆周。" if stage==1 else ""),
         info,
         dict(
             weeks=[

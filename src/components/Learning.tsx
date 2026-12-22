@@ -1,3 +1,4 @@
+import { JobOutlook,type Plan } from './YearPlan'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { apiFetch } from '../lib/api'
@@ -9,7 +10,7 @@ import { Icon } from './Icon'
 type Stage = {
   id: number
   stage: number
-  plan: { weeks: { title: string; task: string; result: string }[] }
+  plan: Plan
   proof: string[]
   updated: string
 }
@@ -17,6 +18,7 @@ type Goal = { job: StudentJob; match: Match; stages: Stage[] }
 export function Target({ compact = false }: { compact?: boolean }) {
   const [item, set] = useState<Goal | null>()
   const [err, error] = useState('')
+  const [preview,viewWeek]=useState<number>()
   const [proof, write] = useState('')
   const [busy, working] = useState(false)
   const [all, expand] = useState(false)
@@ -36,7 +38,7 @@ export function Target({ compact = false }: { compact?: boolean }) {
         </span>
         <div>
           <h3>从一个心仪岗位开始</h3>
-          <p>设置目标后，按技能差距生成计划。每完成四周，就可以进入下一阶段。</p>
+          <p>按岗位差距制定年度路线，逐月细化练习。</p>
         </div>
         <Icon name="next" />
       </Link>
@@ -45,12 +47,14 @@ export function Target({ compact = false }: { compact?: boolean }) {
   const stage = stages[0]
   const week = stage?.proof.length ?? 0
   const task = stage?.plan.weeks[week]
+  const shown=preview??week
+  const shownTask=stage?.plan.weeks[shown]
   const title = jobTitle(job)
   const status = task
-    ? '阶段 ' + stage.stage + ' · 第 ' + (week + 1) + ' 周 · ' + task.title
+    ? '第 ' + stage.stage + ' 月 · 第 ' + (week + 1) + ' 周 · ' + task.title
     : stage
-      ? '本阶段已完成，开启下一阶段'
-      : '生成首个四周计划'
+      ? '本月已完成，准备下个月'
+      : '制定年度路线与首月任务'
   async function act(fn: () => Promise<void>) {
     working(true)
     error('')
@@ -86,7 +90,7 @@ export function Target({ compact = false }: { compact?: boolean }) {
           onClick={() =>
             act(async () => {
               await apiFetch('/target', { method: 'DELETE' })
-              set(null)
+              set(null); viewWeek(undefined);write('')
             })
           }
         >
@@ -94,14 +98,19 @@ export function Target({ compact = false }: { compact?: boolean }) {
         </button>
       </div>
       <h2>{title}</h2>
+      <JobOutlook key={stage?.id} stage={(stage?.stage??1)+(week===4?1:0)} plan={stages[stages.length-1]?.plan} skills={match.missing_skills.length?match.missing_skills:job.analysis.required_skills??[]}/>
       <div className="learning-split">
         <div>
-          <h3>{status}</h3>
+          <h3>{task?'第 '+stage.stage+' 月 · 每周任务':status}</h3>
+          {task&&<div className="weeks" aria-label="本月任务">{stage.plan.weeks.map((w,i)=>
+          <button type="button" key={i} className="secondary-button" disabled={busy} aria-pressed={i===shown} onClick={()=>viewWeek(i)}>
+            {i<week&&<Icon name="check" size={14}/>}第 {i+1} 周</button>)}</div>}
           {task ? (
             <>
-              <progress value={week} max={4} />
-              <p>{task.task}</p>
-              <p className="muted">验收标准 · {task.result}</p>
+              <strong>{shownTask.title}</strong>
+              <p>{shownTask.task}</p>
+              <p className="muted">验收标准 · {shownTask.result}</p>
+              {shown!==week?<>{stage.proof[shown]&&<p className="notice">{stage.proof[shown]}</p>}<button className="text-button" onClick={()=>viewWeek(undefined)}>返回第 {week+1} 周</button></>:<>
               <textarea
                 aria-label="本周项目成果"
                 rows={3}
@@ -122,16 +131,16 @@ export function Target({ compact = false }: { compact?: boolean }) {
                         body: JSON.stringify({ week, text: proof }),
                       }),
                     )
-                    write('')
+                    viewWeek(undefined);write('')
                   })
                 }
               >
                 保存本周成果
-              </button>
+              </button></>}
             </>
           ) : (
             <>
-              <p>结合自评、近期测评、上一阶段成果和该岗位的面试反馈，制定接下来的四周任务。</p>
+              <p>结合自评、近期测评和面试反馈，只把接下来一个月的任务细化到每周。</p>
               <button
                 className="primary-button"
                 disabled={busy}
@@ -140,7 +149,7 @@ export function Target({ compact = false }: { compact?: boolean }) {
                 }
               >
                 <Icon name="spark" />
-                {busy ? '正在制定计划…' : '生成第 ' + (stages.length + 1) + ' 阶段计划'}
+                {busy ? '正在制定计划…' : stage ? '细化第 ' + (stage.stage+1) + ' 月任务' : '生成年度计划'}
               </button>
             </>
           )}
@@ -163,13 +172,13 @@ export function Target({ compact = false }: { compact?: boolean }) {
               </button>
             </p>
           )}
-          <Link className="text-button" to="/app/profile">
+          <div className="header-actions"><Link className="text-button" to="/app/profile">
             更新自评
           </Link>
-          　
+
           <Link className="text-button" to={'/app/jobs?job=' + job.id}>
             岗位详情
-          </Link>
+          </Link></div>
         </div>
       </div>
       {stages
@@ -177,7 +186,7 @@ export function Target({ compact = false }: { compact?: boolean }) {
         .map((s) => (
           <details key={s.id} className="explain">
             <summary>
-              阶段 {s.stage} · 已保存 {s.proof.length} 项成果 · {dateLabel(s.updated)}
+              第 {s.stage} 月 · 已保存 {s.proof.length} 项成果 · {dateLabel(s.updated)}
             </summary>
             {s.proof.map((detail, i) => (
               <div key={i} className="learning-line">

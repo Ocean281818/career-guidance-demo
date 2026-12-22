@@ -224,6 +224,62 @@ class WorkflowTests(unittest.TestCase):
         oversize={"projects":[{"name":"test","detail":"测"*999}]*9}
         self.assertFalse(self.client.post("/api/resumes/check",headers=s,json=oversize).json()["fits"])
 
+    def test_annual_direction_and_legacy_progress(self):
+        import json
+
+        _,student=self.account("student",1)
+        direction="大模型应用"
+        step=dict(title="课程助手",task="核对引文",result="整理问题集")
+        legacy={"direction":direction,"routes":{direction:{"weeks":[step]*4}},
+                "progress":{direction:{"0":"问答接口"}}}
+        self.client.put("/api/growth",headers=student,json=legacy).raise_for_status()
+        previous=self.client.get("/api/growth",headers=student).json()
+        self.assertEqual(previous["progress"],legacy["progress"])
+        self.assertEqual(previous["milestones"],{})
+        payload={"direction":direction,"skills":["Python","API","RAG","评测"]}
+        annual=dict(weeks=[step]*4,outlook=[dict(step,title=t) for t in ("巩固基础","项目","求职")])
+        with patch.object(main.ai_service,"complete",new_callable=AsyncMock,return_value=json.dumps(annual)):
+            generated=self.client.post("/api/growth/plan",headers=student,json=payload).json()
+        self.assertEqual(generated,annual)
+        previous["routes"][direction]=annual
+        previous["milestones"][direction]=["知识库评测记录"]
+        def save():
+            return self.client.put("/api/growth",headers=student,json=previous)
+        self.assertEqual(save().status_code,422)
+        previous["progress"][direction].update({"1":"文件分段","2":"检索对照","3":"引用检查"})
+        save().raise_for_status()
+        previous["direction"]="数据分析"
+        save().raise_for_status()
+        self.assertEqual(self.client.get("/api/growth",headers=student).json()["milestones"],previous["milestones"])
+        previous["milestones"][direction]=[]
+        self.assertEqual(save().status_code,409)
+        previous["milestones"][direction]=["记录"]*4
+        self.assertEqual(save().status_code,422)
+
+    def test_job_plan_retains_year_guidance_for_month_two(self):
+        import json
+
+        _,student=self.account("student",1)
+        self.client.put("/api/target/1",headers=student).raise_for_status()
+        step=dict(title="计算机视觉",task="训练分类模型",result="评估准确度")
+        plan=dict(weeks=[step]*4,outlook=[dict(step,title="年度建议")]*3)
+        with patch.object(main.ai_service,"complete",new_callable=AsyncMock,return_value=json.dumps(plan)) as ai:
+            first=self.client.post("/api/target/1/stage",headers=student).json()["stages"][0]
+            self.assertEqual(first["plan"]["outlook"],plan["outlook"])
+            for i in range(4):
+                self.client.post(f"/api/stages/{first['id']}/proof",headers=student,json=dict(week=i,text="完成实验")).raise_for_status()
+            self.client.post("/api/target/1/stage",headers=student).raise_for_status()
+            self.assertEqual(json.loads(ai.await_args.args[1])["annual_outlook"],plan["outlook"])
+
+    def test_profile_only_interview_preserves_mode(self):
+        _,student=self.account("student",1)
+        self.client.put("/api/profile",headers=student,json=dict(major="人工智能",phone="12345678901")).raise_for_status()
+        result=self.client.post("/api/interviews",headers=student,json={"resume_id":None,"mode":"技术二面"}).json()
+        self.assertEqual(result["mode"],"技术二面")
+        profile=self.ai_turn.await_args.args[0]["profile"]
+        self.assertEqual(profile["major"],"人工智能")
+        self.assertNotIn("phone",profile)
+
     def test_download_boundaries(self):
         tid,t=self.account("teacher",1)
         _,s=self.account("student",2)
