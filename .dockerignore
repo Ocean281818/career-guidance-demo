@@ -1,0 +1,26 @@
+# Allow only source/build inputs. Exclude local DB, uploads, dotfiles and credentials.
+**
+!package.json
+!package-lock.json
+!tsconfig*.json
+!index.html
+!vite.config.ts
+!src/
+!src/**
+!public/
+!public/**
+!backend/
+!backend/requirements.txt
+!backend/app/
+!backend/app/**
+!deploy/
+!deploy/nginx.conf
+**/.env*
+**/.git
+**/__pycache__
+**/*.pyc
+**/*.sqlite*
+**/*.db
+**/*.pem
+**/*.key
+**/.DS_Store
