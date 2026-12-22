@@ -14,7 +14,7 @@ class Settings:
     database_path: str = os.getenv("DATABASE_PATH", "./data/career_demo.sqlite3")
     sub2api_base_url: str = os.getenv("SUB2API_BASE_URL", "https://sub2api.haiiocean.site/v1").rstrip("/")
     sub2api_api_key: str = os.getenv("SUB2API_API_KEY", "")
-    sub2api_model: str = os.getenv("SUB2API_MODEL", "")
+    sub2api_model: str = os.getenv("SUB2API_MODEL", "gpt-6.2-sol")
     sub2api_reasoning_effort: str = os.getenv("SUB2API_REASONING_EFFORT", "xhigh")
     sub2api_context_window_tokens: int = int(os.getenv("SUB2API_CONTEXT_WINDOW_TOKENS", "900000"))
     cors_origins: tuple[str, ...] = tuple(
