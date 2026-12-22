@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import logging
 import re
 import time
 from collections import deque
@@ -10,6 +11,8 @@ from typing import Any
 
 from .config import settings
 from .db import get_db
+
+logger = logging.getLogger(__name__)
 
 
 def _context(data):
@@ -67,7 +70,7 @@ class AIRequestLimiter:
 class AIService:
     def __init__(self) -> None:
         self.api_key = settings.sub2api_api_key
-        self.model = settings.sub2api_model or "qwen-turbo"
+        self.model = settings.sub2api_model or "gpt-6.2-sol"
         self.limiter = AIRequestLimiter()
         self.queue = asyncio.Semaphore(2)
 
@@ -140,7 +143,13 @@ class AIService:
             return str(choice["message"]["content"])
         except AIError:
             raise
+        except httpx.HTTPStatusError as exc:
+            status = exc.response.status_code
+            detail = exc.response.text[:500].replace("\n", " ")
+            logger.warning("Sub2API request failed status=%s detail=%s", status, detail)
+            raise AIError(f"AI 上游请求失败（HTTP {status}）") from exc
         except Exception as exc:
+            logger.exception("Sub2API request failed")
             raise AIError("AI 上游请求失败") from exc
         finally:
             self.limiter.release()
