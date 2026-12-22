@@ -10,7 +10,7 @@ from contextlib import asynccontextmanager
 from datetime import datetime, timezone, date, timedelta
 from io import BytesIO
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 from zipfile import ZIP_DEFLATED, ZipFile
 
 from fastapi import Request, WebSocket, Depends, FastAPI, Header, HTTPException, Response
@@ -268,7 +268,13 @@ def me(user: dict[str, Any] = Depends(current_user)) -> dict[str, Any]:
 def _job_info(row):
     job=_serialize(row)
     today=datetime.now(timezone(timedelta(hours=8))).date().isoformat()
-    job["expired"]=bool(job.get("deadline") and job["deadline"]<today)
+    job["expired"]=job["verification_status"]=="expired" or bool(job.get("deadline") and job["deadline"]<today)
+    if job["expired"]:
+        job["verification_status"] = "expired"
+    elif job["data_kind"] == "demo_template" or (
+        not job["verified_at"] and job["source_name"].endswith("职业参考")
+    ):
+        job["verification_status"] = "reference"
     return job
 
 
@@ -306,6 +312,32 @@ class JobEdit(JobCreate):
     revision: int = Field(ge=1)
 
 
+class JobVerification(BaseModel):
+    status: Literal["open", "unverified", "expired", "reference"]
+    revision: int = Field(ge=1)
+
+
+@app.put("/api/jobs/{job_id}/verification")
+def verify_job(job_id: int, request: JobVerification, user=Depends(admin_only)):
+    today = datetime.now(timezone(timedelta(hours=8))).date().isoformat()
+    with get_db() as db:
+        db.execute("BEGIN IMMEDIATE")
+        job = _job(db, job_id)
+        if job["revision"] != request.revision:
+            raise HTTPException(409, "岗位已更新，请刷新后再核验")
+        if request.status == "open" and (
+            job["archived"] or job["data_kind"] == "demo_template" or not job["source_url"]
+            or (job["deadline"] and job["deadline"] < today)
+        ):
+            raise HTTPException(422, "标为可投前请确认岗位可见、有来源链接且未过截止日期")
+        db.execute(
+            "UPDATE jobs SET verification_status=?,verified_at=?,revision=revision+1 WHERE id=?",
+            (request.status, today if request.status != "unverified" else "", job_id),
+        )
+        _activity(db, user["id"], "verify_job", job_id=job_id, status=request.status)
+        return _job(db, job_id)
+
+
 @app.put("/api/jobs/{job_id}")
 def edit_job(job_id:int, request:JobEdit,user=Depends(current_user)):
     _check_date(request.deadline)
@@ -323,6 +355,8 @@ def edit_job(job_id:int, request:JobEdit,user=Depends(current_user)):
                    (request.title,request.company,request.description,request.location,
                     request.source_url if job["data_kind"]=="user" else job["source_url"],request.salary,request.deadline,
                     _json({} if changed else job["analysis"]),job_id))
+        if changed or (job["data_kind"] == "user" and job["source_url"] != request.source_url):
+            db.execute("UPDATE jobs SET verification_status='unverified',verified_at='' WHERE id=?", (job_id,))
         if changed and db.execute("SELECT 1 FROM resumes WHERE job_id=? UNION ALL SELECT 1 FROM nominations WHERE job_id=? UNION ALL SELECT 1 FROM targets WHERE job=?",(job_id,job_id,job_id)).fetchone():
             raise HTTPException(409,"岗位已有投递、简历或成长计划关联，请新建岗位并请管理员下架旧岗位")
         _activity(db,user["id"],"edit_job",job_id=job_id)
@@ -607,7 +641,7 @@ def download_pdf(resume_id: int, user: dict[str, Any] = Depends(student_only)) -
     )
 
 
-def _teacher_candidates(db: sqlite3.Connection, teacher_id: int, job_id: int | None) -> Iterator[dict[str, Any]]:
+def _authorized_teacher_resumes(db: sqlite3.Connection, teacher_id: int, job_id: int | None) -> Iterator[dict[str, Any]]:
     rows = db.execute(
         """
         SELECT r.id AS resume_id, r.title AS resume_title, r.content_json, r.version, r.job_id,
@@ -629,7 +663,7 @@ def _teacher_candidates(db: sqlite3.Connection, teacher_id: int, job_id: int | N
         match = compare_profile(candidate.pop("analysis"), candidate)
         candidate.pop("projects",None)
         candidate.pop("extra",None)
-        if match["time_status"] in ("eligible","unspecified") and match["score"] is not None:
+        if match["time_status"] in ("eligible", "unspecified") and match["score"] is not None:
             yield {**candidate, **match}
 
 
@@ -638,12 +672,16 @@ def teacher_recommendations(job_id: int | None = None, user: dict[str, Any] = De
     with get_db() as db:
         if job_id is not None:
             _job(db, job_id)
-        eligible = list(_teacher_candidates(db, user["id"], job_id))
-    eligible.sort(key=lambda row: row["score"] if row["score"] is not None else -1, reverse=True)
-    for row in eligible:
-        row.pop("content")
-        row["id"] = row["student_id"]
-    return eligible
+        newest_authorized = {}
+        for row in _authorized_teacher_resumes(db, user["id"], job_id):
+            row.pop("content")
+            row["id"] = row["student_id"]
+            newest_authorized.setdefault((row["student_id"], row["job_id"]), row)
+    return sorted(
+        newest_authorized.values(),
+        key=lambda row: (row["teacher_eligible"], row["score"]),
+        reverse=True,
+    )
 
 
 @app.post("/api/teacher/resumes/zip")
@@ -654,7 +692,7 @@ def download_resume_zip(request: DownloadRequest, user: dict[str, Any] = Depends
         db.execute("BEGIN")
         candidates = {
             row["resume_id"]: row
-            for row in _teacher_candidates(db, user["id"], request.job_id) if row["resume_id"] in requested
+            for row in _authorized_teacher_resumes(db, user["id"], request.job_id) if row["resume_id"] in requested
         }
     if len(candidates) != len(requested):
         raise HTTPException(status_code=403, detail="部分简历已失去授权或不符合该岗位条件，请刷新后重试")
@@ -669,7 +707,7 @@ def download_resume_zip(request: DownloadRequest, user: dict[str, Any] = Depends
         db.execute("BEGIN IMMEDIATE")
         current = {
             row["resume_id"]: row["version"]
-            for row in _teacher_candidates(db, user["id"], request.job_id) if row["resume_id"] in requested
+            for row in _authorized_teacher_resumes(db, user["id"], request.job_id) if row["resume_id"] in requested
         }
         if current != {key: row["version"] for key, row in candidates.items()}:
             raise HTTPException(status_code=409, detail="候选资质或简历授权已更新，请刷新后重试")
@@ -1200,13 +1238,13 @@ def _discoverable(db, job, student_id=None):
     )
     for row in rows:
         profile = _serialize(row)
-        score = compare_profile(job["analysis"], profile)
-        if job.get("archived") or job.get("expired") or score["time_status"] == "ineligible" or not score["score"]:
+        match = compare_profile(job["analysis"], profile)
+        if job.get("archived") or job.get("expired") or match["score"] is None:
             continue
         safe = remove_contacts(
             {k: profile[k] for k in ("display_name", "major", "grade", "availability", "skills", "projects")}
         )
-        yield {**safe, **score, "student_id": row["id"]}
+        yield {**safe, **match, "student_id": row["id"]}
 
 
 @app.get("/api/teacher/candidates/{job_id}")
@@ -1227,7 +1265,7 @@ def candidates(job_id: int, user=Depends(teacher_only)):
             status[row[0]] = "shared"
     return sorted(
         [{**p, "invitation": status.get(p["student_id"])} for p in found],
-        key=lambda p: (p["time_status"] == "unknown", -(p["score"] or 0)),
+        key=lambda p: (not p["teacher_eligible"], -(p["score"] or 0)),
     )
 
 
@@ -1236,10 +1274,10 @@ def invite_student(job_id: int, student_id: int, user=Depends(teacher_only)):
     with get_db() as db:
         db.execute("BEGIN IMMEDIATE")
         candidate = next(_discoverable(db, _job(db, job_id), student_id), None)
-        if candidate and candidate["time_status"] == "unknown":
-            raise HTTPException(422, "学生尚未补齐实习时间，暂不可邀请")
         if not candidate:
             raise HTTPException(404, "该学生暂不可邀请，请刷新名单")
+        if not candidate["teacher_eligible"]:
+            raise HTTPException(422, "；".join(candidate["eligibility_reasons"]))
         if db.execute(
             """SELECT 1 FROM resume_shares s JOIN resumes r ON s.resume_id=r.id
                 WHERE s.teacher_id=? AND s.job_id=? AND r.student_id=? AND s.resume_version=r.version""",
