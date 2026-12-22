@@ -62,7 +62,7 @@ class PilotAcceptanceTests(TestCase):
         self.assertEqual(response.json()["count"], count)
         return response.json()["codes"]
 
-    def register(self, suffix, code):
+    def register(self, suffix, code, **extra):
         return self.client.post(
             "/api/auth/register",
             json={
@@ -70,6 +70,7 @@ class PilotAcceptanceTests(TestCase):
                 "display_name": f"合成试用账号 {suffix}",
                 "password": "synthetic-pilot-user-password",
                 "invite_code": code,
+                **extra,
             },
         )
 
@@ -84,29 +85,54 @@ class PilotAcceptanceTests(TestCase):
         cohort = {"student": 40, "teacher": 5, "alumni": 5}
         issued = {role: self.codes(role, count) for role, count in cohort.items()}
         self.assertEqual(len({code for codes in issued.values() for code in codes}), 50)
-        identities = set()
-        identities_by_role = Counter()
-        for role, codes in issued.items():
-            for index, code in enumerate(codes, 1):
-                response = self.register(f"{role}-{index:02d}", code)
-                self.assertEqual(response.status_code, 200, f"Registration failed for {role} {index}")
-                result = response.json()
-                session = self.client.get("/api/auth/me", headers=self.auth(result))
-                self.assertEqual(session.status_code, 200)
-                self.assertEqual(session.json()["role"], role)
-                self.assertEqual(session.json()["id"], result["user"]["id"])
-                identities.add(session.json()["id"])
-                identities_by_role[session.json()["role"]] += 1
+        cohort_invites = [
+            (role, index, code)
+            for role, codes in issued.items()
+            for index, code in enumerate(codes, 1)
+        ]
 
-        self.assertEqual(len(identities), 50)
-        self.assertEqual(identities_by_role, Counter(cohort))
+        def enroll(invite):
+            role, index, code = invite
+            response = self.register(f"{role}-{index:02d}", code)
+            self.assertEqual(response.status_code, 200, f"Registration failed for {role} {index}")
+            result = response.json()
+            session = self.client.get("/api/auth/me", headers=self.auth(result))
+            self.assertEqual(session.status_code, 200)
+            self.assertEqual(session.json()["role"], role)
+            self.assertEqual(session.json()["id"], result["user"]["id"])
+            return session.json()
+
+        # The agreed pilot covers 50 accounts with up to three concurrent workflows.
+        with ThreadPoolExecutor(max_workers=3) as pool:
+            people = list(pool.map(enroll, cohort_invites, timeout=60))
+
+        self.assertEqual(len({person["id"] for person in people}), 50)
+        self.assertEqual(Counter(person["role"] for person in people), Counter(cohort))
         for role, codes in issued.items():
             self.assertEqual(self.register(f"replay-{role}", codes[0]).status_code, 400)
 
         ledger = self.client.get("/api/admin/invites", headers=self.admin)
         self.assertEqual(ledger.status_code, 200)
+        self.assertEqual(len(ledger.json()), 50)
         self.assertEqual(Counter(row["role"] for row in ledger.json() if row["status"] == "used"), Counter(cohort))
         self.assertEqual(len({row["used_by_username"] for row in ledger.json() if row["status"] == "used"}), 50)
+        self.assertTrue(all("code" not in row and "code_hash" not in row for row in ledger.json()))
+
+    def test_invite_admin_permission_and_duplicate_username(self):
+        invite_path = "/api/admin/invites/generate"
+        invite_request = {"role": "teacher", "count": 1}
+        self.assertEqual(self.client.post(invite_path, json=invite_request).status_code, 401)
+
+        student_code, remaining_code = self.codes("student", 2)
+        attempted_role_change = self.register("duplicate-name", student_code, role="teacher")
+        self.assertEqual(attempted_role_change.status_code, 200)
+        self.assertEqual(attempted_role_change.json()["user"]["role"], "student")
+        student = self.auth(attempted_role_change.json())
+        self.assertEqual(self.client.post(invite_path, json=invite_request, headers=student).status_code, 403)
+        self.assertEqual(self.client.get("/api/admin/invites", headers=student).status_code, 403)
+
+        self.assertEqual(self.register("duplicate-name", remaining_code).status_code, 409)
+        self.assertEqual(self.register("unique-name", remaining_code).status_code, 200)
 
     def test_expired_disabled_and_concurrent_reuse(self):
         expiry = datetime.now(timezone.utc) + timedelta(days=1)

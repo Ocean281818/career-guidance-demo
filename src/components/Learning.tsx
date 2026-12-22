@@ -294,33 +294,52 @@ export function Assessment() {
             })}
           </div>
           <h3>{topic}</h3>
+          {result && <section className="assessment-result" aria-label="测评结果" role="status">
+            <div>
+              <p className="muted">本次成绩 · 已记录</p>
+              <strong className="assessment-result-score">{result.score}<span> / {questions.length} 题</span></strong>
+            </div>
+            <div>
+              <p>答对 {result.score} 题 · 答错 {questions.length - result.score} 题</p>
+              <button type="button" className="secondary-button" onClick={reset} disabled={busy}>重新练习</button>
+            </div>
+          </section>}
           {questions.map(([question, options], index) => {
             const correction = result?.feedback[index]
+            const isCorrect = correction?.answer === answers[index]
             return (
-              <fieldset className="unstyled-fieldset learning-line" key={question} disabled={busy || !!result}>
+              <fieldset className={'unstyled-fieldset learning-line assessment-question' + (result ? ' reviewed' : '')} key={question} disabled={busy || !!result}>
                 <legend>{index + 1}. {question}</legend>
-                {options.map((option, optionIndex) => (
-                  <label className="checkbox-label" key={option}>
+                {options.map((option, optionIndex) => {
+                  const chosen = answers[index] === optionIndex
+                  const correctChoice = correction?.answer === optionIndex
+                  const choiceClass = correction
+                    ? correctChoice ? ' correct-choice' : chosen ? ' incorrect-choice' : ''
+                    : ''
+                  return <label className={'checkbox-label assessment-option' + choiceClass} key={option}>
                     <input
                       type="radio"
                       name={'q' + index}
-                      checked={answers[index] === optionIndex}
+                      checked={chosen}
                       onChange={() => {
                         const next = answers.slice()
                         next[index] = optionIndex
                         pick(next)
                       }}
                     />
-                    {option}
+                    <span>{option}</span>
+                    {correction && (chosen || correctChoice) && <small className="assessment-choice-status">
+                      {correctChoice ? (chosen ? '已选 · 正确' : '正确答案') : '已选 · 错误'}
+                    </small>}
                   </label>
-                ))}
+                })}
                 {correction && (
-                  <div>
-                    <p className={correction.answer === answers[index] ? 'notice' : 'muted'}>
+                  <div className={'assessment-feedback ' + (isCorrect ? 'correct' : 'incorrect')}>
+                    <p>
                       <strong>
-                        {correction.answer === answers[index]
+                        {isCorrect
                           ? '回答正确'
-                          : '正确选项 · ' + options[correction.answer]}
+                          : '回答错误 · 正确选项：' + options[correction.answer]}
                       </strong>
                       <br />
                       {correction.why}
@@ -332,12 +351,7 @@ export function Assessment() {
             )
           })}
           <RequestError message={err} />
-          {result ? (
-            <div className="header-actions">
-              <p role="status">答对 {result.score} / {questions.length} 题，结果已记录。</p>
-              <button type="button" className="secondary-button" onClick={reset}>重新练习</button>
-            </div>
-          ) : (
+          {!result && (
             <div className="header-actions">
               <button
               type="button"
