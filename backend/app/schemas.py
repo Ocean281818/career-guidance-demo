@@ -50,7 +50,22 @@ class Availability(BaseModel):
     months: Months | None = None
 
 
+class Credentials(BaseModel):
+    school: str = Field(default="", max_length=160)
+    internships: Description = ""
+    awards: Description = ""
+    portfolio: Description = ""
+
+
+class Extra(Credentials):
+    interests: str = Field(default="", max_length=240)
+    target: str = Field(default="", max_length=160)
+    city: str = Field(default="", max_length=100)
+    discoverable: bool = False
+
+
 class ProfileUpdate(BaseModel):
+    extra: Extra = Field(default_factory=Extra)
     model_config = ConfigDict(str_strip_whitespace=True)
     major: str = Field(default="", max_length=100)
     grade: str = Field(default="", max_length=50)
@@ -62,6 +77,12 @@ class ProfileUpdate(BaseModel):
 
 
 class JobAnalysis(BaseModel):
+    responsibilities: Description = ""
+    education: Description = ""
+    experience: Description = ""
+    evidence: list[Description] = Field(default_factory=list, max_length=10)
+    levels: dict[Name, Annotated[int, Field(ge=1,le=5)]] = Field(default_factory=dict)
+    advice: Description = ""
     title: str = Field(default="", max_length=160)
     required_skills: list[Name] = Field(default_factory=list, max_length=30)
     preferred_skills: list[Name] = Field(default_factory=list, max_length=30)
@@ -78,6 +99,8 @@ class Education(BaseModel):
 
 
 class ResumeContent(BaseModel):
+    extras: Credentials = Field(default_factory=Credentials)
+    contact: str = Field(default="",max_length=200)
     headline: str = Field(default="", max_length=160)
     summary: str = Field(default="", max_length=1200)
     skills: list[Name | Skill] = Field(default_factory=list, max_length=30)
@@ -112,12 +135,16 @@ class InterviewCreate(BaseModel):
 
 
 class InterviewTurn(BaseModel):
+    request_id: str | None = Field(default=None, min_length=8, max_length=80)
+    version: int | None = Field(default=None, ge=1)
     model_config = ConfigDict(str_strip_whitespace=True)
     answer: str = Field(min_length=1, max_length=1800)
     round: int | None = Field(default=None, ge=1, le=5)
 
 
 class InterviewQuestion(BaseModel):
+    intent: Literal["answer","repeat","clarify","supplement","confirm"] = "answer"
+    target_round: int | None = Field(default=None,ge=1,le=5)
     question: str = Field(min_length=1, max_length=1000)
     focus: str = Field(default="", max_length=100)
 
@@ -131,7 +158,7 @@ class InterviewReport(BaseModel):
 
 class InviteGenerate(BaseModel):
     count: int = Field(default=20, ge=1, le=100)
-    role: Literal["student", "teacher"] = "student"
+    role: Literal["student", "teacher", "alumni"] = "student"
     expires_at: datetime | None = None
 
 

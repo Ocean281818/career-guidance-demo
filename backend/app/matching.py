@@ -54,15 +54,32 @@ def explicit_time_requirements(description: str) -> dict[str, int]:
 
 
 def compare_profile(analysis: dict[str, Any], profile: dict[str, Any]) -> dict[str, Any]:
-    skills = {
-        _skill_key(skill["name"])
+    levels = {
+        _skill_key(skill["name"]): skill["level"]
         for skill in profile.get("skills", [])
-        if isinstance(skill, dict) and isinstance(skill.get("name"), str) and skill.get("level", 0) >= 2
+        if isinstance(skill, dict) and isinstance(skill.get("name"), str) and skill.get("level", 0) >= 1
     }
     availability = profile.get("availability") or {}
     required = _required_skills(analysis)
-    matched = [skill for skill in required if _skill_key(skill) in skills]
-    missing = [skill for skill in required if _skill_key(skill) not in skills]
+    expectations = {_skill_key(k):v for k,v in analysis.get("levels",{}).items()}
+    projects = " ".join(p.get("name","")+" "+p.get("detail","") for p in profile.get("projects",[])).casefold()
+    breakdown = []
+    for skill in required:
+        key = _skill_key(skill)
+        target = expectations.get(key,3)
+        level = levels.get(key,0)
+        evidence = bool(re.search(r"(?<![a-z0-9])"+re.escape(key)+r"(?![a-z0-9])",projects))
+        breakdown.append({"skill":skill,"level":level,"target":target,"explicit":key in expectations,"project":evidence})
+    matched = [r["skill"] for r in breakdown if r["level"] >= r["target"]]
+    missing = [r["skill"] for r in breakdown if r["level"] < r["target"]]
+    preferred = analysis.get("preferred_skills",[])
+    bonus = [s for s in preferred if levels.get(_skill_key(s),0)>=2]
+    score = None
+    if required:
+        core = sum(min(1,r["level"]/r["target"]) for r in breakdown)/len(required)
+        project = sum(r["project"] for r in breakdown)/len(required)
+        score = round(100*((.75 if preferred else .85)*core + .15*project + .1*len(bonus)/max(1,len(preferred))))
+
     reasons = []
     if not analysis:
         return {
@@ -93,11 +110,12 @@ def compare_profile(analysis: dict[str, Any], profile: dict[str, Any]) -> dict[s
         else:
             reasons.append(f"{units}要求至少为 {required_time}，当前可实习 {available_time}，已满足。")
     if not reasons:
-        reasons.append("岗位没有明确的最低实习时长要求。")
+        time_status = "unspecified"
+        reasons.append("企业未明确最低实习时间，请与招聘方确认。")
 
     suggestion = f"优先补充 {missing[0]}，完成一个相关练习并记录过程。" if missing else "补充可核实的项目成果，为面试准备一个完整案例。"
     return {
-        "score": round(100 * len(matched) / len(required)) if required else None,
+        "score": score, "breakdown": breakdown, "bonus": bonus,
         "matched_skills": matched,
         "missing_skills": missing,
         "time_status": time_status,

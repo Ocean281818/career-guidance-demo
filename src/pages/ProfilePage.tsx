@@ -2,7 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { PageState, RequestError } from '../components/PageState'
 import { Icon } from '../components/Icon'
-import { errorMessage, getProfile, saveProfile, skillLevels, type Profile } from '../lib/student'
+import { errorMessage, getProfile, saveProfile, sections, skillLevels, type Profile } from '../lib/student'
 
 export function ProfilePage() {
   const [profile, setProfile] = useState<Profile>()
@@ -65,17 +65,21 @@ export function ProfilePage() {
       <fieldset className="form-stack unstyled-fieldset" disabled={busy}>
         <section className="panel"><h2 className="section-title">基本资料</h2>
           <div className="form-grid">
-            <label>专业<input value={profile.major} onChange={e => edit({ major: e.target.value })} maxLength={80} placeholder="例如 人工智能" /></label>
-            <label>年级<input value={profile.grade} onChange={e => edit({ grade: e.target.value })} maxLength={40} placeholder="例如 大三" /></label>
+            <label>学校<input value={profile.extra.school} maxLength={160} onChange={e=>edit({extra:{...profile.extra,school:e.target.value}})}/></label>
+            <label>感兴趣的领域<input maxLength={240} placeholder="例如 医学影像分析" value={profile.extra.interests} onChange={e=>edit({extra:{...profile.extra,interests:e.target.value}})}/></label>
+            <label>意向岗位<input maxLength={160} value={profile.extra.target} onChange={e=>edit({extra:{...profile.extra,target:e.target.value}})}/></label>
+            <label>意向城市<input maxLength={100} value={profile.extra.city} onChange={e=>edit({extra:{...profile.extra,city:e.target.value}})}/></label>
+            <label>专业<input value={profile.major} onChange={e => edit({ major: e.target.value })} maxLength={100} placeholder="例如 人工智能" /></label>
+            <label>年级<input value={profile.grade} onChange={e => edit({ grade: e.target.value })} maxLength={50} placeholder="例如 大三" /></label>
           </div>
           <h3 className="section-title small-title">实习时间</h3>
           <div className="form-grid">
             <label>每周可实习天数<input type="number" min={1} max={7} step={1} value={profile.availability.days_per_week ?? ''} onChange={e => setAvailability('days_per_week', e.target.value)} placeholder="未确定可留空" /></label>
-            <label>可连续实习月数<input type="number" min={1} max={36} step={1} value={profile.availability.months ?? ''} onChange={e => setAvailability('months', e.target.value)} placeholder="未确定可留空" /></label>
+            <label>可连续实习月数<input type="number" min={1} max={24} step={1} value={profile.availability.months ?? ''} onChange={e => setAvailability('months', e.target.value)} placeholder="未确定可留空" /></label>
           </div>
         </section>
         <section className="panel">
-          <div className="panel-header"><h2 className="section-title">技能自评</h2><button type="button" className="secondary-button" onClick={() => edit({ skills: [...profile.skills, { name: '', level: 2 }] })}><Icon name="plus" />添加技能</button></div>
+          <div className="panel-header"><h2 className="section-title">技能自评</h2><button type="button" className="secondary-button" disabled={profile.skills.length>=30} onClick={() => edit({ skills: [...profile.skills, { name: '', level: 2 }] })}><Icon name="plus" />添加技能</button></div>
           {!profile.skills.length && <p className="muted">添加你学过的工具、编程语言或专业知识。</p>}
           {profile.skills.map((skill, index) => <div key={index} className="edit-row">
             <label>技能名称<input value={skill.name} required maxLength={80} onChange={e => edit({ skills: profile.skills.map((item, i) => i === index ? { ...item, name: e.target.value } : item) })} placeholder="例如 Python" /></label>
@@ -86,15 +90,31 @@ export function ProfilePage() {
           </div>)}
         </section>
         <section className="panel">
-          <div className="panel-header"><h2 className="section-title">项目经历</h2><button type="button" className="secondary-button" onClick={() => edit({ projects: [...profile.projects, { name: '', detail: '' }] })}><Icon name="plus" />添加项目</button></div>
+          <div className="panel-header"><h2 className="section-title">项目经历</h2><button type="button" className="secondary-button" disabled={profile.projects.length>=12} onClick={() => edit({ projects: [...profile.projects, { name: '', detail: '' }] })}><Icon name="plus" />添加项目</button></div>
           {!profile.projects.length && <p className="muted">课程实践、竞赛或个人作品都可以写在这里。</p>}
           {profile.projects.map((project, index) => <div className="project-input" key={index}>
             <div className="project-edit-title">
-              <label>项目名称<input value={project.name} required maxLength={120} onChange={e => edit({ projects: profile.projects.map((item, i) => i === index ? { ...item, name: e.target.value } : item) })} /></label>
+              <label>项目名称<input value={project.name} required maxLength={80} onChange={e => edit({ projects: profile.projects.map((item, i) => i === index ? { ...item, name: e.target.value } : item) })} /></label>
               <button type="button" className="text-button" onClick={() => edit({ projects: profile.projects.filter((_, i) => i !== index) })}>移除</button>
             </div>
-            <label>我负责的工作与成果<textarea value={project.detail} rows={3} maxLength={2000} onChange={e => edit({ projects: profile.projects.map((item, i) => i === index ? { ...item, detail: e.target.value } : item) })} /></label>
+            <label>我负责的工作与成果 <small>还可填 {1000-project.detail.length} 字</small><textarea value={project.detail} rows={3} maxLength={1000} onChange={e => edit({ projects: profile.projects.map((item, i) => i === index ? { ...item, detail: e.target.value } : item) })} /></label>
           </div>)}
+        </section>
+        <section className="panel form-stack">
+          <h2 className="section-title">简历素材</h2>
+          {(Object.keys(sections) as (keyof typeof sections)[]).map(key=><label key={key}>{sections[key]} <small>还可填 {1000-profile.extra[key].length} 字</small>
+            <textarea rows={2} maxLength={1000} value={profile.extra[key]} onChange={e=>edit({extra:{...profile.extra,[key]:e.target.value}})}/></label>)}
+        </section>
+        <section className="panel form-stack">
+          <h2 className="section-title">人才推荐</h2>
+          <p className="muted">开启并保存后，站内教师可按岗位找到你并邀请你制作简历。关闭并保存会移除候选信息及待处理邀请。已授权简历请在「我的简历」单独撤回。</p>
+          <details className="explain"><summary>预览教师可以看到的信息</summary>
+            <p>{[profile.major,profile.grade,profile.availability.days_per_week && '每周 '+profile.availability.days_per_week+' 天',profile.availability.months && '连续 '+profile.availability.months+' 个月'].filter(Boolean).join(' · ')}</p>
+            <p>{profile.skills.map(s=>s.name+'（'+skillLevels[s.level-1]+'）').join('、')}</p>
+            {profile.projects.map((p,i)=><p key={i}>{p.name} {p.detail}</p>)}
+            <p>还包含注册姓名及按岗匹配结果。请勿在项目和技能中填写私人联系方式。测评答案与面试记录不公开。</p>
+          </details>
+          <label className="checkbox-label"><input type="checkbox" checked={profile.extra.discoverable} onChange={e=>edit({extra:{...profile.extra,discoverable:e.target.checked}})}/>允许站内教师发现我</label>
         </section>
         <RequestError message={error} />
         <div className="save-bar">

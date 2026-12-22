@@ -53,7 +53,7 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
       <section className="auth-form-wrap">
         <div className="auth-form">
           <h2>{mode === 'login' ? '欢迎回来' : '创建账号'}</h2>
-          <p className="muted">{mode === 'login' ? '登录你的职业成长空间' : '使用学生或教师邀请码注册'}</p>
+          <p className="muted">{mode === 'login' ? '登录你的职业成长空间' : '使用学生、教师或校友邀请码注册'}</p>
           <form onSubmit={submit}>
             {mode === 'register' && (
               <label>邀请码<input value={invite} onChange={e => setInvite(e.target.value)} maxLength={64} autoComplete="off" required placeholder="请输入一次性邀请码" /></label>
@@ -61,7 +61,7 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
             {mode === 'register' && (
               <label>姓名<input value={displayName} onChange={e => setDisplayName(e.target.value)} maxLength={80} autoComplete="name" required placeholder="请输入真实姓名" /></label>
             )}
-            <label>账号<input value={username} onChange={e => setUsername(e.target.value)} maxLength={64} autoComplete="username" required placeholder="请输入账号" /></label>
+            <label>账号<input value={username} onChange={e => setUsername(e.target.value)} maxLength={64} autoComplete="username" required placeholder="字母、数字或 @._+-，至少 3 位" /></label>
             <div className="password-field"><label>密码<input value={password} onChange={e => setPassword(e.target.value)} type={reveal ? 'text' : 'password'} autoComplete={mode === 'login' ? 'current-password' : 'new-password'} maxLength={128} required placeholder={mode === 'login' ? '请输入密码' : '至少 8 位字符'} /></label>
               <button className="icon-button" aria-label={reveal ? '隐藏密码' : '显示密码'} type="button" onClick={() => setReveal(!reveal)}><Icon name={reveal ? 'hide' : 'eye'} size={20} /></button>
             </div>

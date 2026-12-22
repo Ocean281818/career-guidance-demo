@@ -69,5 +69,14 @@ class ContractTests(unittest.TestCase):
         self.assertIsNone(decode_token(token + "x"))
 
 
+    def test_level_and_project_evidence_change_the_score(self):
+        job = {"required_skills":["Python"],"levels":{"Python":4}}
+        def check(level, projects):
+            return compare_profile(job,dict(skills=[dict(name="Python",level=level)],projects=projects))
+        self.assertEqual(check(2,[])["time_status"],"unspecified")
+        self.assertLess(check(2,[])["score"],check(4,[])["score"])
+        self.assertLess(check(4,[])["score"],check(4,[dict(name="Python课程",detail="")])["score"])
+
+
 if __name__ == "__main__":
     unittest.main()

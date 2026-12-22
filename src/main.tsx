@@ -5,6 +5,7 @@ import { AppShell } from './components/AppShell'
 import { PageState } from './components/PageState'
 import { AuthPage } from './pages/AuthPage'
 import { DashboardPage } from './pages/DashboardPage'
+import { GrowthPage } from './pages/GrowthPage'
 import { JobsPage } from './pages/JobsPage'
 import { ResumePage } from './pages/ResumePage'
 import { InterviewPage } from './pages/InterviewPage'
@@ -42,6 +43,7 @@ function ProtectedApp() {
 
 function Home() {
   const user = useOutletContext<ApiUser>()
+  if (user.role === 'alumni') return <Navigate to="jobs" replace />
   if (user.role === 'admin') return <Navigate to="admin" replace />
   if (user.role === 'teacher') return <Navigate to="teacher" replace />
   return <DashboardPage user={user} />
@@ -59,10 +61,11 @@ function App() {
       <Route path="/register" element={<AuthPage mode="register" key="register" />} />
       <Route path="/app" element={<ProtectedApp />}>
         <Route index element={<Home />} />
-        <Route element={<RoleRoutes roles={['student', 'teacher']} />}>
+        <Route element={<RoleRoutes roles={['student', 'teacher', 'alumni']} />}>
           <Route path="jobs" element={<JobsPage />} />
         </Route>
         <Route element={<RoleRoutes roles={['student']} />}>
+          <Route path="growth" element={<GrowthPage />} />
           <Route path="profile" element={<ProfilePage />} />
           <Route path="resume" element={<ResumePage />} />
           <Route path="interview" element={<InterviewPage />} />

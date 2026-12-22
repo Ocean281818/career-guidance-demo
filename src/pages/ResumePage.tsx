@@ -3,8 +3,8 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { Link, useOutletContext, useSearchParams } from 'react-router-dom'
 import { Icon } from '../components/Icon'
 import { PageState, RequestError } from '../components/PageState'
-import type { ApiUser } from '../lib/api'
-import { dateLabel, downloadResume, errorMessage, generateResume, listResumes, listShares, listStudentJobs, listTeachers, revokeShare, saveResume, shareResume, type Resume, type ResumeShare, type StudentJob, type TeacherContact } from '../lib/student'
+import { apiFetch, type ApiUser } from '../lib/api'
+import { sections, dateLabel, downloadResume, errorMessage, generateResume, listResumes, listShares, listStudentJobs, listTeachers, revokeShare, saveResume, shareResume, type Resume, type ResumeShare, type StudentJob, type TeacherContact } from '../lib/student'
 
 function text(value: unknown) {
   return typeof value === 'string' ? value : ''
@@ -14,11 +14,19 @@ function object(value: unknown): Record<string, unknown> {
   return value && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : {}
 }
 
+const extraKeys=Object.keys(sections) as (keyof typeof sections)[]
+const dimensions={completeness:'内容完整性',relevance:'岗位相关性',contribution:'个人贡献',evidence:'成果证据',expression:'表达质量'}
+type Review=Record<keyof typeof dimensions,string>&{version:number;revisions:{original:string;suggestion:string;reason:string}[]}
+
 function resumeDraft(resume: Resume) {
   const { headline, summary, skills, projects, education } = resume.content
+  const extras=object(resume.content.extras)
   const educationObject = object(education)
   return {
     title: resume.title,
+    school:text(educationObject.school),
+    contact:text(resume.content.contact),
+    internships:text(extras.internships),awards:text(extras.awards),portfolio:text(extras.portfolio),
     headline: text(headline),
     summary: text(summary),
     major: text(educationObject.major) || text(education),
@@ -42,7 +50,19 @@ function ResumeEditor({ resume, user, onSave, onDirty }: { onDirty: (value: bool
   const [shares, setShares] = useState<ResumeShare[]>([])
   const [shareLoading, setShareLoading] = useState(false)
   const [shareAttempt, setShareAttempt] = useState(0)
-  const [teacherId, setTeacherId] = useState('')
+  const [params] = useSearchParams()
+  const [teacherId, setTeacherId] = useState(params.has('resume') ? params.get('teacher')||'' : '')
+  const [review,setReview]=useState<Review>()
+  const [reviewError,setReviewError]=useState('')
+  const [sizeWarning,setSizeWarning]=useState('')
+  const diagnose=async()=>{
+    setBusy('review');setReviewError('')
+    try{
+      const r=await apiFetch<Review>('/resumes/'+resume.id+'/review',{method:'POST'})
+      if(r.version!==resume.version)throw Error('简历版本已变更，请刷新页面。')
+      setReview(r)
+    }catch(e){setReviewError(errorMessage(e))}finally{setBusy('')}
+  }
   const dirty = JSON.stringify(draft) !== JSON.stringify(resumeDraft(resume))
 
   useEffect(() => { onDirty(dirty) }, [dirty, onDirty])
@@ -62,22 +82,38 @@ function ResumeEditor({ resume, user, onSave, onDirty }: { onDirty: (value: bool
     return () => { active = false }
   }, [resume.id, resume.job_id, resume.version, shareAttempt])
 
+  const content = {
+        ...resume.content,
+        headline: draft.headline.trim(),
+        summary: draft.summary.trim(),
+        skills: draft.skills.split('\n').map(skill => skill.trim()).filter(Boolean),
+        contact:draft.contact.trim(),
+        extras:{school:draft.school, internships:draft.internships, awards:draft.awards, portfolio:draft.portfolio},
+        education: { school:draft.school.trim(), major: draft.major.trim(), grade: draft.grade.trim() },
+        projects: draft.projects.map(project => ({ name: project.name.trim(), detail: project.detail.trim() })).filter(project => project.name || project.detail),
+      }
+  useEffect(()=>{
+    let current=true
+    const timer=setTimeout(()=>{
+      apiFetch<{fits:boolean}>('/resumes/check',{method:'POST',body:JSON.stringify({...content,headline:content.headline||draft.title})}).then(r=>{
+        if(current)setSizeWarning(r.fits?'':'内容超过 1.5 页，可保存草稿。导出或授权前请精简简介和项目。')
+      }).catch(e=>{if(current)setSizeWarning(errorMessage(e))})
+    },550)
+    return ()=>{current=false;clearTimeout(timer)}
+  },[draft])
+
   const save = async (event: FormEvent) => {
     event.preventDefault()
     if (busy || !dirty) return
+    if (content.skills.length>30||content.skills.some(skill=>skill.length>80)){setError('最多填写 30 项技能，每项最多 80 字');return}
+    if (content.projects.some(p=>!p.name)){setError('请填写项目名称');return}
     if (!draft.title.trim()) { setError('请填写简历名称'); return }
     setBusy('save')
     setError('')
     setNotice('')
     try {
-      const updated = await saveResume(resume.id, draft.title.trim(), {
-        ...resume.content,
-        headline: draft.headline.trim(),
-        summary: draft.summary.trim(),
-        skills: draft.skills.split('\n').map(skill => skill.trim()).filter(Boolean),
-        education: { major: draft.major.trim(), grade: draft.grade.trim() },
-        projects: draft.projects.map(project => ({ name: project.name.trim(), detail: project.detail.trim() })).filter(project => project.name || project.detail),
-      }, resume.version)
+      const updated = await saveResume(resume.id,draft.title.trim(),content,resume.version)
+      setReview(undefined)
       setDraft(resumeDraft(updated))
       onSave(updated)
       if (shares.length) {
@@ -127,6 +163,25 @@ function ResumeEditor({ resume, user, onSave, onDirty }: { onDirty: (value: bool
   const availableTeachers = teachers.filter(teacher => !shares.some(item => item.teacher_id === teacher.id))
 
   return <>
+    <section className="panel review">
+      <div className="panel-header"><div><h2 className="section-title">简历诊断</h2><p className="muted">{dirty?'保存后可重新评价。':'根据已保存版本和岗位要求给出建议，修改由你决定。'}</p></div>
+        <button className="secondary-button" disabled={dirty||!!busy} onClick={diagnose}><Icon name="spark"/>{busy==='review'?'正在诊断…':review?'重新诊断':'AI 评价简历'}</button></div>
+      <RequestError message={reviewError}/>
+      {review&&<>
+        {(Object.keys(dimensions) as (keyof typeof dimensions)[]).map(k=><p key={k}><strong>{dimensions[k]}</strong>　{review[k]}</p>)}
+        {review.revisions.map((r,i)=>{
+          const keep=()=>setReview({...review,revisions:review.revisions.filter((_,n)=>n!==i)})
+          const canApply=draft.summary===r.original||draft.projects.some(p=>p.detail===r.original)
+          return <div key={i} className="revision"><p>原句　{r.original}</p><p>建议　{r.suggestion}</p><p className="muted">{r.reason}</p>
+          <div className="header-actions"><button className="primary-button" disabled={!!busy||!canApply} onClick={()=>{
+            if(draft.summary===r.original)setDraft({...draft,summary:r.suggestion})
+            else setDraft({...draft,projects:draft.projects.map(p=>p.detail===r.original?{...p,detail:r.suggestion}:p)})
+            keep();setPreview(false)
+          }}>采纳到草稿</button><button className="text-button" onClick={keep}>忽略</button></div></div>
+        })}
+      </>}
+    </section>
+    {sizeWarning&&<p className="form-error" role="status">{sizeWarning}</p>}
     <div className="preview-toggle">
       <button className="secondary-button" aria-pressed={!preview} onClick={() => setPreview(false)}>编辑简历</button>
       <button className="secondary-button" aria-pressed={preview} onClick={() => setPreview(true)}>预览简历</button>
@@ -138,21 +193,24 @@ function ResumeEditor({ resume, user, onSave, onDirty }: { onDirty: (value: bool
           <fieldset className="unstyled-fieldset" disabled={!!busy}>
             <label>简历名称<input required maxLength={160} value={draft.title} onChange={e => setDraft({ ...draft, title: e.target.value })} /></label>
             <label>求职方向<input maxLength={160} value={draft.headline} onChange={e => setDraft({ ...draft, headline: e.target.value })} /></label>
-            <label>个人简介<textarea maxLength={1000} rows={3} value={draft.summary} onChange={e => setDraft({ ...draft, summary: e.target.value })} /></label>
+            <label>联系方式（选填，随 PDF 导出）<input value={draft.contact} maxLength={200} onChange={e=>setDraft({...draft,contact:e.target.value})}/></label>
+            <label>学校<input value={draft.school} maxLength={160} onChange={e=>setDraft({...draft,school:e.target.value})}/></label>
+            <label>个人简介 <small>还可填 {1200-draft.summary.length} 字</small><textarea maxLength={1200} rows={3} value={draft.summary} onChange={e => setDraft({ ...draft, summary: e.target.value })} /></label>
             <div className="form-grid">
-              <label>专业<input maxLength={80} value={draft.major} onChange={e => setDraft({ ...draft, major: e.target.value })} /></label>
-              <label>年级<input maxLength={40} value={draft.grade} onChange={e => setDraft({ ...draft, grade: e.target.value })} /></label>
+              <label>专业<input maxLength={100} value={draft.major} onChange={e => setDraft({ ...draft, major: e.target.value })} /></label>
+              <label>年级<input maxLength={50} value={draft.grade} onChange={e => setDraft({ ...draft, grade: e.target.value })} /></label>
             </div>
-            <label>技能，每行一项<textarea maxLength={1000} rows={4} value={draft.skills} onChange={e => setDraft({ ...draft, skills: e.target.value })} /></label>
+            <label>技能，每行一项<textarea maxLength={2429} rows={4} value={draft.skills} onChange={e => setDraft({ ...draft, skills: e.target.value })} /></label>
             <div className="panel-header small">
               <h3>项目经历</h3>
-              <button className="text-button" type="button" onClick={() => setDraft({ ...draft, projects: [...draft.projects, { name: '', detail: '' }] })}>添加项目</button>
+              <button className="text-button" type="button" disabled={draft.projects.length>=15} onClick={() => setDraft({ ...draft, projects: [...draft.projects, { name: '', detail: '' }] })}>添加项目</button>
             </div>
             {draft.projects.map((project, index) => <div className="project-input" key={index}>
-              <div className="project-edit-title"><label>项目名称<input value={project.name} maxLength={100} onChange={e => setDraft({ ...draft, projects: draft.projects.map((item, i) => i === index ? { ...item, name: e.target.value } : item) })} /></label>
+              <div className="project-edit-title"><label>项目名称<input value={project.name} maxLength={80} onChange={e => setDraft({ ...draft, projects: draft.projects.map((item, i) => i === index ? { ...item, name: e.target.value } : item) })} /></label>
                 <button type="button" className="text-button" onClick={() => setDraft({ ...draft, projects: draft.projects.filter((_, i) => i !== index) })}>移除</button></div>
-              <label>工作与成果<textarea value={project.detail} maxLength={1500} rows={3} onChange={e => setDraft({ ...draft, projects: draft.projects.map((item, i) => i === index ? { ...item, detail: e.target.value } : item) })} /></label>
+              <label>工作与成果 <small>还可填 {1000-project.detail.length} 字</small><textarea value={project.detail} maxLength={1000} rows={3} onChange={e => setDraft({ ...draft, projects: draft.projects.map((item, i) => i === index ? { ...item, detail: e.target.value } : item) })} /></label>
             </div>)}
+            {extraKeys.map(k=><label key={k}>{sections[k]} <small>还可填 {1000-draft[k].length} 字</small><textarea rows={2} maxLength={1000} value={draft[k]} onChange={e=>setDraft({...draft,[k]:e.target.value})}/></label>)}
             <RequestError message={error} />
             {notice && <div className="notice" role="status">{notice}</div>}
             {dirty && !!shares.length && <p className="muted">保存后，当前版本的教师授权会自动撤回。</p>}
@@ -171,17 +229,19 @@ function ResumeEditor({ resume, user, onSave, onDirty }: { onDirty: (value: bool
         {dirty && <p className="muted">保存修改后即可下载最新版本。</p>}
         {error && preview && <RequestError message={error} />}
         <article className="paper">
-          <header className="paper-header"><div><h2>{user.display_name}</h2><p>{draft.headline}</p></div></header>
+          <header className="paper-header"><div><h2>{user.display_name}</h2><p>{draft.headline}</p><p>{draft.contact}</p></div></header>
           {draft.summary && <section className="paper-section"><h3>个人简介</h3><p>{draft.summary}</p></section>}
-          {(draft.major || draft.grade) && <section className="paper-section"><h3>专业与年级</h3><p>{[draft.major, draft.grade].filter(Boolean).join(' · ')}</p></section>}
+          {(draft.school || draft.major || draft.grade) && <section className="paper-section"><h3>教育背景</h3><p>{[draft.school,draft.major, draft.grade].filter(Boolean).join(' · ')}</p></section>}
           {!!skills.length && <section className="paper-section"><h3>技能</h3><p>{skills.join('、')}</p></section>}
           {!!draft.projects.length && <section className="paper-section"><h3>项目经历</h3>
             {draft.projects.map((project, index) => <div className="paper-project" key={index}><strong>{project.name}</strong><p>{project.detail}</p></div>)}
           </section>}
+          {extraKeys.map(k=>draft[k]&&<section className="paper-section" key={k}><h3>{sections[k]}</h3><p>{draft[k]}</p></section>)}
         </article>
       </section>
     </div>
     <section className="panel create-panel resume-share">
+      {draft.contact&&<p className="muted">下载的 PDF 将包含你填写的联系方式。</p>}
       <div className="panel-header"><h2 className="section-title">教师授权</h2>{dirty ? <span className="muted">请先保存修改</span> : <Link className="text-button" to={'/app/interview?resume=' + resume.id}>用此简历练习面试 <Icon name="arrow" /></Link>}</div>
       {!resume.job_id && <p className="muted">请选择一个岗位生成简历，再将它授权给对应的教师。</p>}
       {resume.job_id && <>
@@ -193,7 +253,7 @@ function ResumeEditor({ resume, user, onSave, onDirty }: { onDirty: (value: bool
           <label>选择教师<select value={teacherId} onChange={e => setTeacherId(e.target.value)} required disabled={!!busy || dirty || shareLoading}>
             <option value="">请选择</option>{availableTeachers.map(teacher => <option key={teacher.id} value={teacher.id}>{teacher.display_name}</option>)}
           </select></label>
-          <button className="secondary-button" type="submit" disabled={!!busy || dirty || !teacherId || shareLoading}>确认授权</button>
+          <button className="secondary-button" type="submit" disabled={!!busy || dirty || !availableTeachers.some(t=>String(t.id)===teacherId) || shareLoading}>确认授权</button>
         </form>}
         {shares.map(item => <div className="skill-line" key={item.teacher_id}>
           <span>{item.display_name} · 已授权</span><button className="text-button" type="button" onClick={() => changeShare('revoke', item.teacher_id)} disabled={!!busy}>撤回授权</button>
@@ -231,10 +291,10 @@ export function ResumePage() {
     setError('')
     try {
       const job = jobs.find(item => item.id === Number(jobId))
-      const resume = await generateResume(job?.id ?? null, job ? job.title + ' · 定制简历' : '求职简历')
+      const resume = await generateResume(job?.id ?? null, job ? job.title.slice(0,150) + ' · 定制简历' : '求职简历')
       setCreating(false)
       setResumes(current => [resume, ...(current ?? [])])
-      setParams({ resume: String(resume.id) }, { replace: true })
+      setParams({ resume: String(resume.id), ...(params.has('teacher') && jobId===params.get('job') ? {teacher:params.get('teacher')!}: {}) }, { replace: true })
     } catch (problem) {
       setError(errorMessage(problem))
     } finally {

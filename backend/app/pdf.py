@@ -52,6 +52,7 @@ def render_resume_pdf(resume: dict[str, Any], display_name: str) -> bytes:
 
     add(display_name, 29, "#151515")
     add(content.get("headline") or resume["title"], 15, "#3c4d60", 8)
+    add(content.get("contact") or "",size=10,before=6)
     add(content.get("summary") or "", before=12)
 
     education = content.get("education") or {}
@@ -75,6 +76,11 @@ def render_resume_pdf(resume: dict[str, Any], display_name: str) -> bytes:
             elif isinstance(project, str):
                 add(project, before=6)
 
+    for field, title in (("internships","实习经历"),("awards","竞赛与证书"),("portfolio","作品及链接")):
+        value = content.get("extras",{}).get(field)
+        if value:
+            add(title,14,"#234c73",18)
+            add(value,before=4)
     output = BytesIO()
     pdf = Canvas(output, pagesize=A4, pageCompression=1)
     pdf.setTitle(resume["title"])

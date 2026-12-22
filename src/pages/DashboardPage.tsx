@@ -1,3 +1,4 @@
+import { NextSteps } from '../components/NextSteps'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Icon } from '../components/Icon'
@@ -41,7 +42,7 @@ export function DashboardPage({ user }: { user: ApiUser }) {
     <RequestError message={error} retry={() => { setError(''); setAttempt(attempt + 1) }} />
     {!overview && !error && <PageState title="正在读取你的进度" loading />}
     {overview && <>
-      <h2>求职进度</h2>
+      <NextSteps/><h2>求职进度</h2>
       <section className="stats-grid" aria-label="求职进度">
         {[
           {to:'profile', icon:'user', label:'已记录技能', count:overview.skills, unit:'项', action:'编辑资料'},

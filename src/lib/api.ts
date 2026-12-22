@@ -1,7 +1,7 @@
 export type ApiUser = {
   id?: number
   username: string
-  role: 'student' | 'teacher' | 'admin'
+  role: 'student' | 'teacher' | 'alumni' | 'admin'
   display_name: string
 }
 
@@ -25,6 +25,11 @@ export async function apiFetch<T>(path: string, options: RequestInit = {}): Prom
   const response = await fetch(API_BASE_URL + path, { ...options, headers })
   const data = await response.json().catch(() => ({}))
   if (!response.ok) {
+    if (response.status === 422 && data.errors?.length) {
+      const label = data.errors[0].loc?.slice(-1)[0]
+      const fields: Record<string,string> = {username:'账号请使用字母、数字或 @._+-', projects:'项目数量或长度超限', skills:'技能数量或长度超限', answer:'回答最多 1800 字', detail:'项目描述最多 1000 字', name:'名称请填写 1–80 字', source_url:'链接需以 http:// 或 https:// 开头'}
+      throw new Error(fields[label] || '请检查填写的内容与长度')
+    }
     throw new Error(data.detail || '请求失败（' + response.status + '）')
   }
   return data as T
@@ -61,7 +66,7 @@ export async function register(username: string, password: string, displayName: 
 export type Invite = {
   id: number
   code_hint: string
-  role: 'student' | 'teacher'
+  role: 'student' | 'teacher' | 'alumni'
   status: 'unused' | 'used' | 'disabled' | 'expired'
   expires_at?: string | null
   created_at: string
@@ -74,7 +79,7 @@ export function getInvites() {
   return apiFetch<Invite[]>('/admin/invites')
 }
 
-export function generateInvites(count: number, role: 'student' | 'teacher', expiresAt?: string) {
+export function generateInvites(count: number, role: 'student' | 'teacher' | 'alumni', expiresAt?: string) {
   return apiFetch<{ codes: string[]; count: number; role: string }>('/admin/invites/generate', {
     method: 'POST',
     body: JSON.stringify({ count, role, expires_at: expiresAt || null }),
@@ -124,11 +129,17 @@ export type JobApi = {
   company: string
   description: string
   location: string
+  created_by?: number
   source_url?: string
   source_name?: string
   source_date?: string
   data_kind?: 'public' | 'demo_template' | 'user'
   analysis: {
+    education?: string
+    experience?: string
+    advice?: string
+    evidence?: string[]
+    responsibilities?: string
     required_skills?: string[]
     preferred_skills?: string[]
     days_per_week?: number | null
@@ -171,7 +182,7 @@ export function getTeacherRecommendations(jobId?: number) {
   return apiFetch<Recommendation[]>('/teacher/recommendations' + (jobId ? '?job_id=' + jobId : ''))
 }
 
-export async function downloadTeacherZip(jobId: number, resumeIds: number[]) {
+export async function downloadTeacherZip(jobId: number, resumeIds: number[],batch=1) {
   const response = await fetch(API_BASE_URL + '/teacher/resumes/zip', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + getToken() },
@@ -183,7 +194,7 @@ export async function downloadTeacherZip(jobId: number, resumeIds: number[]) {
   }
   const link = document.createElement('a')
   link.href = URL.createObjectURL(await response.blob())
-  link.download = 'authorized-resumes.zip'
+  link.download = 'authorized-resumes-'+jobId+'-'+batch+'.zip'
   document.body.append(link)
   link.click()
   link.remove()

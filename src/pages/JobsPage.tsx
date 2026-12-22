@@ -4,10 +4,10 @@ import { Icon } from '../components/Icon'
 import { PageState, RequestError } from '../components/PageState'
 import { companyName, jobKind, jobTitle, kindLabels, orderJobs } from '../lib/jobDisplay'
 import { analyzeJob, type ApiUser } from '../lib/api'
-import { errorMessage, getMatch, listStudentJobs, submitJob, type Match, type StudentJob } from '../lib/student'
+import { errorMessage, getMatch, listStudentJobs, submitJob, skillLevels, type Match, type StudentJob } from '../lib/student'
 
 const emptyJob = { title: '', company: '', location: '', description: '', source_url: '' }
-const timeStatus = { eligible: '时间符合', ineligible: '时间不符合', unknown: '时间待确认' }
+const timeStatus = { unspecified: '企业未明确', eligible: '时间符合', ineligible: '时间不符合', unknown: '时间待确认' }
 
 export function JobsPage() {
   const user = useOutletContext<ApiUser>()
@@ -147,11 +147,11 @@ export function JobsPage() {
             <fieldset disabled={busy} className="form-stack unstyled-fieldset">
               <div className="form-grid">
                 <label>岗位名称<input value={draft.title} onChange={e => setDraft({ ...draft, title: e.target.value })} maxLength={160} required /></label>
-                <label>企业<input value={draft.company} onChange={e => setDraft({ ...draft, company: e.target.value })} maxLength={120} placeholder="选填" /></label>
-                <label>工作地点<input value={draft.location} onChange={e => setDraft({ ...draft, location: e.target.value })} maxLength={100} placeholder="选填" /></label>
-                <label>招聘信息链接<input type="url" value={draft.source_url} onChange={e => setDraft({ ...draft, source_url: e.target.value })} maxLength={500} placeholder="选填" /></label>
+                <label>企业<input value={draft.company} onChange={e => setDraft({ ...draft, company: e.target.value })} maxLength={160} placeholder="选填" /></label>
+                <label>工作地点<input value={draft.location} onChange={e => setDraft({ ...draft, location: e.target.value })} maxLength={160} placeholder="选填" /></label>
+                <label>招聘信息链接<input type="url" value={draft.source_url} onChange={e => setDraft({ ...draft, source_url: e.target.value })} maxLength={1024} placeholder="选填" /></label>
               </div>
-              <label>岗位描述<textarea value={draft.description} onChange={e => setDraft({ ...draft, description: e.target.value })} required minLength={10} maxLength={20000} rows={5} placeholder="请提供岗位职责、技能和实习时间等原始要求。" /></label>
+              <label>岗位描述 <small>还可填 {12000-draft.description.length} 字</small><textarea value={draft.description} onChange={e => setDraft({ ...draft, description: e.target.value })} required minLength={10} maxLength={12000} rows={5} placeholder="请提供岗位职责、技能和实习时间等原始要求。" /></label>
               <RequestError message={error} />
               <div><button className="primary-button" disabled={busy} type="submit">{busy ? '正在保存和分析…' : '保存并分析岗位'}</button></div>
             </fieldset>
@@ -166,7 +166,7 @@ export function JobsPage() {
               <p className="muted">{companyName(selected)}</p>
             </div>
             {match?.score != null && <div className="detail-match">
-              <strong style={{ background: 'conic-gradient(var(--blue) ' + match.score + '%, #e8eff9 0)' }}><span>{match.score}%</span></strong>技能匹配度
+              <strong style={{ background: 'conic-gradient(var(--blue) ' + match.score + '%, #e8eff9 0)' }}><span>{match.score}%</span></strong>岗位匹配度
             </div>}
           </div>
           <div className="detail-meta">
@@ -174,12 +174,16 @@ export function JobsPage() {
             <span><Icon name="calendar" />{selected.analysis?.days_per_week ? '每周至少 ' + selected.analysis.days_per_week + ' 天' : '每周天数未明确'}</span>
             <span><Icon name="clock" />{selected.analysis?.minimum_months ? '至少 ' + selected.analysis.minimum_months + ' 个月' : '实习周期未明确'}</span>
           </div>
+          {selected.analysis?.responsibilities && <><h3>核心职责</h3><p>{selected.analysis.responsibilities}</p></>}
           <h3>岗位描述</h3>
           <p className="readable-text">{details}</p>
           {sourceUrl && <a href={sourceUrl} target="_blank" rel="noreferrer" className="text-button">查看招聘来源 <Icon name="external" size={15} /></a>}
           {!available && <p className="muted analysis-message">{selected.analysis_error || '这个岗位尚未分析。'}</p>}
           <RequestError message={error || matchError} />
           {available && <>
+            <div className="job-criteria"><p>学历专业　{selected.analysis.education || '未提供'}</p><p>项目经验　{selected.analysis.experience || '未提供'}</p></div>
+            {!!selected.analysis.evidence?.length && <details className="explain"><summary>查看原文依据</summary>{selected.analysis.evidence.map((v,i)=><p key={i}>{v}</p>)}</details>}
+            {selected.analysis.advice && <p className="muted">AI 学习建议 · {selected.analysis.advice}</p>}
             <h3>技能要求</h3>
             {summary && !details?.includes(summary) && <p className="muted">{summary}</p>}
             {selected.analysis.required_skills?.length ? <div className="tag-row requirements" aria-label="必备技能，打勾表示已匹配">
@@ -193,12 +197,19 @@ export function JobsPage() {
               {match.time_reasons.map(reason => <p key={reason}>{reason}</p>)}
               {!!match.missing_skills.length && <p>待补充技能 · {match.missing_skills.join('、')}</p>}
               <p>{match.learning_suggestion}</p>
+              {!!match.breakdown?.length && <details className="explain"><summary>能力差距与评分依据</summary>
+                <p>必备技能按掌握程度计 {selected.analysis.preferred_skills?.length ? 75 : 85}%，项目中提到相关技能计 15%{selected.analysis.preferred_skills?.length ? '，加分项计 10%' : ''}。时间单独判断。</p>
+                {match.breakdown.map(row=><div key={row.skill} className="skill-meter"><strong>{row.skill}</strong>
+                  <progress max={row.target} value={Math.min(row.level,row.target)}/>
+                  <span>{skillLevels[row.level-1]||'未填写'} → {skillLevels[row.target-1]}{row.explicit?'':'（参考）'}{row.project?' · 有项目记录':''}</span></div>)}
+                {!!match.bonus?.length && <p>加分技能 · {match.bonus.join('、')}</p>}
+              </details>}
               <Link className="text-button" to="/app/profile">更新技能和实习时间 <Icon name="arrow" size={16}/></Link>
             </section>}
             {user.role === 'student' && !match && !matchError && <p className="muted" role="status">正在计算匹配结果…</p>}
           </>}
           <div className="header-actions wrapping-actions">
-            {!available && <button className="secondary-button" disabled={busy} onClick={analyze}>{busy ? '正在分析…' : '分析岗位'}</button>}
+            {selected.created_by === user.id && <button className="secondary-button" disabled={busy} onClick={analyze}>{busy ? '正在分析…' : available ? '重新分析' : '分析岗位'}</button>}
             {user.role === 'student' && <Link className="primary-button" to={'/app/resume?job=' + selected.id}>制作岗位简历 <Icon name="arrow" /></Link>}
             {user.role === 'teacher' && <Link className="primary-button" to={'/app/teacher?job=' + selected.id}>查看推荐 <Icon name="arrow" /></Link>}
           </div>

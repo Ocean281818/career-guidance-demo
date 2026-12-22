@@ -3,10 +3,10 @@ import { Icon } from '../components/Icon'
 import { PageState, RequestError } from '../components/PageState'
 import { disableInvite, generateInvites, getAdminSettings, getAdminUsers, getAdminLogs, getInvites, type ActivityLog, type AdminUser, type AISettings, type Invite, updateAdminSettings } from '../lib/api'
 
-const roleLabel = { student: '学生', teacher: '教师', admin: '管理员' }
+const roleLabel = { student: '学生', alumni: '校友', teacher: '教师', admin: '管理员' }
 const statusLabel = { unused: '未使用', used: '已使用', disabled: '已停用', expired: '已过期' }
 const actions: Record<string, string> = {
-  register: '注册', login: '登录', create_job: '录入岗位', analyze_job: '分析岗位',
+  growth_progress:'更新成长路线', nominate:'邀请投递', interview_dialogue:'面试补充与澄清', register: '注册', login: '登录', create_job: '录入岗位', analyze_job: '分析岗位',
   update_profile: '更新资料', match_job: '匹配岗位', generate_resume: '生成简历',
   update_resume: '编辑简历', share_resume: '授权简历', revoke_resume: '撤销授权',
   download_resume: '下载简历', download_resume_batch: '批量下载简历', start_interview: '开始面试',
@@ -31,7 +31,7 @@ export function AdminPage() {
   const [notice, setNotice] = useState('')
   const [generated, setGenerated] = useState<string[]>([])
   const [error, setError] = useState('')
-  const [role, setRole] = useState<'student' | 'teacher'>('student')
+  const [role, setRole] = useState<'student' | 'teacher' | 'alumni'>('student')
   const [count, setCount] = useState('20')
   const [filter, setFilter] = useState('')
   const [expiry, setExpiry] = useState('')
@@ -109,7 +109,7 @@ export function AdminPage() {
     {loaded && <>
       <div className="admin-grid">
         <section className="panel admin-stat"><span className="stat-label">已发邀请码</span><strong>{codes.length}</strong><span className="stat-trend neutral">{codes.filter(code => code.status === 'unused').length} 个未使用</span></section>
-        <section className="panel admin-stat"><span className="stat-label">注册师生</span><strong>{users.filter(user => user.role !== 'admin').length}</strong><span className="stat-trend neutral">{users.filter(user => user.role === 'teacher').length} 位教师</span></section>
+        <section className="panel admin-stat"><span className="stat-label">注册成员</span><strong>{users.filter(user => user.role !== 'admin').length}</strong><span className="stat-trend neutral">{users.filter(user => user.role === 'teacher').length} 教师 · {users.filter(u => u.role === 'alumni').length} 校友</span></section>
         <section className="panel admin-stat"><span className="stat-label">模型状态</span><strong>{settings?.mode === 'live' ? '已配置' : settings?.mode === 'demo' ? '演示' : '停用'}</strong><span className="stat-trend neutral">{settings?.model}</span></section>
       </div>
       <nav className="admin-tabs" aria-label="管理功能">{tabs.map(item => <button key={item.id} type="button" aria-pressed={tab === item.id} className={'secondary-button ' + (tab === item.id ? 'tab-active' : '')} onClick={() => { setTab(item.id); setError(''); setNotice('') }}>{item.label}</button>)}</nav>
@@ -118,7 +118,7 @@ export function AdminPage() {
       {tab === 'invites' && <section className="panel">
         <h2 className="section-title">生成邀请码</h2>
         <form className="form-grid admin-invite-form" onSubmit={create}>
-          <label>角色<select value={role} onChange={event => setRole(event.target.value as 'student' | 'teacher')}><option value="student">学生</option><option value="teacher">教师</option></select></label>
+          <label>角色<select value={role} onChange={event => setRole(event.target.value as 'student' | 'teacher' | 'alumni')}><option value="student">学生</option><option value="teacher">教师</option><option value="alumni">校友</option></select></label>
           <label>数量<input type="number" value={count} min={1} max={100} required onChange={event => setCount(event.target.value)} /></label>
           <label>有效期（选填）<input type="datetime-local" value={expiry} onChange={event => setExpiry(event.target.value)} /></label>
           <button className="primary-button" disabled={busy} type="submit"><Icon name="plus" />{busy ? '生成中…' : '生成邀请码'}</button>

@@ -7,9 +7,11 @@ type NavigationItem = { to: string; label: string; icon: string; end?: boolean }
 
 const jobLink = { to: '/app/jobs', label: '岗位探索', icon: 'jobs' }
 const navigation: Record<ApiUser['role'], NavigationItem[]> = {
+  alumni: [jobLink],
   student: [
     { to: '/app', label: '总览', icon: 'home', end: true },
     jobLink,
+    { to: '/app/growth', label: '职业成长', icon: 'growth' },
     { to: '/app/profile', label: '个人资料', icon: 'user' },
     { to: '/app/resume', label: '我的简历', icon: 'resume' },
     { to: '/app/interview', label: '模拟面试', icon: 'interview' },
@@ -21,7 +23,7 @@ const navigation: Record<ApiUser['role'], NavigationItem[]> = {
   admin: [{ to: '/app/admin', label: '管理后台', icon: 'admin' }],
 }
 
-const roleLabel = { student: '学生', teacher: '教师', admin: '管理员' }
+const roleLabel = { student: '学生', alumni: '校友', teacher: '教师', admin: '管理员' }
 
 export function AppShell({ user }: { user: ApiUser }) {
   const navigate = useNavigate()
@@ -57,7 +59,7 @@ export function AppShell({ user }: { user: ApiUser }) {
         <nav className="nav-list" aria-label="工作台">
           {navigation[user.role].map(item => <NavLink key={item.to} to={item.to} end={item.end}
             className={({ isActive }) => 'nav-item' + (isActive ? ' active' : '')}>
-            <Icon name={item.icon} size={20} /><span>{item.label}</span>
+            <Icon name={item.icon} size={20} /><span>{item.label}</span><span className="compact-nav">{item.label === '个人资料' ? '资料' : item.label === '岗位探索' ? '岗位' : item.label === '人才推荐' ? '人才推荐' : item.label.slice(-2)}</span>
           </NavLink>)}
         </nav>
         <details className="account" ref={account}

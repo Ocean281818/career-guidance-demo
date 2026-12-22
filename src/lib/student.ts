@@ -2,7 +2,9 @@ import { apiFetch, getToken, type JobApi } from './api'
 
 export type Skill = { name: string; level: number }
 export type Project = { name: string; detail: string }
+export const sections = { internships: '实习经历', awards: '竞赛、荣誉与证书', portfolio: '作品集与链接' }
 export type Profile = {
+  extra: Record<keyof typeof sections, string> & { school:string; interests:string; city:string; target:string; discoverable:boolean }
   major: string
   grade: string
   phone: string
@@ -16,7 +18,9 @@ export type Match = {
   score: number | null
   matched_skills: string[]
   missing_skills: string[]
-  time_status: 'eligible' | 'ineligible' | 'unknown'
+  breakdown?: {skill:string; level:number; target:number; explicit:boolean; project:boolean}[]
+  bonus?: string[]
+  time_status: 'unspecified' | 'eligible' | 'ineligible' | 'unknown'
   time_reasons: string[]
   learning_suggestion: string
 }
@@ -49,6 +53,8 @@ export type InterviewReport = {
 }
 
 export type Interview = {
+  answers: number
+  version: number
   id: number
   job_id: number | null
   resume_id: number | null
@@ -78,7 +84,7 @@ export const revokeShare = (resumeId: number, teacherId: number) => apiFetch('/r
 
 export const listInterviews = () => apiFetch<Interview[]>('/interviews')
 export const startInterview = (job_id: number | null, resume_id: number) => apiFetch<Interview>('/interviews', write('POST', { job_id, resume_id }))
-export const answerInterview = (id: number, answer: string, round: number) => apiFetch<{ messages: Message[]; status?: string; is_finished: boolean }>('/interviews/' + id + '/turn', write('POST', { answer, round }))
+export const answerInterview = (id: number, answer: string, round: number, version:number, request_id:string) => apiFetch<Interview>('/interviews/' + id + '/turn', write('POST', { answer, round, version, request_id }))
 export const finishInterview = (id: number) => apiFetch<{ report: InterviewReport }>('/interviews/' + id + '/finish', { method: 'POST' })
 
 export async function downloadResume(resume: Resume) {

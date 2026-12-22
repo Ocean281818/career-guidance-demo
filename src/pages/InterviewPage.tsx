@@ -1,3 +1,4 @@
+import { VoiceCall } from '../components/VoiceCall'
 import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { Icon } from '../components/Icon'
@@ -39,6 +40,7 @@ export function InterviewPage() {
   const [busy, setBusy] = useState('')
   const [attempt, setAttempt] = useState(0)
   const [historyOpen, setHistoryOpen] = useState(false)
+  const [connected,setConnected]=useState(false)
   const [setupOpen, setSetupOpen] = useState(false)
   const messages = useRef<HTMLDivElement>(null)
   const conversation = useRef<HTMLElement>(null)
@@ -50,7 +52,7 @@ export function InterviewPage() {
   const finished = selected?.status === 'finished' ? selected : undefined
   const selectedResume = resumes.find(item => item.id === Number(resumeId))
   const sessionJob = jobs.find(item => item.id === selected?.job_id)
-  const answers = selected?.messages.filter(message => message.role === 'user').length ?? 0
+  const answers = selected?.answers ?? 0
   const canAnswer = active?.status === 'active' && answers < 5
   const incompatible = !!selectedResume?.job_id && selectedResume.job_id !== Number(jobId)
 
@@ -132,28 +134,30 @@ export function InterviewPage() {
     setHistoryOpen(false)
   }
 
-  const submit = async (event: FormEvent) => {
-    event.preventDefault()
-    if (!canAnswer || !active || busy || !input.trim()) return
-    const answer = input.trim()
-    const round = answers + 1
-    setBusy('answer')
-    setError('')
-    try {
-      const result = await answerInterview(active.id, answer, round)
-      setInterviews(current => current?.map(item => item.id === active.id
-        ? { ...item, messages: result.messages, status: result.status || (result.is_finished ? 'awaiting_report' : 'active') }
-        : item))
-      setInput('')
-    } catch (problem) {
+  const pending=useRef<{key:string;id:string}|null>(null)
+  const respond=async(answer:string)=>{
+    if(!canAnswer||!active||busy||!answer.trim())return false
+    const key=JSON.stringify([active.id,active.version,answer])
+    if(pending.current?.key!==key)pending.current={key,id:crypto.randomUUID()}
+    setBusy('answer');setError('')
+    try{
+      const result=await answerInterview(active.id,answer,answers+1,active.version,pending.current.id)
+      setInterviews(current=>current?.map(item=>item.id===active.id?result:item))
+      pending.current=null
+      return result.status==='active'
+    }catch(problem){
       setError(errorMessage(problem))
-    } finally {
-      setBusy('')
-    }
+      throw problem
+    }finally{setBusy('')}
+  }
+  const submit=async(event:FormEvent)=>{
+    event.preventDefault()
+    if(!active||!input.trim()||busy||input.length>1800)return
+    try{await respond(input.trim());setInput('')}catch{/* Keep the draft for retry. */}
   }
 
   const finish = async () => {
-    if (!active || busy) return
+    if (!active || busy || connected) return
     setBusy('finish')
     setError('')
     try {
@@ -171,9 +175,9 @@ export function InterviewPage() {
 
   return <div className="page interview-page">
     <header className="page-header">
-      <div><h1>模拟面试</h1><p className="muted">五轮文字问答，结束后查看复盘。</p></div>
+      <div><h1>模拟面试</h1><p className="muted">五轮面试，语音或文字作答。</p></div>
       <button className={'secondary-button ' + (historyOpen ? 'tab-active' : '')} type="button"
-        aria-expanded={historyOpen} disabled={!!busy} onClick={() => setHistoryOpen(value => !value)}>
+        aria-expanded={historyOpen} disabled={!!busy||connected} onClick={() => setHistoryOpen(value => !value)}>
         <Icon name="history" />{historyOpen ? '收起记录' : '历史记录'}
       </button>
     </header>
@@ -225,7 +229,7 @@ export function InterviewPage() {
               {jobs.map(job => <option key={job.id} value={job.id}>{jobOption(job)}</option>)}
             </select>
           </label>
-          <button className="primary-button setup-start" type="submit" disabled={!!busy || !selectedResume || incompatible}>
+          <button className="primary-button setup-start" type="submit" disabled={connected || !!busy || !selectedResume || incompatible}>
             {busy === 'start' ? '正在准备…' : '开始面试'} <Icon name="arrow" />
           </button>
         </form>
@@ -252,22 +256,25 @@ export function InterviewPage() {
           </div>)}
           {busy === 'answer' && <div className="message-row"><div className="message-bubble">面试官正在思考…</div></div>}
         </div>
+        {canAnswer&&active&&<VoiceCall key={active.id} id={active.id} onConnection={setConnected} question={active.messages[active.messages.length-1]?.content||''}
+          disabled={!!busy||!!input.trim()||historyOpen} draft={text=>setInput(text)} onAnswer={respond}/>}
         <RequestError message={error} />
         {canAnswer && <form className="conversation-composer" onSubmit={submit}>
           <textarea rows={2} aria-label="面试回答" value={input} onChange={event => setInput(event.target.value)}
-            maxLength={8000} readOnly={!!busy} placeholder="输入你的回答…" onKeyDown={event => {
+            maxLength={1800} readOnly={!!busy} placeholder="输入你的回答…" onKeyDown={event => {
               if (window.matchMedia('(pointer: coarse)').matches) return
               if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing && event.keyCode !== 229) {
                 event.preventDefault()
                 event.currentTarget.form?.requestSubmit()
               }
             }} />
-          <button className="send-button" type="submit" aria-label="发送回答" disabled={!!busy || !input.trim()}><Icon name="send" size={21} /></button>
+          <small className="answer-limit">{input.length}/1800</small>
+          <button className="send-button" type="submit" aria-label="发送回答" disabled={!!busy || !input.trim()||input.length>1800}><Icon name="send" size={21} /></button>
         </form>}
         {active && <div className="conversation-footer">
           <span className="muted">{canAnswer ? 'Enter 发送，Shift + Enter 换行' : '已完成五轮问答，可以生成复盘了。'}</span>
-          <button className="outline-button" type="button" disabled={!!busy || !answers} onClick={finish}>
-            {busy === 'finish' ? '正在生成…' : canAnswer ? '结束并查看报告' : '生成复盘报告'}
+          <button className="outline-button" type="button" disabled={connected || !!busy || !answers} onClick={finish}>
+            {busy === 'finish' ? '正在生成…' : connected ? '请先挂断再复盘' : canAnswer ? '结束并查看报告' : '生成复盘报告'}
           </button>
         </div>}
         {finished?.report && <section className="report-card" ref={report}>

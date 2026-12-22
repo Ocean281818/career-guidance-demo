@@ -530,3 +530,90 @@ input:not([type=checkbox]):read-only { background: #f6f7f9; color: var(--muted);
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition-duration: .001ms !important; animation-duration: .001ms !important; scroll-behavior: auto !important; }
 }
+
+/* Growth, coaching and invitations */
+.compact-nav { display: none; }
+label small, .track small, .answer-limit, .voice-call small { color: var(--muted); font-size: 13px; font-weight: 400; }
+.track-grid, .growth-columns, .weeks { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 14px; }
+.track, .voice-call, .voice-state { display: flex; align-items: center; gap: 14px; }
+.track { padding: 22px; text-align: left; }
+.track > span:nth-child(2), .voice-call small { flex: 1; min-width: 0; }
+.track strong { font-size: 17px; }
+.track small { display: block; margin-top: 4px; }
+.track:hover, .track[aria-pressed=true], .growth-page button[aria-pressed=true] { background: var(--tint); border-color: #8bb9f9; color: #095dc3; }
+.quiz, .review, .candidate-panel, .batch-list { margin-bottom: 20px; }
+.quiz fieldset { margin: 18px 0; }
+.quiz legend { font-weight: 600; }
+.quiz fieldset button { margin: 7px 8px 0 0; }
+.growth-columns { grid-template-columns: minmax(0,1.5fr) minmax(0,1fr); margin-top: 20px; align-items: start; }
+.growth-columns p, .review p, .candidate p, .explain p { margin: 8px 0; }
+.growth-columns label { margin: 18px 0; }
+.weeks { grid-template-columns: repeat(4,1fr); margin: 18px 0; gap: 6px; }
+.weeks button { padding: 0 5px; gap: 2px; }
+.skill-meter { display: grid; gap: 6px; margin: 16px 0; }
+.skill-meter progress { width: 100%; accent-color: var(--blue); height: 10px; }
+.skill-meter span { color: #536583; font-size: 13px; }
+.explain { margin: 12px 0; color: #354b69; font-size: 14px; }
+.explain summary { cursor: pointer; font-weight: 550; color: #155cb7; padding: 6px 0; }
+.job-criteria { margin: 10px 0; font-size: 14px; color: #414f63; }
+.job-criteria p + p { margin-top: 6px; }
+.candidate { padding: 18px 0; border-top: 1px solid var(--line); }
+.candidate .panel-header, .review .panel-header { margin-bottom: 0; }
+.candidate:last-child { padding-bottom: 0; }
+.review { font-size: 14px; }
+.revision { margin-top: 15px; padding: 12px 20px; background: var(--tint); border-radius: 14px; }
+.editor-panel .project-input { margin-bottom: 20px; }
+.voice-call { padding: 12px 24px; border-top: 1px solid var(--line); color: #435a7a; flex-wrap: wrap; }
+.voice-call.online { background: #eef7ff; justify-content: space-between; }
+.voice-call .caption, .voice-call [role=alert] { flex-basis: 100%; max-height: 120px; overflow: auto; font-size: 14px; }
+.voice-call [role=alert] { color: #ad3030; }
+.voice-call .hangup { background: #cf343a; }
+.signal { width: 10px; height: 10px; background: #158660; border-radius: 100%; box-shadow: 0 0 0 4px #d4f4eb; }
+.conversation-composer { position: relative; }
+.conversation-composer textarea { padding-right: 85px; }
+.answer-limit { position: absolute; right: 88px; bottom: 10px; font-size: 12px; }
+.conversation-panel:has(.voice-call.online) .conversation-composer { display: none; }
+.conversation-panel:has(.voice-call.online) .conversation-footer span { visibility: hidden; }
+@media(min-width:761px) {
+  .nav-list { gap: clamp(15px,2vw,34px); }
+  .conversation-panel:has(.voice-call) .chat-messages { min-height: 145px; max-height: clamp(165px,100dvh - 631px,530px); }
+}
+@media(max-width:970px) {
+  .track-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .growth-columns { grid-template-columns: minmax(0,1fr); }
+  .account summary strong { display: none; }
+}
+@media(max-width:760px) {
+  .nav-item span:not(.compact-nav) { display: none; }
+  .nav-item .compact-nav { display: inline; }
+  .growth-page .page-header { flex-direction: column; align-items: start; }
+  .track-grid { gap: 10px; }
+  .track { padding: 14px; display: block; position: relative; }
+  .track .tile { margin-bottom: 10px; }
+  .track strong { font-size: 16px; display: block; }
+  .track > .icon { position: absolute; top: 16px; right: 12px; }
+  .weeks button { font-size: 12px; padding: 0 2px; }
+  .voice-call { gap: 10px; padding: 10px 14px; }
+  .voice-call small { font-size: 12px; }
+  .answer-limit { right: 76px; }
+  .first-step { flex-wrap: wrap; }
+  .first-step div { flex: 1; min-width: 160px; }
+  .conversation-panel:has(.voice-call) .chat-messages { min-height: 150px; max-height: clamp(160px,100dvh - 607px,420px); }
+  .conversation-panel:has(.voice-call.online) .chat-messages { max-height: clamp(180px,100dvh - 520px,480px); }
+}
+@media(max-width:390px) {
+  .voice-state { font-size: 13px; gap: 8px; }
+  .voice-call .header-actions { gap: 6px; }
+  .voice-call button { padding-inline: 10px; }
+  .weeks { grid-template-columns: repeat(2,1fr); }
+}
+@media(max-width:760px) {
+  .voice-call small { line-height: 1.45; }
+  .interview-page .page-header { margin-bottom: 12px; }
+  .interview-page .conversation-header { padding-block: 10px; }
+  .interview-page .conversation-composer textarea { min-height: 48px; height: 52px; }
+  .interview-page .conversation-footer { padding-bottom: 9px; }
+  .interview-page .conversation-panel:has(.voice-call) .chat-messages { min-height: 130px; max-height: clamp(130px,100dvh - 615px,440px); }
+  .interview-page .conversation-panel:has(.voice-call.online) .chat-messages { max-height: clamp(155px,100dvh - 545px,500px); }
+  .admin-stat .stat-trend { text-wrap: balance; }
+}

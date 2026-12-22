@@ -146,5 +146,118 @@ class WorkflowTests(unittest.TestCase):
         self.assertEqual(retried.status_code, 503)
 
 
+    def test_alumni_and_ownership(self):
+        _, alumni = self.account("alumni", 5)
+        _, other = self.account("alumni", 6)
+        job=self.client.post("/api/jobs",headers=alumni,json=dict(title="视觉实习",company="测试企业",description="熟练使用 Python，完成图像分类项目。"))
+        self.assertEqual(job.status_code,200)
+        self.assertIn("测试企业",self.ai_analyze.await_args.args[0])
+        self.assertEqual(self.client.post(f"/api/jobs/{job.json()['id']}/analyze",headers=other).status_code,403)
+        for path in ["profile","growth","resumes","interviews","teacher/recommendations","teacher/candidates/1","admin/users"]:
+            self.assertEqual(self.client.get("/api/"+path,headers=alumni).status_code,403)
+
+    def test_discovery_is_independent_of_download(self):
+        tid,teacher=self.account("teacher",1)
+        sid,student=self.account("student",2)
+        path="/api/teacher/candidates/1"
+        profile=dict(major="人工智能",email="private@example.com",skills=[dict(name="Python",level=3)],
+                     projects=[dict(name="实验",detail="Python 和 private@example.com")],
+                     availability=dict(days_per_week=5,months=4),extra=dict(interests="私有偏好"))
+        def save(enabled):
+            profile["extra"]["discoverable"]=enabled
+            self.assertEqual(self.client.put('/api/profile',headers=student,json=profile).status_code,200)
+        save(False)
+        self.assertEqual(self.client.get(path,headers=teacher).json(),[])
+        save(True)
+        result=self.client.get(path,headers=teacher).json()
+        self.assertEqual(result[0]["student_id"],sid)
+        self.assertNotIn("private@example.com",str(result))
+        self.assertNotIn("私有偏好",str(result))
+        for _ in range(2):
+            self.assertEqual(self.client.post(f"{path}/{sid}",headers=teacher).status_code,200)
+        self.assertEqual(len(self.client.get('/api/invitations',headers=student).json()),1)
+        self.assertEqual(self.client.get('/api/teacher/recommendations',headers=teacher).json(),[])
+        save(False)
+        self.assertEqual(self.client.get(path,headers=teacher).json(),[])
+        self.assertEqual(self.client.post(f"{path}/{sid}",headers=teacher).status_code,404)
+        self.assertEqual(self.client.get('/api/invitations',headers=student).json(),[])
+
+    def test_clarification_supplement_replay_and_fifth_question(self):
+        _,student=self.account("student",1)
+        session=self.client.post('/api/interviews',headers=student,json={}).json()
+        path=f"/api/interviews/{session['id']}/turn"
+        def send(answer,version,key):
+            return self.client.post(path,headers=student,json=dict(answer=answer,version=version,request_id='test-key-'+str(key)))
+        result=send("第一题正式回答",1,1).json()
+        self.assertEqual(result["answers"],1)
+        self.assertEqual(send("第一题正式回答",1,1).json()["answers"],1)
+        self.assertEqual(send("迟到的文本",1,2).status_code,409)
+        for i,text in enumerate(["请重复一下","请问你指什么","我想补充上一题","我负责了模型训练"],2):
+            result=send(text,result["version"],i).json()
+            self.assertEqual(result["answers"],1)
+        self.assertEqual(result["messages"][-2]["round"],1)
+        for i in range(2,5):
+            result=send("正式回答",result["version"],10+i).json()
+        result=send("请再说一遍。",result["version"],20).json()
+        self.assertEqual(result["status"],"active")
+        self.assertEqual(result["round"],5)
+        self.assertEqual(send("最后一题正式回答",result["version"],21).json()["status"],"awaiting_report")
+
+    def test_growth_and_diagnosis(self):
+        _,s=self.account("student",1)
+        _,other=self.account("student",2)
+        data=dict(direction="计算机视觉",progress={"计算机视觉":{"0":"第一次练习"}})
+        self.assertEqual(self.client.put("/api/growth",headers=s,json=data).status_code,200)
+        self.assertEqual(self.client.get("/api/growth",headers=s).json()["progress"],data["progress"])
+        self.assertFalse(self.client.get("/api/growth",headers=other).json()["progress"])
+        r=self.client.post("/api/resumes/generate",headers=s,json={}).json()
+        r["content"].update(contact="不要发给模型",summary="有编程基础")
+        self.client.put(f"/api/resumes/{r['id']}",headers=s,json={"content":r["content"]}).raise_for_status()
+        import json
+        report={k:"反馈" for k in ["completeness","relevance","contribution","evidence","expression"]}
+        report["revisions"]=[dict(original="有编程基础",suggestion="掌握编程基础",reason="使用动词"),dict(original="虚构",suggestion="错误",reason="无依据")]
+        with patch.object(main.ai_service,"complete",new_callable=AsyncMock,return_value=json.dumps(report)) as model:
+            review=self.client.post(f"/api/resumes/{r['id']}/review",headers=s)
+            self.assertEqual(len(review.json()["revisions"]),1)
+            self.assertNotIn("不要发给模型",model.await_args.args[1])
+            self.assertEqual(self.client.post(f"/api/resumes/{r['id']}/review",headers=other).status_code,404)
+        oversize={"projects":[{"name":"test","detail":"测"*999}]*9}
+        self.assertFalse(self.client.post("/api/resumes/check",headers=s,json=oversize).json()["fits"])
+
+    def test_download_boundaries(self):
+        tid,t=self.account("teacher",1)
+        _,s=self.account("student",2)
+        self.client.put("/api/profile",headers=s,json=dict(availability=dict(days_per_week=4,months=4))).raise_for_status()
+        ids=[]
+        for _ in range(21):
+            r=self.client.post('/api/resumes/generate',headers=s,json=dict(job_id=1)).json()
+            ids.append(r["id"])
+            self.client.post(f"/api/resumes/{r['id']}/share",json=dict(teacher_id=tid),headers=s).raise_for_status()
+        def batch(items):
+            return self.client.post('/api/teacher/resumes/zip',headers=t,json=dict(job_id=1,resume_ids=items))
+        self.assertEqual(batch(ids).status_code,422)
+        self.assertEqual(len(ZipFile(BytesIO(batch(ids[:20]).content)).namelist()),20)
+        self.assertEqual(batch(ids[20:]).status_code,200)
+        self.client.delete(f"/api/resumes/{ids[20]}/share/{tid}",headers=s).raise_for_status()
+        self.assertEqual(batch(ids[20:]).status_code,403)
+
+    def test_voice_channel_authorization(self):
+        from starlette.websockets import WebSocketDisconnect
+        _,s=self.account("student",1)
+        _,other=self.account("student",2)
+        interview=self.client.post("/api/interviews",headers=s,json={}).json()
+        path=f"/api/interviews/{interview['id']}/voice"
+        with patch("app.speech.enabled",return_value=True):
+            with self.assertRaises(WebSocketDisconnect):
+                with self.client.websocket_connect(path,headers={"origin":"https://untrusted.invalid"}): pass
+            for creds in [self.admin,other]:
+                with self.client.websocket_connect(path,headers={"origin":settings.cors_origins[0]}) as ws:
+                    ws.send_text(creds["Authorization"][7:])
+                    with self.assertRaises(WebSocketDisconnect):ws.receive_json()
+            with self.client.websocket_connect(path,headers={"origin":settings.cors_origins[0]}) as ws:
+                ws.send_text(s["Authorization"][7:])
+                self.assertEqual(ws.receive_json()["event"],"ready")
+
+
 if __name__ == "__main__":
     unittest.main()

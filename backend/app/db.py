@@ -31,6 +31,37 @@ def get_db() -> Iterator[sqlite3.Connection]:
         connection.close()
 
 
+def _upgrade_roles(db):
+    # Both tables reference each other. Rebuild inside one transaction and
+    # recheck all foreign keys before committing. Keep existing ids and sequences.
+    db.execute("PRAGMA foreign_keys=OFF")
+    try:
+        db.execute("BEGIN IMMEDIATE")
+        for table in ("users", "invite_codes"):
+            ddl = db.execute("SELECT sql FROM sqlite_master WHERE name=?", (table,)).fetchone()[0]
+            if "'alumni'" in ddl:
+                continue
+            marker = "'admin'" if table == "users" else "'teacher'"
+            if ddl.count(marker) != 1:
+                raise RuntimeError("Unrecognized role schema")
+            seq = db.execute("SELECT seq FROM sqlite_sequence WHERE name=?", (table,)).fetchone()
+            db.execute(ddl.replace(table, table + "_upgrade", 1).replace(marker, marker + ", 'alumni'"))
+            db.execute(f"INSERT INTO {table}_upgrade SELECT * FROM {table}")
+            db.execute(f"DROP TABLE {table}")
+            db.execute(f"ALTER TABLE {table}_upgrade RENAME TO {table}")
+            if seq:
+                db.execute("UPDATE sqlite_sequence SET seq=max(seq,?) WHERE name=?", (seq[0],table))
+        db.execute("CREATE INDEX IF NOT EXISTS idx_invites_status ON invite_codes(status)")
+        if db.execute("PRAGMA foreign_key_check").fetchone():
+            raise RuntimeError("Inconsistent account references")
+        db.commit()
+    except Exception:
+        db.rollback()
+        raise
+    finally:
+        db.execute("PRAGMA foreign_keys=ON")
+
+
 def init_db() -> None:
     with get_db() as db:
         db.executescript("""
@@ -38,7 +69,7 @@ def init_db() -> None:
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
                 username TEXT NOT NULL UNIQUE,
                 password_hash TEXT NOT NULL,
-                role TEXT NOT NULL CHECK (role IN ('student', 'teacher', 'admin')),
+                role TEXT NOT NULL CHECK (role IN ('student', 'teacher', 'admin', 'alumni')),
                 display_name TEXT NOT NULL,
                 invite_code_id INTEGER,
                 created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -49,7 +80,7 @@ def init_db() -> None:
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
                 code_hash TEXT NOT NULL UNIQUE,
                 code_hint TEXT NOT NULL,
-                role TEXT NOT NULL CHECK (role IN ('student', 'teacher')),
+                role TEXT NOT NULL CHECK (role IN ('student', 'teacher', 'alumni')),
                 status TEXT NOT NULL DEFAULT 'unused' CHECK (status IN ('unused', 'used', 'disabled')),
                 expires_at TEXT,
                 created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -131,7 +162,21 @@ def init_db() -> None:
             CREATE INDEX IF NOT EXISTS idx_jobs_created_at ON jobs(created_at DESC);
             CREATE INDEX IF NOT EXISTS idx_logs_created_at ON activity_logs(created_at DESC);
         """)
+        _upgrade_roles(db)
         db.execute("BEGIN IMMEDIATE")
+        if "extra_json" not in {r["name"] for r in db.execute("PRAGMA table_info(student_profiles)")}:
+            db.execute("ALTER TABLE student_profiles ADD COLUMN extra_json TEXT NOT NULL DEFAULT '{}'")
+        db.execute("""CREATE TABLE IF NOT EXISTS growth(
+            student_id INTEGER PRIMARY KEY REFERENCES users(id), state_json TEXT NOT NULL)""")
+        db.execute("""CREATE TABLE IF NOT EXISTS nominations(
+            id INTEGER PRIMARY KEY, teacher_id INTEGER NOT NULL REFERENCES users(id),
+            student_id INTEGER NOT NULL REFERENCES users(id), job_id INTEGER NOT NULL REFERENCES jobs(id),
+            status TEXT NOT NULL DEFAULT 'pending', created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            UNIQUE(teacher_id,student_id,job_id))""")
+        db.execute("""CREATE TABLE IF NOT EXISTS turn_requests(
+            interview_id INTEGER REFERENCES interviews(id), request_id TEXT, version INTEGER NOT NULL,
+            PRIMARY KEY(interview_id,request_id))""")
+        db.execute("UPDATE jobs SET data_kind='demo_template' WHERE id=1 AND company='示例企业' AND title='计算机视觉算法实习生' AND data_kind='user'")
         resume_columns = {row["name"] for row in db.execute("PRAGMA table_info(resumes)")}
         if "version" not in resume_columns:
             db.execute("ALTER TABLE resumes ADD COLUMN version INTEGER NOT NULL DEFAULT 1")
