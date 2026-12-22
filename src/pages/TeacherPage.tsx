@@ -1,4 +1,4 @@
-import { jobOption, orderJobs } from '../lib/jobDisplay'
+import { jobOption, orderJobs, verificationStatus } from '../lib/jobDisplay'
 import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { Icon } from '../components/Icon'
@@ -9,13 +9,14 @@ import { errorMessage, skillLevels, type Match, type Profile } from '../lib/stud
 type Candidate = Match & Pick<Profile, 'major' | 'grade' | 'skills' | 'projects'> & {
   student_id: number
   display_name: string
-  invitation: string | null
-  teacher_eligible?: boolean
+  invitation: 'shared' | 'pending' | 'declined' | null
+  teacher_eligible: boolean
+  eligibility_reasons: string[]
 }
 
 const candidateGroups = [
   { status: 'available', title: '可邀请', description: '可以向这些学生发送简历制作邀请。' },
-  { status: 'incomplete', title: '待补资料', description: '请展开候选人，查看暂时不能邀请的原因。' },
+  { status: 'incomplete', title: '暂不可邀请', description: '岗位的必备技能或实习时间条件待确认。' },
   { status: 'invited', title: '已邀请', description: '等待学生处理邀请。' },
   { status: 'authorized', title: '已授权', description: '可下载的简历见下方授权名单。' },
   { status: 'declined', title: '已婉拒', description: '学生已婉拒这份岗位的邀请。' },
@@ -24,12 +25,11 @@ const candidateGroups = [
 function candidateStatus(candidate: Candidate): typeof candidateGroups[number]['status'] {
   if (candidate.invitation === 'shared') return 'authorized'
   if (candidate.invitation === 'pending') return 'invited'
-  if (candidate.invitation) return 'declined'
-  if (candidate.teacher_eligible === false || candidate.time_status === 'unknown' || candidate.time_status === 'ineligible') return 'incomplete'
-  return 'available'
+  if (candidate.invitation === 'declined') return 'declined'
+  return candidate.teacher_eligible ? 'available' : 'incomplete'
 }
 
-function Candidates({ job }: { job: number }) {
+function Candidates({ job, refresh }: { job: number; refresh: number }) {
   const [list, setList] = useState<Candidate[]>()
   const [error, setError] = useState('')
   const [pending, setPending] = useState<number>()
@@ -42,7 +42,7 @@ function Candidates({ job }: { job: number }) {
       .then(items => { if (active) setList(items) })
       .catch(problem => { if (active) setError(errorMessage(problem)) })
     return () => { active = false }
-  }, [path])
+  }, [path, refresh])
 
   const invite = async (candidate: Candidate) => {
     setPending(candidate.student_id)
@@ -92,12 +92,8 @@ function Candidates({ job }: { job: number }) {
               </div>
               <span className="round-pill">{candidate.score == null ? '待分析' : '匹配度 ' + candidate.score + '%'}</span>
             </div>
-            {group.status === 'incomplete' && <p className="candidate-gap">
-              {candidate.time_status === 'unknown' && '实习时间待确认。'}
-              {candidate.time_status === 'ineligible' && '实习时间暂未满足要求。'}
-              {candidate.missing_skills.length > 0 && '需补充技能 · ' + candidate.missing_skills.join('、')}
-              {candidate.time_status !== 'unknown' && candidate.time_status !== 'ineligible' &&
-                candidate.missing_skills.length === 0 && '请确认该学生的匹配资料。'}
+            {!candidate.teacher_eligible && <p className="candidate-gap">
+              {candidate.eligibility_reasons?.join('；') || '请确认该学生的匹配资料。'}
             </p>}
             <details className="candidate-details">
               <summary>查看技能与匹配依据</summary>
@@ -131,24 +127,53 @@ function Candidates({ job }: { job: number }) {
 export function TeacherPage() {
   const [params, setParams] = useSearchParams()
   const [students, setStudents] = useState<Recommendation[]>()
-  const [jobs, setJobs] = useState<JobApi[]>([])
+  const [jobs, setJobs] = useState<JobApi[]>()
+  const [jobsError, setJobsError] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  const [refresh, setRefresh] = useState(0)
   const [batch,setBatch]=useState(0)
   const [completed,setCompleted]=useState<number[]>([])
   const [expandedRecommendation,setExpandedRecommendation]=useState<Record<number,boolean>>({})
   const jobId = Number(params.get('job')) || undefined
+  const selectedJob = jobs?.find(job => job.id === jobId)
+  const unavailableJob = jobId != null && jobs != null && !selectedJob
+
+  useEffect(() => {
+    const onFocus = () => setRefresh(value => value + 1)
+    window.addEventListener('focus', onFocus)
+    return () => window.removeEventListener('focus', onFocus)
+  }, [])
 
   useEffect(() => {
     setStudents(undefined)
     setBatch(0);setCompleted([])
     setError('')
-    let active = true
-    getTeacherRecommendations(jobId).then(result => { if (active) setStudents(result) }).catch(problem => { if (active) setError(errorMessage(problem)) })
-    return () => { active = false }
   }, [jobId])
 
-  useEffect(() => { void getJobs().then(items => setJobs(orderJobs(items))).catch(problem => setError(errorMessage(problem))) }, [])
+  useEffect(() => {
+    let active = true
+    getTeacherRecommendations(jobId).then(result => {
+      if (active) {
+        setStudents(result)
+        setBatch(current => Math.min(current, Math.max(0, Math.ceil(result.length / 20) - 1)))
+      }
+    }).catch(problem => { if (active) setError(errorMessage(problem)) })
+    return () => { active = false }
+  }, [jobId, refresh])
+
+  useEffect(() => {
+    let active = true
+    void getJobs().then(items => {
+      if (active) {
+        setJobs(orderJobs(items.filter(job => !job.archived && !job.expired && verificationStatus(job) !== 'expired')))
+        setJobsError('')
+      }
+    }).catch(problem => {
+      if (active) setJobsError(errorMessage(problem))
+    })
+    return () => { active = false }
+  }, [refresh])
 
   const batchDownload = async (selectedJob?: number, resumeIds?: number[]) => {
     if (!selectedJob || !resumeIds?.length || busy) return
@@ -171,14 +196,32 @@ export function TeacherPage() {
 
   return <div className="page teacher-page">
     <header className="page-header"><div><h1>人才推荐</h1><p className="muted">选择岗位发现合适的学生，或下载已授权的简历。</p></div></header>
-    <section className="panel teacher-filter"><div className="inline-form"><label>选择招聘岗位<select disabled={busy} value={jobId ?? ''} onChange={event => setParams(event.target.value ? { job: event.target.value } : {})}><option value="">全部授权岗位</option>{jobs.map(job => <option key={job.id} value={job.id}>{jobOption(job)}</option>)}</select></label><button className="secondary-button" disabled={!jobId || !students?.length || busy} onClick={() => { void batchDownload(jobId, students?.flatMap(student => student.resume_id ? [student.resume_id] : []).slice(batch*20,batch*20+20)) }}><Icon name="download" />{busy ? '正在打包…' : '批量下载'}</button></div>{!jobId && <p className="muted">选择具体岗位后可邀请学生或批量下载简历。</p>}</section>
-    {jobId && <Candidates job={jobId} key={jobId}/>}
-    {jobId && students && students.length>20 && <div className="batch-list"><label>下载批次（每批最多 20 份）<select value={batch} disabled={busy} onChange={e=>setBatch(Number(e.target.value))}>
+    <section className="panel teacher-filter">
+      <div className="inline-form">
+        <label>选择招聘岗位
+          <select disabled={busy || !jobs} value={jobId ?? ''} onChange={event => setParams(event.target.value ? { job: event.target.value } : {})}>
+            <option value="">全部授权岗位</option>
+            {unavailableJob && <option value={jobId} disabled>当前岗位暂不可用于招聘</option>}
+            {jobs?.map(job => <option key={job.id} value={job.id}>{jobOption(job)}</option>)}
+          </select>
+        </label>
+        <button className="secondary-button" disabled={!selectedJob || !students?.length || busy}
+          onClick={() => { void batchDownload(selectedJob?.id, students?.flatMap(student => student.resume_id ? [student.resume_id] : []).slice(batch*20,batch*20+20)) }}>
+          <Icon name="download" />{busy ? '正在打包…' : '批量下载'}
+        </button>
+      </div>
+      <RequestError message={jobsError} />
+      {!jobId && <p className="muted">选择具体岗位后可邀请学生或批量下载简历。</p>}
+    </section>
+    {unavailableJob && <PageState title="当前岗位暂不可用于招聘" description="请选择其他岗位查看候选学生和授权简历。"
+      action={<button className="secondary-button" onClick={() => setParams({})}>查看全部授权岗位</button>} />}
+    {selectedJob && <Candidates job={selectedJob.id} refresh={refresh} key={selectedJob.id}/>}
+    {selectedJob && students && students.length>20 && <div className="batch-list"><label>下载批次（每批最多 20 份）<select value={batch} disabled={busy} onChange={e=>setBatch(Number(e.target.value))}>
       {Array.from({length:Math.ceil(students.length/20)},(_,i)=><option key={i} value={i}>第 {i+1} 批 · {i*20+1}–{Math.min(students.length,i*20+20)} 份{completed.includes(i)?" · 已打包":""}</option>)}
     </select></label></div>}
-    {!students && <PageState title={error ? '未能读取推荐名单' : '正在读取推荐名单'} description={error || undefined} loading={!error} action={error && <button className="secondary-button" onClick={() => { setError(''); setStudents(undefined); getTeacherRecommendations(jobId).then(setStudents).catch(problem => setError(errorMessage(problem))) }}>重试</button>} />}
-    {error && students && <RequestError message={error} />}
-    {students && <section className="panel"><div className="panel-header"><h2 className="section-title">已授权名单</h2><span className="muted">{students.length} 份授权简历</span></div>
+    {!unavailableJob && !students && <PageState title={error ? '未能读取推荐名单' : '正在读取推荐名单'} description={error || undefined} loading={!error} action={error && <button className="secondary-button" onClick={() => { setError(''); setStudents(undefined); getTeacherRecommendations(jobId).then(setStudents).catch(problem => setError(errorMessage(problem))) }}>重试</button>} />}
+    {!unavailableJob && error && students && <RequestError message={error} />}
+    {!unavailableJob && students && <section className="panel"><div className="panel-header"><h2 className="section-title">已授权名单</h2><span className="muted">{students.length} 份授权简历</span></div>
       {!students.length && <PageState title="暂无符合条件的授权学生" description="学生确认岗位简历并授权后，才会出现在这里。" />}
       {!!students.length && <div className="student-table"><div className="table-row table-head"><span>学生</span><span>岗位匹配</span><span>可实习时间</span><span>状态</span><span /></div>
         {students.map(student => {
@@ -215,6 +258,6 @@ export function TeacherPage() {
         })}
       </div>}
     </section>}
-    <section className="teacher-insight"><Icon name="lock" /><p>仅显示学生已授权的简历。学生撤回授权或修改简历后，原版本将不再可用。</p></section>
+    <section className="teacher-insight"><Icon name="lock" /><p>仅显示可用于当前招聘且学生已授权的简历，同一学生、同一岗位显示最近授权的版本。核验为可能过期或下架期间会暂停下载，学生撤回授权或修改简历后，原版本将不再可用。</p></section>
   </div>
 }
