@@ -78,6 +78,8 @@ class AIService:
         return {
             "base_url": settings.sub2api_base_url,
             "model": model,
+            "reasoning_effort": settings.sub2api_reasoning_effort,
+            "context_window_tokens": settings.sub2api_context_window_tokens,
             "max_output_tokens": max_output_tokens,
             "enabled": enabled,
             "configured": configured,
@@ -106,6 +108,8 @@ class AIService:
                 ],
                 token_parameter: runtime["max_output_tokens"],
             }
+            if model_name.startswith(("gpt-6", "gpt-5")):
+                payload["reasoning_effort"] = settings.sub2api_reasoning_effort
             headers = {"Authorization": f"Bearer {self.api_key}", "Content-Type": "application/json"}
             async with httpx.AsyncClient(timeout=45) as client:
                 response = await client.post(f"{runtime['base_url']}/chat/completions", headers=headers, json=payload)

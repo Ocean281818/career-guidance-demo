@@ -88,6 +88,8 @@ export function disableInvite(id: number) {
 export type AISettings = {
   base_url: string
   model: string
+  reasoning_effort: string
+  context_window_tokens: number
   max_output_tokens: number
   enabled: boolean
   configured: boolean

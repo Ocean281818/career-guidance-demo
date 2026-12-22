@@ -136,6 +136,8 @@ export function AdminPage() {
         <form className="form-stack" onSubmit={saveSettings}>
           <label>接口地址<input value={settings.base_url} readOnly /></label>
           <label>模型名称<input value={settings.model} onChange={event => setSettings({ ...settings, model: event.target.value })} required /></label>
+          <label>推理强度<input value={settings.reasoning_effort} readOnly /></label>
+          <label>上下文窗口<input value={settings.context_window_tokens.toLocaleString() + ' tokens'} readOnly /></label>
           <label>最大输出长度<input type="number" value={settings.max_output_tokens} min={100} max={16000} required onChange={event => setSettings({ ...settings, max_output_tokens: Number(event.target.value) })} /></label>
           <label className="checkbox-label"><input type="checkbox" checked={settings.enabled} onChange={event => setSettings({ ...settings, enabled: event.target.checked })} />启用 AI 功能</label>
           <div className="config-note"><Icon name="lock" /><span>{settings.configured ? '已配置服务器 API Key' : '尚未配置服务器 API Key'}。密钥与接口地址从服务器私有配置读取。</span></div>
