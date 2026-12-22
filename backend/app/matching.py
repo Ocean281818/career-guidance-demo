@@ -83,7 +83,7 @@ def compare_profile(analysis: dict[str, Any], profile: dict[str, Any]) -> dict[s
     }
     availability = profile.get("availability") or {}
     required = _required_skills(analysis)
-    expectations = {_skill_key(k): v for k, v in analysis.get("levels", {}).items()}
+    expectations = {_skill_key(k): v for k, v in (analysis.get("levels") or {}).items()}
     projects = "\n".join(
         p.get("name", "") + " " + p.get("detail", "") for p in profile.get("projects", [])
     ).casefold()
@@ -129,6 +129,10 @@ def compare_profile(analysis: dict[str, Any], profile: dict[str, Any]) -> dict[s
             "matched_skills": [],
             "missing_skills": [],
             "time_status": "unknown",
+            "core_skills_eligible": False,
+            "hard_requirements_eligible": False,
+            "teacher_eligible": False,
+            "eligibility_reasons": ["岗位尚未完成分析，暂不可邀请。"],
             "time_reasons": ["岗位尚未完成分析，时间条件待确认。"],
             "learning_suggestion": "先完成岗位分析，再查看能力差距。",
         }
@@ -161,6 +165,17 @@ def compare_profile(analysis: dict[str, Any], profile: dict[str, Any]) -> dict[s
         if missing
         else "补充可核实的项目成果，为面试准备一个完整案例。"
     )
+    core_skills_eligible = bool(required) and not missing
+    hard_requirements_eligible = time_status in ("eligible", "unspecified")
+    eligibility_reasons = []
+    if not required:
+        eligibility_reasons.append("岗位未明确必备技能，暂不可邀请")
+    if missing:
+        eligibility_reasons.append("必备技能未达标：" + "、".join(missing))
+    if time_status == "ineligible":
+        eligibility_reasons.append("未达到岗位最低实习时间")
+    elif time_status == "unknown":
+        eligibility_reasons.append("尚未补齐岗位要求的实习时间")
     return {
         "has_profile": bool(levels or projects.strip() or experience.strip()),
         "unreported": unreported,
@@ -170,6 +185,10 @@ def compare_profile(analysis: dict[str, Any], profile: dict[str, Any]) -> dict[s
         "matched_skills": matched,
         "missing_skills": missing,
         "time_status": time_status,
+        "core_skills_eligible": core_skills_eligible,
+        "hard_requirements_eligible": hard_requirements_eligible,
+        "teacher_eligible": core_skills_eligible and hard_requirements_eligible,
+        "eligibility_reasons": eligibility_reasons,
         "time_reasons": reasons,
         "learning_suggestion": suggestion,
     }
