@@ -1,76 +1,147 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { Icon } from '../components/Icon'
-import { disableInvite, generateInvites, getAdminSettings, getInvites, type Invite, updateAdminSettings } from '../lib/api'
+import { PageState, RequestError } from '../components/PageState'
+import { disableInvite, generateInvites, getAdminSettings, getAdminUsers, getAdminLogs, getInvites, type ActivityLog, type AdminUser, type AISettings, type Invite, updateAdminSettings } from '../lib/api'
+
+const roleLabel = { student: '学生', teacher: '教师', admin: '管理员' }
+const statusLabel = { unused: '未使用', used: '已使用', disabled: '已停用', expired: '已过期' }
+const actions: Record<string, string> = {
+  register: '注册', login: '登录', create_job: '录入岗位', analyze_job: '分析岗位',
+  update_profile: '更新资料', match_job: '匹配岗位', generate_resume: '生成简历',
+  update_resume: '编辑简历', share_resume: '授权简历', revoke_resume: '撤销授权',
+  download_resume: '下载简历', download_resume_batch: '批量下载简历', start_interview: '开始面试',
+  answer_question: '完成题目', finish_interview: '生成报告', generate_invites: '生成邀请码',
+  disable_invite: '停用邀请码', update_ai_settings: '更新模型配置',
+}
+
+function timeLabel(value?: string | null) {
+  if (!value) return '—'
+  const date = new Date(value.includes('T') ? value : value.replace(' ', 'T') + 'Z')
+  return Number.isNaN(date.valueOf()) ? value : date.toLocaleString('zh-CN', { hour12: false })
+}
 
 export function AdminPage() {
+  const [tab, setTab] = useState<'invites' | 'users' | 'logs' | 'ai'>('invites')
   const [codes, setCodes] = useState<Invite[]>([])
+  const [users, setUsers] = useState<AdminUser[]>([])
+  const [logs, setLogs] = useState<ActivityLog[]>([])
+  const [settings, setSettings] = useState<AISettings>()
+  const [loaded, setLoaded] = useState(false)
+  const [busy, setBusy] = useState(false)
   const [notice, setNotice] = useState('')
-  const [generatedCodes, setGeneratedCodes] = useState<string[]>([])
+  const [generated, setGenerated] = useState<string[]>([])
   const [error, setError] = useState('')
   const [role, setRole] = useState<'student' | 'teacher'>('student')
-  const [settings, setSettings] = useState({ base_url: 'https://sub2api.haiiocean.site/v1', model: 'qwen-plus', max_output_tokens: '2048' })
+  const [count, setCount] = useState(20)
+  const [expiry, setExpiry] = useState('')
 
-  const reload = async () => {
+  const reload = useCallback(async () => {
     try {
-      const [inviteData, settingData] = await Promise.all([getInvites(), getAdminSettings()])
-      setCodes(inviteData)
-      setSettings({
-        base_url: settingData.base_url || '',
-        model: settingData.model || '',
-        max_output_tokens: settingData.max_output_tokens || '2048',
-      })
-      setError('')
-    } catch (loadError) {
-      setError(loadError instanceof Error ? loadError.message : '后台数据加载失败')
+      const [invitations, accounts, activity, ai] = await Promise.all([getInvites(), getAdminUsers(), getAdminLogs(), getAdminSettings()])
+      setCodes(invitations)
+      setUsers(accounts)
+      setLogs(activity)
+      setSettings(ai)
+      setLoaded(true)
+    } catch (problem) {
+      setError(problem instanceof Error ? problem.message : '后台数据加载失败')
+    }
+  }, [])
+
+  useEffect(() => { void reload() }, [reload])
+
+  const perform = async (operation: () => Promise<void>) => {
+    if (busy) return
+    setError('')
+    setNotice('')
+    setBusy(true)
+    try {
+      await operation()
+    } catch (problem) {
+      setError(problem instanceof Error ? problem.message : '操作未完成')
+    } finally {
+      setBusy(false)
     }
   }
 
-  useEffect(() => { void reload() }, [])
-
-  const createCodes = async () => {
-    try {
-      const result = await generateInvites(20, role)
-      setNotice('已生成 ' + result.count + ' 个' + (role === 'student' ? '学生' : '教师') + '邀请码，请及时复制保存')
-      setGeneratedCodes(result.codes)
+  const create = (event: FormEvent) => {
+    event.preventDefault()
+    void perform(async () => {
+      const result = await generateInvites(count, role, expiry ? new Date(expiry).toISOString() : undefined)
+      setGenerated(result.codes)
+      setNotice('已生成 ' + result.count + ' 个' + roleLabel[role] + '邀请码。请私下复制或下载并发放。')
       await reload()
-    } catch (createError) {
-      setError(createError instanceof Error ? createError.message : '邀请码生成失败')
-    }
+    })
   }
 
-  const saveSettings = async () => {
-    try {
-      await updateAdminSettings({
+  const downloadCodes = () => {
+    const url = URL.createObjectURL(new Blob([generated.join('\n') + '\n'], { type: 'text/plain;charset=utf-8' }))
+    const link = document.createElement('a')
+    link.href = url
+    link.download = 'career-invites.txt'
+    link.click()
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000)
+  }
+
+  const saveSettings = (event: FormEvent) => {
+    event.preventDefault()
+    if (!settings) return
+    void perform(async () => {
+      const result = await updateAdminSettings({
         base_url: settings.base_url,
         model: settings.model,
-        max_output_tokens: Number(settings.max_output_tokens) || 2048,
+        max_output_tokens: settings.max_output_tokens,
+        enabled: settings.enabled,
       })
+      setSettings(result)
       setNotice('AI 配置已保存')
-    } catch (saveError) {
-      setError(saveError instanceof Error ? saveError.message : '配置保存失败')
-    }
+    })
   }
 
+  const tabs = [{ id: 'invites', label: '邀请码' }, { id: 'users', label: '注册用户' }, { id: 'logs', label: '使用记录' }, { id: 'ai', label: 'AI 配置' }] as const
+
   return <div className="page">
-    <header className="page-header"><div><span className="eyebrow">ADMIN CONSOLE</span><h1>管理后台</h1><p className="muted">管理邀请、用户和 AI 工作区配置。</p></div><span className="admin-badge"><Icon name="lock" />管理员</span></header>
-    <div className="admin-grid">
-      <section className="panel admin-stat"><span className="stat-label">邀请码</span><strong>{codes.length}<span className="stat-unit"> 个</span></strong><span className="stat-trend neutral">{codes.filter(code => code.status === 'used').length} 个已使用</span></section>
-      <section className="panel admin-stat"><span className="stat-label">未使用邀请码</span><strong>{codes.filter(code => code.status === 'unused').length}</strong><span className="stat-trend neutral">可继续发放</span></section>
-      <section className="panel admin-stat"><span className="stat-label">AI 状态</span><strong>{settings.model ? '开' : '关'}</strong><span className="stat-trend neutral">{settings.model || '尚未配置模型'}</span></section>
-    </div>
-    {notice && <div className="notice">{notice}{generatedCodes.length > 0 && <div style={{ marginTop: 8, fontFamily: 'monospace', lineHeight: 1.8 }}>{generatedCodes.join(' · ')}</div>}</div>}
-    {error && <div className="form-error">{error}</div>}
-    <section className="panel">
-      <div className="panel-header"><div><span className="eyebrow">INVITATIONS</span><h3>邀请码管理</h3></div><div style={{ display: 'flex', gap: 8, alignItems: 'center' }}><select value={role} onChange={event => setRole(event.target.value as 'student' | 'teacher')}><option value="student">学生</option><option value="teacher">教师</option></select><button className="primary-button" onClick={createCodes}><Icon name="plus" />生成 20 个</button></div></div>
-      <div className="code-list">{codes.length === 0 && <p className="muted">还没有邀请码，点击右上角生成首批邀请码。</p>}{codes.map(code => <div className="code-row" key={code.id}><code>****{code.code_hint}</code><span className={code.status === 'used' ? 'tag-green' : code.status === 'disabled' ? 'tag-gray' : 'tag-yellow'}>{code.status === 'used' ? '已使用' : code.status === 'disabled' ? '已停用' : '未使用'}</span><span className="muted">{code.role === 'student' ? '学生' : '教师'} · {code.used_at || '等待核销'}</span>{code.status === 'unused' ? <button className="text-button" onClick={() => { void disableInvite(code.id).then(reload) }}>停用</button> : <span />}</div>)}</div>
-    </section>
-    <section className="panel config-panel">
-      <div className="panel-header"><div><span className="eyebrow">AI PROVIDER</span><h3>模型配置</h3></div><span className="status-dot">密钥由服务器保存</span></div>
-      <label>接口地址<input value={settings.base_url} onChange={event => setSettings({ ...settings, base_url: event.target.value })} /></label>
-      <label>模型名称<input value={settings.model} onChange={event => setSettings({ ...settings, model: event.target.value })} /></label>
-      <label>最大输出长度<input value={settings.max_output_tokens} onChange={event => setSettings({ ...settings, max_output_tokens: event.target.value })} inputMode="numeric" /></label>
-      <div className="config-note"><Icon name="lock" /><span>API Key 只保存在 CloudCone 服务器环境变量中，后台不会显示密钥。</span></div>
-      <button className="secondary-button" onClick={saveSettings}>保存配置</button>
-    </section>
+    <header className="page-header"><div><h1>管理后台</h1><p className="muted">维护邀请、用户使用情况和模型设置。</p></div><button className="secondary-button" onClick={() => { setError(''); void reload() }}>刷新数据</button></header>
+    {!loaded && <PageState title={error ? '后台暂时不可用' : '正在读取后台数据'} description={error || undefined} loading={!error} action={error && <button className="secondary-button" onClick={() => { setError(''); void reload() }}>重新加载</button>} />}
+    {loaded && <>
+      <div className="admin-grid">
+        <section className="panel admin-stat"><span className="stat-label">已发邀请码</span><strong>{codes.length}</strong><span className="stat-trend neutral">{codes.filter(code => code.status === 'unused').length} 个未使用</span></section>
+        <section className="panel admin-stat"><span className="stat-label">注册师生</span><strong>{users.filter(user => user.role !== 'admin').length}</strong><span className="stat-trend neutral">{users.filter(user => user.role === 'teacher').length} 位教师</span></section>
+        <section className="panel admin-stat"><span className="stat-label">模型状态</span><strong>{settings?.mode === 'live' ? '已配置' : settings?.mode === 'demo' ? '演示' : '停用'}</strong><span className="stat-trend neutral">{settings?.model}</span></section>
+      </div>
+      <nav className="admin-tabs" aria-label="管理功能">{tabs.map(item => <button key={item.id} type="button" aria-pressed={tab === item.id} className={'secondary-button ' + (tab === item.id ? 'tab-active' : '')} onClick={() => { setTab(item.id); setError(''); setNotice('') }}>{item.label}</button>)}</nav>
+      <RequestError message={error} />
+      {notice && <div className="notice" role="status">{notice}</div>}
+      {tab === 'invites' && <section className="panel">
+        <h2 className="section-title">生成邀请码</h2>
+        <form className="form-grid admin-invite-form" onSubmit={create}>
+          <label>角色<select value={role} onChange={event => setRole(event.target.value as 'student' | 'teacher')}><option value="student">学生</option><option value="teacher">教师</option></select></label>
+          <label>数量<input type="number" value={count} min={1} max={100} required onChange={event => setCount(Number(event.target.value))} /></label>
+          <label>有效期（选填）<input type="datetime-local" value={expiry} onChange={event => setExpiry(event.target.value)} /></label>
+          <button className="primary-button" disabled={busy} type="submit"><Icon name="plus" />{busy ? '生成中…' : '生成邀请码'}</button>
+        </form>
+        {!!generated.length && <div className="admin-generated"><div className="panel-header"><h3>本次生成的完整邀请码</h3><button className="secondary-button" type="button" onClick={downloadCodes}>下载列表</button></div><p className="muted">完整邀请码仅在生成时显示，离开此页面前请妥善保存。</p><div className="generated-list">{generated.map(code => <code key={code}>{code}</code>)}</div></div>}
+        <div className="panel-header"><h2 className="section-title">邀请记录</h2></div>
+        {!codes.length && <p className="muted">暂无邀请记录。</p>}
+        <div className="code-list">{codes.map(code => <div className="code-row" key={code.id}>
+          <code>••••{code.code_hint}</code><span className={code.status === 'used' ? 'tag-green' : code.status === 'unused' ? 'tag-yellow' : 'tag-gray'}>{statusLabel[code.status]}</span>
+          <span className="muted">{roleLabel[code.role]} · {code.used_by_name || (code.expires_at ? '到期 ' + timeLabel(code.expires_at) : '长期有效')}{code.used_at && <><br />{timeLabel(code.used_at)}</>}</span>
+          {code.status === 'unused' ? <button className="text-button" disabled={busy} onClick={() => void perform(async () => { await disableInvite(code.id); await reload() })}>停用</button> : <span />}
+        </div>)}</div>
+      </section>}
+      {tab === 'users' && <section className="panel"><h2 className="section-title">注册用户</h2><div className="admin-table"><table><thead><tr><th>姓名</th><th>账号</th><th>角色</th><th>注册时间</th><th>最近登录</th></tr></thead><tbody>{users.map(user => <tr key={user.id}><td>{user.display_name}</td><td>{user.username}</td><td>{roleLabel[user.role]}</td><td>{timeLabel(user.created_at)}</td><td>{timeLabel(user.last_login_at)}</td></tr>)}</tbody></table></div></section>}
+      {tab === 'logs' && <section className="panel"><h2 className="section-title">最近 200 条使用记录</h2><div className="admin-table"><table><thead><tr><th>账号</th><th>操作</th><th>时间</th></tr></thead><tbody>{logs.map(log => <tr key={log.id}><td>{log.username || '系统'}</td><td>{actions[log.action] || log.action}</td><td>{timeLabel(log.created_at)}</td></tr>)}</tbody></table></div></section>}
+      {tab === 'ai' && settings && <section className="panel config-panel">
+        <h2 className="section-title">模型配置</h2>
+        <form className="form-stack" onSubmit={saveSettings}>
+          <label>接口地址<input value={settings.base_url} readOnly /></label>
+          <label>模型名称<input value={settings.model} onChange={event => setSettings({ ...settings, model: event.target.value })} required /></label>
+          <label>最大输出长度<input type="number" value={settings.max_output_tokens} min={100} max={16000} required onChange={event => setSettings({ ...settings, max_output_tokens: Number(event.target.value) })} /></label>
+          <label className="checkbox-label"><input type="checkbox" checked={settings.enabled} onChange={event => setSettings({ ...settings, enabled: event.target.checked })} />启用 AI 功能</label>
+          <div className="config-note"><Icon name="lock" /><span>{settings.configured ? '已配置服务器 API Key' : '尚未配置服务器 API Key'}。密钥与接口地址从服务器私有配置读取。</span></div>
+          <button className="primary-button" type="submit" disabled={busy}>保存配置</button>
+        </form>
+      </section>}
+    </>}
   </div>
 }

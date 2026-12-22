@@ -199,6 +199,18 @@ button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 3px
 .notice { background: #e6f8ee; color: #168252; padding: 10px 12px; border-radius: 9px; font-size: 12px; margin-bottom: 13px; }
 .config-panel { max-width: 680px; margin-top: 18px; }
 .config-note { display: flex; align-items: center; gap: 8px; color: var(--muted); background: #f5f5f7; padding: 12px; border-radius: 10px; font-size: 11px; margin: 17px 0; }
+.admin-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 18px; }
+.admin-tabs .tab-active { color: #0a65d8; background: #eaf4ff; border-color: #b5d8ff; }
+.admin-invite-form { align-items: end; margin: 16px 0 28px; }
+.admin-generated { padding: 18px; margin: 10px 0 24px; background: #f0f6ff; border-radius: 16px; }
+.generated-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(145px, 1fr)); gap: 8px; margin-top: 12px; }
+.generated-list code { background: white; border-radius: 8px; padding: 10px; font-size: 12px; text-align: center; overflow-wrap: anywhere; }
+.admin-table { overflow-x: auto; margin-top: 14px; }
+.admin-table table { width: 100%; border-collapse: collapse; text-align: left; font-size: 13px; white-space: nowrap; }
+.admin-table td, .admin-table th { border-bottom: 1px solid var(--line); padding: 14px 12px; }
+.admin-table th { color: var(--muted); font-size: 12px; font-weight: 500; }
+.config-panel .checkbox-label { display: flex; align-items: center; gap: 10px; }
+.config-panel .checkbox-label input { width: 18px; height: 18px; margin: 0; accent-color: var(--blue); }
 .auth-page { min-height: 100vh; display: grid; grid-template-columns: 1.05fr .95fr; background: white; }
 .auth-hero { background: radial-gradient(circle at 63% 35%, rgba(71,140,255,.55), transparent 20%), linear-gradient(145deg,#162e5d,#566fc2 63%,#a889de); color: white; padding: 42px clamp(30px,7vw,100px); position: relative; overflow: hidden; display: flex; flex-direction: column; }
 .auth-brand { color: white; }
@@ -207,8 +219,6 @@ button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 3px
 .auth-copy { max-width: 460px; margin: auto 0; position: relative; z-index: 1; }
 .auth-copy h1 { font-size: clamp(51px, 7vw, 86px); line-height: .98; letter-spacing: -.09em; margin: 18px 0 24px; }
 .auth-copy h1 em { font-style: normal; color: #b9d7ff; }
-.shiny-text { color: transparent; background-image: var(--shiny-text); background-size: 220% 100%; -webkit-background-clip: text; background-clip: text; animation: shiny-sweep 4.8s ease-in-out infinite; }
-@keyframes shiny-sweep { 0%, 30% { background-position: 180% center; } 70%, 100% { background-position: -40% center; } }
 .auth-copy p { max-width: 380px; color: rgba(255,255,255,.72); line-height: 1.75; font-size: 14px; }
 .auth-footnote { color: rgba(255,255,255,.52); font-size: 11px; position: relative; z-index: 1; }
 .auth-glow { position: absolute; width: 400px; height: 400px; right: -150px; bottom: -120px; border-radius: 50%; border: 1px solid rgba(255,255,255,.2); box-shadow: 0 0 0 40px rgba(255,255,255,.04), 0 0 0 80px rgba(255,255,255,.025); }
@@ -266,7 +276,6 @@ button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 3px
   .auth-form h2 { font-size: 29px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .shiny-text { animation: none; background-position: 50% center; }
   *, *::before, *::after { transition-duration: .001ms !important; animation-duration: .001ms !important; scroll-behavior: auto !important; }
 }
 

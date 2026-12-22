@@ -62,20 +62,22 @@ export type Invite = {
   id: number
   code_hint: string
   role: 'student' | 'teacher'
-  status: 'unused' | 'used' | 'disabled'
+  status: 'unused' | 'used' | 'disabled' | 'expired'
   expires_at?: string | null
   created_at: string
   used_at?: string | null
+  used_by_name?: string | null
+  used_by_username?: string | null
 }
 
 export function getInvites() {
   return apiFetch<Invite[]>('/admin/invites')
 }
 
-export function generateInvites(count: number, role: 'student' | 'teacher') {
+export function generateInvites(count: number, role: 'student' | 'teacher', expiresAt?: string) {
   return apiFetch<{ codes: string[]; count: number; role: string }>('/admin/invites/generate', {
     method: 'POST',
-    body: JSON.stringify({ count, role }),
+    body: JSON.stringify({ count, role, expires_at: expiresAt || null }),
   })
 }
 
@@ -83,12 +85,32 @@ export function disableInvite(id: number) {
   return apiFetch('/admin/invites/' + id + '/disable', { method: 'POST' })
 }
 
+export type AISettings = {
+  base_url: string
+  model: string
+  max_output_tokens: number
+  enabled: boolean
+  configured: boolean
+  mode: 'live' | 'demo' | 'unavailable'
+}
+
+export type AdminUser = ApiUser & { created_at: string; last_login_at?: string | null }
+export type ActivityLog = { id: number; username?: string; action: string; created_at: string }
+
+export function getAdminUsers() {
+  return apiFetch<AdminUser[]>('/admin/users')
+}
+
+export function getAdminLogs() {
+  return apiFetch<ActivityLog[]>('/admin/logs')
+}
+
 export function getAdminSettings() {
-  return apiFetch<Record<string, string>>('/admin/settings')
+  return apiFetch<AISettings>('/admin/settings')
 }
 
 export function updateAdminSettings(input: { base_url?: string; model?: string; max_output_tokens?: number; enabled?: boolean }) {
-  return apiFetch<Record<string, string>>('/admin/settings', {
+  return apiFetch<AISettings>('/admin/settings', {
     method: 'PUT',
     body: JSON.stringify(input),
   })
@@ -130,8 +152,13 @@ export type Recommendation = {
   skills: Array<{ name?: string; level?: number; label?: string }>
   availability: Record<string, unknown>
   resume_id?: number | null
+  job_id: number
+  job_title: string
+  resume_title: string
   score?: number | null
   time_reasons?: string[]
+  missing_skills?: string[]
+  matched_skills?: string[]
 }
 
 export function getTeacherRecommendations(jobId?: number) {

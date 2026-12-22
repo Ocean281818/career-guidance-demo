@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import re
 import unicodedata
 from typing import Any
 
@@ -14,6 +15,42 @@ def _required_skills(analysis: dict[str, Any]) -> list[str]:
         if isinstance(name, str) and name.strip():
             unique.setdefault(_skill_key(name), name.strip())
     return list(unique.values())
+
+
+def explicit_time_requirements(description: str) -> dict[str, int]:
+    text = unicodedata.normalize("NFKC", description)
+    # Preserve unambiguous hard conditions if the model omits them.
+    number = r"([0-9]{1,2}|[一二两三四五六七八九十])"
+    patterns = {
+        "days_per_week": (
+            rf"每周\s*(?:至少|不少于|不低于|最低|>=|≥)\s*{number}\s*天",
+            rf"每周\s*{number}\s*天\s*(?:以上|起)",
+        ),
+        "minimum_months": (
+            rf"(?:连续|持续)\s*(?:实习)?\s*(?:至少|不少于|不低于|最低|>=|≥)?\s*{number}\s*个月",
+            rf"实习(?:时间|时长|周期)?\s*(?:至少|不少于|不低于|最低|>=|≥)\s*{number}\s*个月",
+            rf"实习(?:时间|时长|周期)?\s*{number}\s*个月\s*(?:以上|起)",
+            rf"(?:至少|不少于|不低于)\s*{number}\s*个月",
+        ),
+    }
+    numerals = dict(zip("一二三四五六七八九十", range(1, 11)))
+    numerals["两"] = 2
+    matches: dict[str, int] = {}
+    for field, expressions in patterns.items():
+        positive = []
+        for expression in expressions:
+            for match in re.finditer(expression, text):
+                after = text[match.end():match.end() + 10]
+                if re.match(r"\s*(?:以上|起)?\s*(?:者)?\s*优先", after):
+                    continue
+                raw = match.group(1)
+                value = int(raw) if raw.isdigit() else numerals[raw]
+                maximum = 7 if field == "days_per_week" else 24
+                if 1 <= value <= maximum:
+                    positive.append(value)
+        if positive:
+            matches[field] = max(positive)
+    return matches
 
 
 def compare_profile(analysis: dict[str, Any], profile: dict[str, Any]) -> dict[str, Any]:

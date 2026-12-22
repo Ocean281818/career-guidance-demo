@@ -20,7 +20,7 @@ from pydantic import BaseModel, ValidationError
 from .ai import AIError, ai_service
 from .config import settings, validate_production_settings
 from .db import database_path, get_db, init_db
-from .matching import compare_profile
+from .matching import compare_profile, explicit_time_requirements
 from .pdf import ResumeOverflow, render_resume_pdf
 from .privacy import remove_contacts
 from .schemas import (
@@ -100,8 +100,8 @@ async def invalid_request(_request, exc: RequestValidationError):
 
 
 @app.exception_handler(AIError)
-async def ai_error(_request, _exc: AIError):
-    return JSONResponse(status_code=503, content={"detail": "AI 服务暂时不可用，请稍后重试"})
+async def ai_error(_request, exc: AIError):
+    return JSONResponse(status_code=exc.status_code, content={"detail": str(exc)})
 
 
 def current_user(authorization: str | None = Header(default=None)) -> dict[str, Any]:
@@ -275,6 +275,7 @@ async def analyze_job(job_id: int, user: dict[str, Any] = Depends(current_user))
         raise HTTPException(status_code=403, detail="只有录入者或管理员可以重做岗位分析")
     result = await ai_service.analyze_job(remove_contacts(job["description"]))
     analysis = _ai_data(JobAnalysis, result)
+    analysis.update(explicit_time_requirements(job["description"]))
     with get_db() as db:
         db.execute("UPDATE jobs SET analysis_json = ? WHERE id = ?", (_json(analysis), job_id))
         _activity(db, user["id"], "analyze_job", job_id=job_id)
@@ -675,7 +676,13 @@ def admin_invites(user: dict[str, Any] = Depends(admin_only)) -> list[dict[str, 
             ORDER BY i.created_at DESC, i.id DESC
             """
         ).fetchall()
-    return [dict(row) for row in rows]
+    result: list[dict[str, Any]] = []
+    for row in rows:
+        item = dict(row)
+        if item["status"] == "unused" and _expired(item["expires_at"]):
+            item["status"] = "expired"
+        result.append(item)
+    return result
 
 
 @app.post("/api/admin/invites/generate")

@@ -1,17 +1,31 @@
-import type { CSSProperties, ReactNode } from 'react'
+import { useEffect, useRef } from 'react'
 
-type Props = {
-  children: ReactNode
-  className?: string
-}
+// Mount the original VueBits component only in this decorative element.
+export function ShinyText({ children }: { children: string }) {
+  const host = useRef<HTMLSpanElement>(null)
 
-/**
- * React adaptation of VueBits ShinyText. The local copy keeps the small
- * animation self-contained and respects prefers-reduced-motion.
- */
-export function ShinyText({ children, className = '' }: Props) {
-  const style: CSSProperties = {
-    '--shiny-text': 'linear-gradient(120deg, #b9d7ff 20%, #ffffff 38%, #b9d7ff 56%)',
-  } as CSSProperties
-  return <span className={'shiny-text ' + className} style={style}>{children}</span>
+  useEffect(() => {
+    let active = true
+    let dispose: (() => void) | undefined
+    const element = host.current
+    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
+    if (element && !prefersReducedMotion.matches) {
+      Promise.all([import('vue'), import('../vendor/vuebits/ShinyText.vue')]).then(([vue, component]) => {
+        if (!active) return
+        const app = vue.createApp(component.default, {
+          text: children,
+          color: '#b9d7ff',
+          shineColor: '#ffffff',
+          trigger: 'view',
+          speed: 2.8,
+          glow: 0,
+        })
+        app.mount(element)
+        dispose = () => app.unmount()
+      }).catch(() => { /* Keep the readable text fallback. */ })
+    }
+    return () => { active = false; dispose?.() }
+  }, [children])
+
+  return <span ref={host}>{children}</span>
 }
