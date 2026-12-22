@@ -124,6 +124,10 @@ export type JobApi = {
   company: string
   description: string
   location: string
+  source_url?: string
+  source_name?: string
+  source_date?: string
+  data_kind?: 'public' | 'demo_template' | 'user'
   analysis: {
     required_skills?: string[]
     preferred_skills?: string[]

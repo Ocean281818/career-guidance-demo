@@ -105,12 +105,13 @@ export function JobsPage() {
           <div className="job-card-top"><div className="company-logo" aria-hidden="true">{job.company.slice(0, 1) || '岗'}</div></div>
           <strong>{job.title}</strong>
           {(job.company || job.location) && <span className="muted">{[job.company, job.location].filter(Boolean).join(' · ')}</span>}
+          <span className={job.data_kind === 'public' ? 'data-badge public' : 'data-badge'}>{job.data_kind === 'public' ? '公开岗位' : job.data_kind === 'demo_template' ? '岗位样例' : '自录岗位'}</span>
           {!!job.analysis?.required_skills?.length && <div className="tag-row">{job.analysis.required_skills.slice(0, 4).map(skill => <span key={skill}>{skill}</span>)}</div>}
         </button>)}
       </section>
       <section className="panel job-detail">
         <div className="detail-top">
-          <div><h2>{selected.title}</h2><p className="muted">{[selected.company, selected.location].filter(Boolean).join(' · ')}</p></div>
+          <div><h2>{selected.title}</h2><p className="muted">{[selected.company, selected.location].filter(Boolean).join(' · ')}</p><span className={selected.data_kind === 'public' ? 'data-badge public' : 'data-badge'}>{selected.data_kind === 'public' ? '公开招聘信息' : selected.data_kind === 'demo_template' ? '行业岗位样例，用于演示' : '用户录入岗位'}</span></div>
           {match?.score != null && <div className="detail-match"><strong>{match.score}%</strong><span>技能匹配度</span></div>}
         </div>
         <p className="detail-description readable-text">{selected.description}</p>

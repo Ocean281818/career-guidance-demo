@@ -1,0 +1,1204 @@
+[
+  {
+    "title": "计算机视觉算法实习生（人脸组）",
+    "company": "美图公司",
+    "location": "厦门",
+    "description": "参与人像ID一致性、AI写真、3D人像生成的模型训练、推理、评测与优化。（公开岗位信息，发布时间以来源页面为准。）",
+    "source_url": "https://www.shixiseng.com/intern/inn_r8m2av2nld0m",
+    "source_name": "实习僧",
+    "source_date": "2026-11",
+    "data_kind": "public",
+    "analysis": {
+      "required_skills": [
+        "Python",
+        "PyTorch",
+        "Diffusion",
+        "Diffusers",
+        "生成式AI",
+        "3D视觉"
+      ],
+      "preferred_skills": [],
+      "days_per_week": 5,
+      "minimum_months": 3,
+      "location": "厦门",
+      "summary": "参与人像ID一致性、AI写真、3D人像生成的模型训练、推理、评测与优化。"
+    }
+  },
+  {
+    "title": "算法实习生（具身智能/计算机视觉）",
+    "company": "每日互动股份有限公司",
+    "location": "杭州",
+    "description": "参与图像视频多模态数据、视觉模型训练、行为识别和具身智能方向的工程落地。（公开岗位信息，发布时间以来源页面为准。）",
+    "source_url": "https://www.career.zju.edu.cn/jyxt/sczp/zpztgl/ckZpgwXq.zf?zpxxbh=57A3DEA345BAE795E0653A68DD0E9B18",
+    "source_name": "浙江大学就业服务平台",
+    "source_date": "2026-07",
+    "data_kind": "public",
+    "analysis": {
+      "required_skills": [
+        "Python",
+        "PyTorch",
+        "计算机视觉",
+        "视频理解",
+        "多模态学习",
+        "机器人"
+      ],
+      "preferred_skills": [],
+      "days_per_week": null,
+      "minimum_months": 6,
+      "location": "杭州",
+      "summary": "参与图像视频多模态数据、视觉模型训练、行为识别和具身智能方向的工程落地。"
+    }
+  },
+  {
+    "title": "算法实习生（工业视觉/多模态）",
+    "company": "远景智能",
+    "location": "上海黄浦",
+    "description": "协助工业图像数据清洗、视觉检测/分割/分类模型复现、实验记录和视觉语言模型场景探索。（公开岗位信息，发布时间以来源页面为准。）",
+    "source_url": "https://www.deizao.cn/m/index/shixixq/jobid/273866",
+    "source_name": "得早学就创",
+    "source_date": "2026-12",
+    "data_kind": "public",
+    "analysis": {
+      "required_skills": [
+        "Python",
+        "OpenCV",
+        "PIL",
+        "PyTorch",
+        "TensorFlow",
+        "工业视觉",
+        "缺陷检测"
+      ],
+      "preferred_skills": [],
+      "days_per_week": 3,
+      "minimum_months": null,
+      "location": "上海黄浦",
+      "summary": "协助工业图像数据清洗、视觉检测/分割/分类模型复现、实验记录和视觉语言模型场景探索。"
+    }
+  },
+  {
+    "title": "算法实习生（多模态Agent）",
+    "company": "商汤科技",
+    "location": "北京海淀",
+    "description": "参与智慧城市视频图像分析、多模态智能体、长视频理解和视觉算法工程。（公开岗位信息，发布时间以来源页面为准。）",
+    "source_url": "https://www.deizao.cn/m/index/shixixq/jobid/315075",
+    "source_name": "得早学就创",
+    "source_date": "2026-12",
+    "data_kind": "public",
+    "analysis": {
+      "required_skills": [
+        "Python",
+        "PyTorch",
+        "多模态Agent",
+        "视频理解",
+        "多模态检索",
+        "推理优化"
+      ],
+      "preferred_skills": [],
+      "days_per_week": 5,
+      "minimum_months": 3,
+      "location": "北京海淀",
+      "summary": "参与智慧城市视频图像分析、多模态智能体、长视频理解和视觉算法工程。"
+    }
+  },
+  {
+    "title": "多模态智能体及视觉内容分析算法实习生",
+    "company": "合合信息",
+    "location": "上海",
+    "description": "参与多模态智能体、视觉内容分析、模型数据构建、推理优化和评测体系。（公开岗位信息，发布时间以来源页面为准。）",
+    "source_url": "https://intsig.zhiye.com/intern/jobs",
+    "source_name": "合合信息招聘官网",
+    "source_date": "2026-09",
+    "data_kind": "public",
+    "analysis": {
+      "required_skills": [
+        "Python",
+        "PyTorch",
+        "NumPy",
+        "OpenCV",
+        "Qwen-VL",
+        "InternVL",
+        "Agent",
+        "视觉理解"
+      ],
+      "preferred_skills": [],
+      "days_per_week": 5,
+      "minimum_months": 6,
+      "location": "上海",
+      "summary": "参与多模态智能体、视觉内容分析、模型数据构建、推理优化和评测体系。"
+    }
+  },
+  {
+    "title": "文档图像处理与视觉生成算法实习生",
+    "company": "合合信息",
+    "location": "上海",
+    "description": "参与文档图像生成、图像恢复、质量评估、OCR和多模态模型研发。（公开岗位信息，发布时间以来源页面为准。）",
+    "source_url": "https://intsig.zhiye.com/intern/jobs",
+    "source_name": "合合信息招聘官网",
+    "source_date": "2026-09",
+    "data_kind": "public",
+    "analysis": {
+      "required_skills": [
+        "Python",
+        "PyTorch",
+        "OCR",
+        "图像生成",
+        "Diffusion",
+        "图像质量评估",
+        "多模态"
+      ],
+      "preferred_skills": [],
+      "days_per_week": 5,
+      "minimum_months": 6,
+      "location": "上海",
+      "summary": "参与文档图像生成、图像恢复、质量评估、OCR和多模态模型研发。"
+    }
+  },
+  {
+    "title": "计算机视觉（CV）算法实习生",
+    "company": "DP Technology",
+    "location": "北京/上海",
+    "description": "参与科学文献图像解析、版面识别、图表理解、表格解析和通用OCR。（公开岗位信息，发布时间以来源页面为准。）",
+    "source_url": "https://dptechnology.jobs.feishu.cn/index/position/7605452119055747347/detail",
+    "source_name": "DP Technology招聘官网",
+    "source_date": "2026-12",
+    "data_kind": "public",
+    "analysis": {
+      "required_skills": [
+        "Python",
+        "PyTorch",
+        "TensorFlow",
+        "OCR",
+        "目标检测",
+        "实例分割",
+        "ViT",
+        "多模态"
+      ],
+      "preferred_skills": [],
+      "days_per_week": 3,
+      "minimum_months": null,
+      "location": "北京/上海",
+      "summary": "参与科学文献图像解析、版面识别、图表理解、表格解析和通用OCR。"
+    }
+  },
+  {
+    "title": "计算机视觉算法实习生（CV方向）",
+    "company": "最终序列",
+    "location": "上海杨浦",
+    "description": "负责视觉模型训练、数据构建、效果评估和开源模型复现应用。（公开岗位信息，发布时间以来源页面为准。）",
+    "source_url": "https://www.shixiseng.com/intern/inn_cpo9oypo0uio",
+    "source_name": "实习僧",
+    "source_date": "2026-10",
+    "data_kind": "public",
+    "analysis": {
+      "required_skills": [
+        "Python",
+        "PyTorch",
+        "YOLO",
+        "Mask R-CNN",
+        "目标检测",
+        "实例分割",
+        "Linux"
+      ],
+      "preferred_skills": [],
+      "days_per_week": 5,
+      "minimum_months": 6,
+      "location": "上海杨浦",
+      "summary": "负责视觉模型训练、数据构建、效果评估和开源模型复现应用。"
+    }
+  },
+  {
+    "title": "计算机视觉算法实习生（步态识别/视频分析）",
+    "company": "厦门市人工智能创新中心",
+    "location": "厦门",
+    "description": "参与行人检测、分割、跟踪、ReID、步态识别和视频数据处理。（公开岗位信息，发布时间以来源页面为准。）",
+    "source_url": "https://www.fenbi.com/page/exam-information-detail/468615299092480",
+    "source_name": "粉笔资讯",
+    "source_date": "2026-12",
+    "data_kind": "public",
+    "analysis": {
+      "required_skills": [
+        "Python",
+        "PyTorch",
+        "行人检测",
+        "分割",
+        "跟踪",
+        "ReID",
+        "步态识别",
+        "视频分析"
+      ],
+      "preferred_skills": [],
+      "days_per_week": null,
+      "minimum_months": null,
+      "location": "厦门",
+      "summary": "参与行人检测、分割、跟踪、ReID、步态识别和视频数据处理。"
+    }
+  },
+  {
+    "title": "计算机视觉算法实习生",
+    "company": "快手",
+    "location": "北京",
+    "description": "参与前沿视觉和多模态业务算法研发，强调工程能力、开源项目和论文复现。（公开岗位信息，发布时间以来源页面为准。）",
+    "source_url": "https://watchjobs.net/zh/explore/job/kwai_21264/%E8%AE%A1%E7%AE%97%E6%9C%BA%E8%A7%86%E8%A7%89%E7%AE%97%E6%B3%95%E5%AE%9E%E4%B9%A0%E7%94%9F-%E5%BF%AB%E6%89%8B",
+    "source_name": "WatchJobs",
+    "source_date": "2026-12",
+    "data_kind": "public",
+    "analysis": {
+      "required_skills": [
+        "Python",
+        "PyTorch",
+        "计算机视觉",
+        "多模态AI",
+        "论文复现",
+        "工程开发"
+      ],
+      "preferred_skills": [],
+      "days_per_week": null,
+      "minimum_months": 4,
+      "location": "北京",
+      "summary": "参与前沿视觉和多模态业务算法研发，强调工程能力、开源项目和论文复现。"
+    }
+  },
+  {
+    "title": "视觉技术部视觉算法实习生",
+    "company": "百度",
+    "location": "中国大陆（以岗位页面为准）",
+    "description": "参与OCR检测识别、随拍图像、证照、车牌识别和云端/终端工程化。（公开岗位信息，发布时间以来源页面为准。）",
+    "source_url": "https://jobs.ultraai.site/jobs/baidu_campus/internship%3A100fd650-17c3-4be7-b36f-b25711018524",
+    "source_name": "职先机",
+    "source_date": "2026-08",
+    "data_kind": "public",
+    "analysis": {
+      "required_skills": [
+        "Python",
+        "C++",
+        "Paddle",
+        "PyTorch",
+        "OCR",
+        "图像识别",
+        "检测",
+        "端侧工程化"
+      ],
+      "preferred_skills": [],
+      "days_per_week": null,
+      "minimum_months": 3,
+      "location": "中国大陆（以岗位页面为准）",
+      "summary": "参与OCR检测识别、随拍图像、证照、车牌识别和云端/终端工程化。"
+    }
+  },
+  {
+    "title": "算法实习生（计算机视觉方向）",
+    "company": "百度",
+    "location": "北京/待确认",
+    "description": "参与计算机视觉和图像处理算法研发，要求掌握深度学习框架和Linux基础。（公开岗位信息，发布时间以来源页面为准。）",
+    "source_url": "https://www.nowcoder.com/intern/47350?jobIds=43000",
+    "source_name": "牛客",
+    "source_date": "2026-11",
+    "data_kind": "public",
+    "analysis": {
+      "required_skills": [
+        "C++",
+        "Python",
+        "PyTorch",
+        "PaddlePaddle",
+        "TensorFlow",
+        "Linux",
+        "目标检测",
+        "图像处理"
+      ],
+      "preferred_skills": [],
+      "days_per_week": null,
+      "minimum_months": null,
+      "location": "北京/待确认",
+      "summary": "参与计算机视觉和图像处理算法研发，要求掌握深度学习框架和Linux基础。"
+    }
+  },
+  {
+    "title": "计算机视觉算法实习生",
+    "company": "寻序智能",
+    "location": "上海嘉定",
+    "description": "协助计算机视觉和机器学习算法开发、测试和优化。（公开岗位信息，发布时间以来源页面为准。）",
+    "source_url": "https://www.shixiseng.com/intern/inn_rx4rx44fu8vm",
+    "source_name": "实习僧",
+    "source_date": "2026-12",
+    "data_kind": "public",
+    "analysis": {
+      "required_skills": [
+        "Python",
+        "C++",
+        "OpenCV",
+        "TensorFlow",
+        "PyTorch",
+        "机器学习",
+        "自动驾驶"
+      ],
+      "preferred_skills": [],
+      "days_per_week": null,
+      "minimum_months": null,
+      "location": "上海嘉定",
+      "summary": "协助计算机视觉和机器学习算法开发、测试和优化。"
+    }
+  },
+  {
+    "title": "核心算法实习生",
+    "company": "金山软件集团",
+    "location": "武汉/北京",
+    "description": "参与基于LLM的基础能力、Agent和RAG等核心算法建设。（公开岗位信息，发布时间以来源页面为准。）",
+    "source_url": "https://cug.91wllm.cn/attachment/cug/ueditor/file/20260205/1770287298681954.pdf#page=2",
+    "source_name": "高校就业网招聘简章",
+    "source_date": "2026-02",
+    "data_kind": "public",
+    "analysis": {
+      "required_skills": [
+        "Python",
+        "C++",
+        "PyTorch",
+        "TensorFlow",
+        "JAX",
+        "LLM",
+        "RAG",
+        "Agent"
+      ],
+      "preferred_skills": [],
+      "days_per_week": null,
+      "minimum_months": null,
+      "location": "武汉/北京",
+      "summary": "参与基于LLM的基础能力、Agent和RAG等核心算法建设。"
+    }
+  },
+  {
+    "title": "研究实习生（大模型/多模态/Agent）",
+    "company": "智源研究院",
+    "location": "北京/项目地待确认",
+    "description": "参与大模型、多模态、生成模型、智能体、机器人或数据分析方向研究。（公开岗位信息，发布时间以来源页面为准。）",
+    "source_url": "https://tellarin.com/borje/files/baai_ai-intern_jd_2024-ml.pdf#page=2",
+    "source_name": "BAAI公开岗位PDF",
+    "source_date": "2024-01",
+    "data_kind": "public",
+    "analysis": {
+      "required_skills": [
+        "Python",
+        "PyTorch",
+        "TensorFlow",
+        "LLM",
+        "多模态",
+        "Agent",
+        "强化学习",
+        "机器人"
+      ],
+      "preferred_skills": [],
+      "days_per_week": null,
+      "minimum_months": 6,
+      "location": "北京/项目地待确认",
+      "summary": "参与大模型、多模态、生成模型、智能体、机器人或数据分析方向研究。"
+    }
+  },
+  {
+    "title": "实习生（目标跟踪）",
+    "company": "大疆",
+    "location": "深圳/待确认",
+    "description": "参与目标检测与跟踪模型实现、优化、实验分析和技术文档。（公开岗位信息，发布时间以来源页面为准。）",
+    "source_url": "https://cpdc.osa.cuhk.edu.hk/sites/cu_joblink/files/highlight_jobs_postings/files/DJI%E5%A4%A7%E7%96%862025%E5%AE%9E%E4%B9%A0%E7%94%9F%E6%8B%9B%E8%81%98.pdf#page=2",
+    "source_name": "DJI招聘简章",
+    "source_date": "2025-01",
+    "data_kind": "public",
+    "analysis": {
+      "required_skills": [
+        "Python",
+        "C++",
+        "PyTorch",
+        "OpenCV",
+        "PIL",
+        "FFmpeg",
+        "目标检测",
+        "目标跟踪"
+      ],
+      "preferred_skills": [],
+      "days_per_week": null,
+      "minimum_months": null,
+      "location": "深圳/待确认",
+      "summary": "参与目标检测与跟踪模型实现、优化、实验分析和技术文档。"
+    }
+  },
+  {
+    "title": "岗位样例 · 计算机视觉算法实习生",
+    "company": "岗位样例企业 · 视觉方向",
+    "location": "北京",
+    "description": "工业相机标定、目标检测和缺陷识别模型开发。（岗位样例，用于产品演示，不代表当前在招。）",
+    "source_url": "",
+    "source_name": "岗位样例模板",
+    "source_date": "",
+    "data_kind": "demo_template",
+    "analysis": {
+      "required_skills": [
+        "Python",
+        "PyTorch",
+        "OpenCV",
+        "目标检测"
+      ],
+      "preferred_skills": [],
+      "days_per_week": null,
+      "minimum_months": null,
+      "location": "北京",
+      "summary": "工业相机标定、目标检测和缺陷识别模型开发。"
+    }
+  },
+  {
+    "title": "岗位样例 · 机器学习算法实习生",
+    "company": "岗位样例企业 · 算法方向",
+    "location": "上海",
+    "description": "参与分类、回归和特征工程实验，整理模型评估报告。（岗位样例，用于产品演示，不代表当前在招。）",
+    "source_url": "",
+    "source_name": "岗位样例模板",
+    "source_date": "",
+    "data_kind": "demo_template",
+    "analysis": {
+      "required_skills": [
+        "Python",
+        "scikit-learn",
+        "机器学习",
+        "SQL"
+      ],
+      "preferred_skills": [],
+      "days_per_week": null,
+      "minimum_months": null,
+      "location": "上海",
+      "summary": "参与分类、回归和特征工程实验，整理模型评估报告。"
+    }
+  },
+  {
+    "title": "岗位样例 · NLP算法实习生",
+    "company": "岗位样例企业 · 语言智能",
+    "location": "杭州",
+    "description": "参与文本分类、实体识别和语义匹配算法研发。（岗位样例，用于产品演示，不代表当前在招。）",
+    "source_url": "",
+    "source_name": "岗位样例模板",
+    "source_date": "",
+    "data_kind": "demo_template",
+    "analysis": {
+      "required_skills": [
+        "Python",
+        "PyTorch",
+        "NLP",
+        "Transformer"
+      ],
+      "preferred_skills": [],
+      "days_per_week": null,
+      "minimum_months": null,
+      "location": "杭州",
+      "summary": "参与文本分类、实体识别和语义匹配算法研发。"
+    }
+  },
+  {
+    "title": "岗位样例 · RAG应用开发实习生",
+    "company": "岗位样例企业 · 大模型",
+    "location": "深圳",
+    "description": "搭建企业知识库检索、重排和问答评测流程。（岗位样例，用于产品演示，不代表当前在招。）",
+    "source_url": "",
+    "source_name": "岗位样例模板",
+    "source_date": "",
+    "data_kind": "demo_template",
+    "analysis": {
+      "required_skills": [
+        "Python",
+        "RAG",
+        "向量数据库",
+        "FastAPI"
+      ],
+      "preferred_skills": [],
+      "days_per_week": null,
+      "minimum_months": null,
+      "location": "深圳",
+      "summary": "搭建企业知识库检索、重排和问答评测流程。"
+    }
+  },
+  {
+    "title": "岗位样例 · Agent应用开发实习生",
+    "company": "岗位样例企业 · 大模型",
+    "location": "杭州",
+    "description": "参与工具调用、工作流编排和 Agent 评测系统开发。（岗位样例，用于产品演示，不代表当前在招。）",
+    "source_url": "",
+    "source_name": "岗位样例模板",
+    "source_date": "",
+    "data_kind": "demo_template",
+    "analysis": {
+      "required_skills": [
+        "Python",
+        "Agent",
+        "LangChain",
+        "API"
+      ],
+      "preferred_skills": [],
+      "days_per_week": null,
+      "minimum_months": null,
+      "location": "杭州",
+      "summary": "参与工具调用、工作流编排和 Agent 评测系统开发。"
+    }
+  },
+  {
+    "title": "岗位样例 · 多模态算法实习生",
+    "company": "岗位样例企业 · 多模态",
+    "location": "北京",
+    "description": "参与图文检索、视觉问答和多模态数据处理。（岗位样例，用于产品演示，不代表当前在招。）",
+    "source_url": "",
+    "source_name": "岗位样例模板",
+    "source_date": "",
+    "data_kind": "demo_template",
+    "analysis": {
+      "required_skills": [
+        "Python",
+        "PyTorch",
+        "多模态",
+        "Transformer"
+      ],
+      "preferred_skills": [],
+      "days_per_week": null,
+      "minimum_months": null,
+      "location": "北京",
+      "summary": "参与图文检索、视觉问答和多模态数据处理。"
+    }
+  },
+  {
+    "title": "岗位样例 · 语音算法实习生",
+    "company": "岗位样例企业 · 语音智能",
+    "location": "上海",
+    "description": "参与语音识别、音频特征和语音评测实验。（岗位样例，用于产品演示，不代表当前在招。）",
+    "source_url": "",
+    "source_name": "岗位样例模板",
+    "source_date": "",
+    "data_kind": "demo_template",
+    "analysis": {
+      "required_skills": [
+        "Python",
+        "PyTorch",
+        "语音识别",
+        "信号处理"
+      ],
+      "preferred_skills": [],
+      "days_per_week": null,
+      "minimum_months": null,
+      "location": "上海",
+      "summary": "参与语音识别、音频特征和语音评测实验。"
+    }
+  },
+  {
+    "title": "岗位样例 · 数据分析实习生",
+    "company": "岗位样例企业 · 数据平台",
+    "location": "北京",
+    "description": "完成数据清洗、指标分析和可视化看板制作。（岗位样例，用于产品演示，不代表当前在招。）",
+    "source_url": "",
+    "source_name": "岗位样例模板",
+    "source_date": "",
+    "data_kind": "demo_template",
+    "analysis": {
+      "required_skills": [
+        "Python",
+        "SQL",
+        "Excel",
+        "数据可视化"
+      ],
+      "preferred_skills": [],
+      "days_per_week": null,
+      "minimum_months": null,
+      "location": "北京",
+      "summary": "完成数据清洗、指标分析和可视化看板制作。"
+    }
+  },
+  {
+    "title": "岗位样例 · 数据工程实习生",
+    "company": "岗位样例企业 · 数据平台",
+    "location": "广州",
+    "description": "参与数据采集、ETL流程和数据质量检查。（岗位样例，用于产品演示，不代表当前在招。）",
+    "source_url": "",
+    "source_name": "岗位样例模板",
+    "source_date": "",
+    "data_kind": "demo_template",
+    "analysis": {
+      "required_skills": [
+        "Python",
+        "SQL",
+        "Spark",
+        "ETL"
+      ],
+      "preferred_skills": [],
+      "days_per_week": null,
+      "minimum_months": null,
+      "location": "广州",
+      "summary": "参与数据采集、ETL流程和数据质量检查。"
+    }
+  },
+  {
+    "title": "岗位样例 · 后端开发实习生",
+    "company": "岗位样例企业 · 工程技术",
+    "location": "上海",
+    "description": "开发业务 API、数据库服务和自动化测试。（岗位样例，用于产品演示，不代表当前在招。）",
+    "source_url": "",
+    "source_name": "岗位样例模板",
+    "source_date": "",
+    "data_kind": "demo_template",
+    "analysis": {
+      "required_skills": [
+        "Python",
+        "FastAPI",
+        "PostgreSQL",
+        "Docker"
+      ],
+      "preferred_skills": [],
+      "days_per_week": null,
+      "minimum_months": null,
+      "location": "上海",
+      "summary": "开发业务 API、数据库服务和自动化测试。"
+    }
+  },
+  {
+    "title": "岗位样例 · AI平台开发实习生",
+    "company": "岗位样例企业 · AI基础设施",
+    "location": "北京",
+    "description": "参与模型服务、推理接口和监控告警平台开发。（岗位样例，用于产品演示，不代表当前在招。）",
+    "source_url": "",
+    "source_name": "岗位样例模板",
+    "source_date": "",
+    "data_kind": "demo_template",
+    "analysis": {
+      "required_skills": [
+        "Python",
+        "Docker",
+        "Kubernetes",
+        "API"
+      ],
+      "preferred_skills": [],
+      "days_per_week": null,
+      "minimum_months": null,
+      "location": "北京",
+      "summary": "参与模型服务、推理接口和监控告警平台开发。"
+    }
+  },
+  {
+    "title": "岗位样例 · MLOps实习生",
+    "company": "岗位样例企业 · AI基础设施",
+    "location": "深圳",
+    "description": "参与模型部署、版本管理和实验追踪。（岗位样例，用于产品演示，不代表当前在招。）",
+    "source_url": "",
+    "source_name": "岗位样例模板",
+    "source_date": "",
+    "data_kind": "demo_template",
+    "analysis": {
+      "required_skills": [
+        "Python",
+        "Docker",
+        "Git",
+        "MLflow"
+      ],
+      "preferred_skills": [],
+      "days_per_week": null,
+      "minimum_months": null,
+      "location": "深圳",
+      "summary": "参与模型部署、版本管理和实验追踪。"
+    }
+  },
+  {
+    "title": "岗位样例 · 机器人感知实习生",
+    "company": "岗位样例企业 · 机器人",
+    "location": "深圳",
+    "description": "参与机器人视觉感知、深度估计和传感器数据处理。（岗位样例，用于产品演示，不代表当前在招。）",
+    "source_url": "",
+    "source_name": "岗位样例模板",
+    "source_date": "",
+    "data_kind": "demo_template",
+    "analysis": {
+      "required_skills": [
+        "Python",
+        "C++",
+        "ROS",
+        "计算机视觉"
+      ],
+      "preferred_skills": [],
+      "days_per_week": null,
+      "minimum_months": null,
+      "location": "深圳",
+      "summary": "参与机器人视觉感知、深度估计和传感器数据处理。"
+    }
+  },
+  {
+    "title": "岗位样例 · 自动驾驶感知实习生",
+    "company": "岗位样例企业 · 智能汽车",
+    "location": "上海",
+    "description": "参与目标检测、跟踪和三维感知算法验证。（岗位样例，用于产品演示，不代表当前在招。）",
+    "source_url": "",
+    "source_name": "岗位样例模板",
+    "source_date": "",
+    "data_kind": "demo_template",
+    "analysis": {
+      "required_skills": [
+        "Python",
+        "C++",
+        "PyTorch",
+        "3D视觉"
+      ],
+      "preferred_skills": [],
+      "days_per_week": null,
+      "minimum_months": null,
+      "location": "上海",
+      "summary": "参与目标检测、跟踪和三维感知算法验证。"
+    }
+  },
+  {
+    "title": "岗位样例 · 3D视觉算法实习生",
+    "company": "岗位样例企业 · 三维智能",
+    "location": "杭州",
+    "description": "参与点云处理、三维重建和姿态估计。（岗位样例，用于产品演示，不代表当前在招。）",
+    "source_url": "",
+    "source_name": "岗位样例模板",
+    "source_date": "",
+    "data_kind": "demo_template",
+    "analysis": {
+      "required_skills": [
+        "Python",
+        "PyTorch",
+        "点云",
+        "3D视觉"
+      ],
+      "preferred_skills": [],
+      "days_per_week": null,
+      "minimum_months": null,
+      "location": "杭州",
+      "summary": "参与点云处理、三维重建和姿态估计。"
+    }
+  },
+  {
+    "title": "岗位样例 · 推荐算法实习生",
+    "company": "岗位样例企业 · 智能推荐",
+    "location": "北京",
+    "description": "参与召回、排序和推荐实验分析。（岗位样例，用于产品演示，不代表当前在招。）",
+    "source_url": "",
+    "source_name": "岗位样例模板",
+    "source_date": "",
+    "data_kind": "demo_template",
+    "analysis": {
+      "required_skills": [
+        "Python",
+        "SQL",
+        "推荐系统",
+        "机器学习"
+      ],
+      "preferred_skills": [],
+      "days_per_week": null,
+      "minimum_months": null,
+      "location": "北京",
+      "summary": "参与召回、排序和推荐实验分析。"
+    }
+  },
+  {
+    "title": "岗位样例 · 搜索算法实习生",
+    "company": "岗位样例企业 · 搜索技术",
+    "location": "北京",
+    "description": "参与搜索相关性、排序特征和离线评测。（岗位样例，用于产品演示，不代表当前在招。）",
+    "source_url": "",
+    "source_name": "岗位样例模板",
+    "source_date": "",
+    "data_kind": "demo_template",
+    "analysis": {
+      "required_skills": [
+        "Python",
+        "SQL",
+        "信息检索",
+        "机器学习"
+      ],
+      "preferred_skills": [],
+      "days_per_week": null,
+      "minimum_months": null,
+      "location": "北京",
+      "summary": "参与搜索相关性、排序特征和离线评测。"
+    }
+  },
+  {
+    "title": "岗位样例 · AI产品实习生",
+    "company": "岗位样例企业 · AI产品",
+    "location": "上海",
+    "description": "协助 AI 产品需求分析、竞品研究和评测设计。（岗位样例，用于产品演示，不代表当前在招。）",
+    "source_url": "",
+    "source_name": "岗位样例模板",
+    "source_date": "",
+    "data_kind": "demo_template",
+    "analysis": {
+      "required_skills": [
+        "AI产品",
+        "需求分析",
+        "数据分析",
+        "Prompt"
+      ],
+      "preferred_skills": [],
+      "days_per_week": null,
+      "minimum_months": null,
+      "location": "上海",
+      "summary": "协助 AI 产品需求分析、竞品研究和评测设计。"
+    }
+  },
+  {
+    "title": "岗位样例 · AI解决方案实习生",
+    "company": "岗位样例企业 · 行业AI",
+    "location": "广州",
+    "description": "参与客户需求梳理、方案验证和交付材料编写。（岗位样例，用于产品演示，不代表当前在招。）",
+    "source_url": "",
+    "source_name": "岗位样例模板",
+    "source_date": "",
+    "data_kind": "demo_template",
+    "analysis": {
+      "required_skills": [
+        "Python",
+        "SQL",
+        "解决方案",
+        "沟通表达"
+      ],
+      "preferred_skills": [],
+      "days_per_week": null,
+      "minimum_months": null,
+      "location": "广州",
+      "summary": "参与客户需求梳理、方案验证和交付材料编写。"
+    }
+  },
+  {
+    "title": "岗位样例 · 计算机视觉工程实习生",
+    "company": "岗位样例企业 · 视觉工程",
+    "location": "苏州",
+    "description": "参与视觉算法工程化、数据处理和模型部署。（岗位样例，用于产品演示，不代表当前在招。）",
+    "source_url": "",
+    "source_name": "岗位样例模板",
+    "source_date": "",
+    "data_kind": "demo_template",
+    "analysis": {
+      "required_skills": [
+        "Python",
+        "OpenCV",
+        "ONNX",
+        "Docker"
+      ],
+      "preferred_skills": [],
+      "days_per_week": null,
+      "minimum_months": null,
+      "location": "苏州",
+      "summary": "参与视觉算法工程化、数据处理和模型部署。"
+    }
+  },
+  {
+    "title": "岗位样例 · OCR算法实习生",
+    "company": "岗位样例企业 · 文档智能",
+    "location": "北京",
+    "description": "参与文字检测、识别和文档版面分析。（岗位样例，用于产品演示，不代表当前在招。）",
+    "source_url": "",
+    "source_name": "岗位样例模板",
+    "source_date": "",
+    "data_kind": "demo_template",
+    "analysis": {
+      "required_skills": [
+        "Python",
+        "PyTorch",
+        "OCR",
+        "图像处理"
+      ],
+      "preferred_skills": [],
+      "days_per_week": null,
+      "minimum_months": null,
+      "location": "北京",
+      "summary": "参与文字检测、识别和文档版面分析。"
+    }
+  },
+  {
+    "title": "岗位样例 · 视频理解实习生",
+    "company": "岗位样例企业 · 视频智能",
+    "location": "上海",
+    "description": "参与视频分类、动作识别和时序特征建模。（岗位样例，用于产品演示，不代表当前在招。）",
+    "source_url": "",
+    "source_name": "岗位样例模板",
+    "source_date": "",
+    "data_kind": "demo_template",
+    "analysis": {
+      "required_skills": [
+        "Python",
+        "PyTorch",
+        "视频理解",
+        "目标检测"
+      ],
+      "preferred_skills": [],
+      "days_per_week": null,
+      "minimum_months": null,
+      "location": "上海",
+      "summary": "参与视频分类、动作识别和时序特征建模。"
+    }
+  },
+  {
+    "title": "岗位样例 · 图像生成算法实习生",
+    "company": "岗位样例企业 · 生成式AI",
+    "location": "北京",
+    "description": "参与扩散模型训练、采样优化和生成质量评估。（岗位样例，用于产品演示，不代表当前在招。）",
+    "source_url": "",
+    "source_name": "岗位样例模板",
+    "source_date": "",
+    "data_kind": "demo_template",
+    "analysis": {
+      "required_skills": [
+        "Python",
+        "PyTorch",
+        "Diffusion",
+        "生成式AI"
+      ],
+      "preferred_skills": [],
+      "days_per_week": null,
+      "minimum_months": null,
+      "location": "北京",
+      "summary": "参与扩散模型训练、采样优化和生成质量评估。"
+    }
+  },
+  {
+    "title": "岗位样例 · 强化学习实习生",
+    "company": "岗位样例企业 · 智能决策",
+    "location": "杭州",
+    "description": "参与策略训练、环境建模和实验分析。（岗位样例，用于产品演示，不代表当前在招。）",
+    "source_url": "",
+    "source_name": "岗位样例模板",
+    "source_date": "",
+    "data_kind": "demo_template",
+    "analysis": {
+      "required_skills": [
+        "Python",
+        "PyTorch",
+        "强化学习",
+        "数学基础"
+      ],
+      "preferred_skills": [],
+      "days_per_week": null,
+      "minimum_months": null,
+      "location": "杭州",
+      "summary": "参与策略训练、环境建模和实验分析。"
+    }
+  },
+  {
+    "title": "岗位样例 · 联邦学习实习生",
+    "company": "岗位样例企业 · 隐私计算",
+    "location": "上海",
+    "description": "参与分布式训练、隐私保护和模型评估。（岗位样例，用于产品演示，不代表当前在招。）",
+    "source_url": "",
+    "source_name": "岗位样例模板",
+    "source_date": "",
+    "data_kind": "demo_template",
+    "analysis": {
+      "required_skills": [
+        "Python",
+        "PyTorch",
+        "联邦学习",
+        "机器学习"
+      ],
+      "preferred_skills": [],
+      "days_per_week": null,
+      "minimum_months": null,
+      "location": "上海",
+      "summary": "参与分布式训练、隐私保护和模型评估。"
+    }
+  },
+  {
+    "title": "岗位样例 · 知识图谱实习生",
+    "company": "岗位样例企业 · 知识智能",
+    "location": "北京",
+    "description": "参与实体关系抽取、图谱构建和查询服务开发。（岗位样例，用于产品演示，不代表当前在招。）",
+    "source_url": "",
+    "source_name": "岗位样例模板",
+    "source_date": "",
+    "data_kind": "demo_template",
+    "analysis": {
+      "required_skills": [
+        "Python",
+        "NLP",
+        "知识图谱",
+        "SQL"
+      ],
+      "preferred_skills": [],
+      "days_per_week": null,
+      "minimum_months": null,
+      "location": "北京",
+      "summary": "参与实体关系抽取、图谱构建和查询服务开发。"
+    }
+  },
+  {
+    "title": "岗位样例 · 数据标注与算法实习生",
+    "company": "岗位样例企业 · AI数据",
+    "location": "厦门",
+    "description": "参与数据标注规范、质量抽检和算法迭代支持。（岗位样例，用于产品演示，不代表当前在招。）",
+    "source_url": "",
+    "source_name": "岗位样例模板",
+    "source_date": "",
+    "data_kind": "demo_template",
+    "analysis": {
+      "required_skills": [
+        "Python",
+        "数据标注",
+        "OpenCV",
+        "数据分析"
+      ],
+      "preferred_skills": [],
+      "days_per_week": null,
+      "minimum_months": null,
+      "location": "厦门",
+      "summary": "参与数据标注规范、质量抽检和算法迭代支持。"
+    }
+  },
+  {
+    "title": "岗位样例 · AI测试实习生",
+    "company": "岗位样例企业 · 模型质量",
+    "location": "杭州",
+    "description": "参与模型测试、数据集构建和结果分析。（岗位样例，用于产品演示，不代表当前在招。）",
+    "source_url": "",
+    "source_name": "岗位样例模板",
+    "source_date": "",
+    "data_kind": "demo_template",
+    "analysis": {
+      "required_skills": [
+        "Python",
+        "pytest",
+        "机器学习",
+        "测试"
+      ],
+      "preferred_skills": [],
+      "days_per_week": null,
+      "minimum_months": null,
+      "location": "杭州",
+      "summary": "参与模型测试、数据集构建和结果分析。"
+    }
+  },
+  {
+    "title": "岗位样例 · 大模型评测实习生",
+    "company": "岗位样例企业 · 模型评测",
+    "location": "北京",
+    "description": "设计大模型评测集、指标和对比实验。（岗位样例，用于产品演示，不代表当前在招。）",
+    "source_url": "",
+    "source_name": "岗位样例模板",
+    "source_date": "",
+    "data_kind": "demo_template",
+    "analysis": {
+      "required_skills": [
+        "Python",
+        "LLM",
+        "数据分析",
+        "评测"
+      ],
+      "preferred_skills": [],
+      "days_per_week": null,
+      "minimum_months": null,
+      "location": "北京",
+      "summary": "设计大模型评测集、指标和对比实验。"
+    }
+  },
+  {
+    "title": "岗位样例 · Prompt工程实习生",
+    "company": "岗位样例企业 · 应用智能",
+    "location": "上海",
+    "description": "设计提示词模板、工作流和生成质量评估。（岗位样例，用于产品演示，不代表当前在招。）",
+    "source_url": "",
+    "source_name": "岗位样例模板",
+    "source_date": "",
+    "data_kind": "demo_template",
+    "analysis": {
+      "required_skills": [
+        "Python",
+        "Prompt",
+        "RAG",
+        "内容评测"
+      ],
+      "preferred_skills": [],
+      "days_per_week": null,
+      "minimum_months": null,
+      "location": "上海",
+      "summary": "设计提示词模板、工作流和生成质量评估。"
+    }
+  },
+  {
+    "title": "岗位样例 · AI教育产品实习生",
+    "company": "岗位样例企业 · 教育AI",
+    "location": "广州",
+    "description": "参与学习场景分析、AI功能设计和用户反馈整理。（岗位样例，用于产品演示，不代表当前在招。）",
+    "source_url": "",
+    "source_name": "岗位样例模板",
+    "source_date": "",
+    "data_kind": "demo_template",
+    "analysis": {
+      "required_skills": [
+        "AI产品",
+        "用户研究",
+        "Prompt",
+        "数据分析"
+      ],
+      "preferred_skills": [],
+      "days_per_week": null,
+      "minimum_months": null,
+      "location": "广州",
+      "summary": "参与学习场景分析、AI功能设计和用户反馈整理。"
+    }
+  },
+  {
+    "title": "岗位样例 · 云端模型部署实习生",
+    "company": "岗位样例企业 · 云服务",
+    "location": "深圳",
+    "description": "参与模型镜像、服务部署和运行监控。（岗位样例，用于产品演示，不代表当前在招。）",
+    "source_url": "",
+    "source_name": "岗位样例模板",
+    "source_date": "",
+    "data_kind": "demo_template",
+    "analysis": {
+      "required_skills": [
+        "Docker",
+        "Linux",
+        "Python",
+        "Kubernetes"
+      ],
+      "preferred_skills": [],
+      "days_per_week": null,
+      "minimum_months": null,
+      "location": "深圳",
+      "summary": "参与模型镜像、服务部署和运行监控。"
+    }
+  },
+  {
+    "title": "岗位样例 · 计算机视觉研究实习生",
+    "company": "岗位样例企业 · 视觉研究",
+    "location": "北京",
+    "description": "阅读视觉论文，复现模型并完成实验记录。（岗位样例，用于产品演示，不代表当前在招。）",
+    "source_url": "",
+    "source_name": "岗位样例模板",
+    "source_date": "",
+    "data_kind": "demo_template",
+    "analysis": {
+      "required_skills": [
+        "Python",
+        "PyTorch",
+        "论文阅读",
+        "计算机视觉"
+      ],
+      "preferred_skills": [],
+      "days_per_week": null,
+      "minimum_months": null,
+      "location": "北京",
+      "summary": "阅读视觉论文，复现模型并完成实验记录。"
+    }
+  },
+  {
+    "title": "岗位样例 · 图像分割算法实习生",
+    "company": "岗位样例企业 · 视觉研究",
+    "location": "上海",
+    "description": "参与语义分割、实例分割和医学图像实验。（岗位样例，用于产品演示，不代表当前在招。）",
+    "source_url": "",
+    "source_name": "岗位样例模板",
+    "source_date": "",
+    "data_kind": "demo_template",
+    "analysis": {
+      "required_skills": [
+        "Python",
+        "PyTorch",
+        "图像分割",
+        "OpenCV"
+      ],
+      "preferred_skills": [],
+      "days_per_week": null,
+      "minimum_months": null,
+      "location": "上海",
+      "summary": "参与语义分割、实例分割和医学图像实验。"
+    }
+  }
+]

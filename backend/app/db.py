@@ -66,6 +66,9 @@ def init_db() -> None:
                 description TEXT NOT NULL,
                 location TEXT NOT NULL DEFAULT '',
                 source_url TEXT NOT NULL DEFAULT '',
+                source_name TEXT NOT NULL DEFAULT '',
+                source_date TEXT NOT NULL DEFAULT '',
+                data_kind TEXT NOT NULL DEFAULT 'user',
                 analysis_json TEXT NOT NULL DEFAULT '{}',
                 created_by INTEGER NOT NULL,
                 created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -148,3 +151,11 @@ def init_db() -> None:
             """
         )
         db.execute("CREATE INDEX IF NOT EXISTS idx_resume_shares_teacher_job ON resume_shares(teacher_id, job_id)")
+        job_columns = {row["name"] for row in db.execute("PRAGMA table_info(jobs)")}
+        for column, definition in (
+            ("source_name", "TEXT NOT NULL DEFAULT ''"),
+            ("source_date", "TEXT NOT NULL DEFAULT ''"),
+            ("data_kind", "TEXT NOT NULL DEFAULT 'user'"),
+        ):
+            if column not in job_columns:
+                db.execute(f"ALTER TABLE jobs ADD COLUMN {column} {definition}")

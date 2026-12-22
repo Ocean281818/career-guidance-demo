@@ -8,6 +8,7 @@ from collections.abc import Iterator
 from contextlib import asynccontextmanager
 from datetime import datetime, timezone
 from io import BytesIO
+from pathlib import Path
 from typing import Any
 from zipfile import ZIP_DEFLATED, ZipFile
 
@@ -74,6 +75,29 @@ def _bootstrap() -> None:
                 "INSERT INTO jobs(title, company, description, location, analysis_json, created_by) VALUES (?, ?, ?, ?, ?, ?)",
                 (*job, _json(analysis), admin_id),
             )
+        seed_path = Path(__file__).with_name("jobs_seed.json")
+        if seed_path.is_file():
+            for item in json.loads(seed_path.read_text(encoding="utf-8")):
+                exists = db.execute(
+                    "SELECT 1 FROM jobs WHERE title = ? AND company = ?",
+                    (item["title"], item["company"]),
+                ).fetchone()
+                if exists:
+                    continue
+                db.execute(
+                    """
+                    INSERT INTO jobs(
+                        title, company, description, location, source_url, source_name,
+                        source_date, data_kind, analysis_json, created_by
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    """,
+                    (
+                        item["title"], item["company"], item["description"], item["location"],
+                        item.get("source_url", ""), item.get("source_name", ""),
+                        item.get("source_date", ""), item.get("data_kind", "demo_template"),
+                        _json(item.get("analysis", {})), admin_id,
+                    ),
+                )
 
 
 @asynccontextmanager
