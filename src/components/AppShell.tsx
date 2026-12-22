@@ -1,4 +1,4 @@
-import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom'
+import { Link, NavLink, Outlet, useMatch, useNavigate } from 'react-router-dom'
 import { Icon } from './Icon'
 import { clearSession, type ApiUser } from '../lib/api'
 
@@ -24,6 +24,7 @@ const roleLabel = { student: '学生', teacher: '教师', admin: '管理员' }
 
 export function AppShell({ user }: { user: ApiUser }) {
   const navigate = useNavigate()
+  const jobsWorkspace = useMatch('/app/jobs')
   const avatar = Array.from(user.display_name || user.username)[0]
   const logout = () => {
     clearSession()
@@ -41,7 +42,7 @@ export function AppShell({ user }: { user: ApiUser }) {
     </NavLink>)}
   </nav>
 
-  return <div className="app-shell">
+  return <div className={jobsWorkspace ? 'app-shell jobs-shell' : 'app-shell'}>
     <aside className="sidebar">
       {brand}
       <div className="profile-mini">
