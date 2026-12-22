@@ -3,7 +3,9 @@ WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci
 COPY . .
-RUN npm run build
+# CloudCone checks out sources with umask 077. Vite preserves public file modes.
+# Only the compiled, publicly served site needs to be readable by nginx.
+RUN npm run build && chmod -R a+rX /app/dist
 
 FROM python:3.12-slim AS api
 WORKDIR /app

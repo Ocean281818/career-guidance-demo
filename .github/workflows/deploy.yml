@@ -42,8 +42,10 @@ jobs:
           set -eu
           umask 077
           printf 'APP_ENV=production\nAPP_SECRET=%s\nADMIN_PASSWORD=%s\n' "$(openssl rand -hex 32)" "$(openssl rand -hex 24)" > .env
+          chmod 600 public/wave.svg
           docker compose config --quiet
           docker compose up --build --wait --wait-timeout 90
           curl -fsS http://127.0.0.1:18765/ | grep -q 'id="root"'
+          curl -fsS http://127.0.0.1:18765/wave.svg | cmp - public/wave.svg
           curl -fsS http://127.0.0.1:18765/api/health | python -c 'import json, sys; assert json.load(sys.stdin)["ok"] is True'
           docker compose down
