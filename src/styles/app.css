@@ -383,8 +383,7 @@ input:not([type=checkbox]):read-only { background: #f6f7f9; color: var(--muted);
   .brand img { width: 30px; height: 30px; }
   .account summary strong { display: block; max-width: 5em; }
   .avatar { width: 31px; height: 31px; }
-  .admin-shell { --bottom: 0px; }
-  .admin-shell .nav-list { display: none; }
+
   .nav-list { position: fixed; inset: auto 0 0; background: #fffffff7; border-top: 1px solid var(--line); height: var(--bottom); padding-bottom: env(safe-area-inset-bottom); gap: 0; }
   .nav-item { flex: 1; max-width: 155px; flex-direction: column; gap: 3px; font-size: 12px; }
   .nav-item .icon { display: block; }
@@ -616,4 +615,55 @@ label small, .track small, .answer-limit, .voice-call small { color: var(--muted
   .interview-page .conversation-panel:has(.voice-call) .chat-messages { min-height: 130px; max-height: clamp(130px,100dvh - 615px,440px); }
   .interview-page .conversation-panel:has(.voice-call.online) .chat-messages { max-height: clamp(155px,100dvh - 545px,500px); }
   .admin-stat .stat-trend { text-wrap: balance; }
+}
+
+/* Career exploration and class guidance */
+.switcher { display:flex; max-width:100%; width:fit-content; background:#e6ebf2; padding:4px; border-radius:14px; margin-bottom:22px; }
+.switcher button { padding:8px 20px; border-radius:10px; font-size:14px; color:#42516a; }
+.switcher button[aria-pressed=true] { color:#102844; background:white; box-shadow:0 1px 4px #0e294818; }
+.learning,.learning-line,.job-compare,.detail-top,.draft-tools,.history-list { overflow-wrap:anywhere; min-width:0; }
+.learning .panel + .panel,.learning-line { margin-top:18px; }
+.learning-line { border-top:1px solid var(--line); padding-block:16px 4px; }
+.learning h3 { margin:16px 0 8px; }
+.learning p,.learning textarea { margin:10px 0 14px; line-height:1.7; white-space:pre-line; }
+.learning .inline-form { margin:16px 0; }
+.learning .checkbox-label { padding:9px 0; }
+.learning input[type=radio] { display:inline; width:18px; height:18px; min-height:0; margin:0 6px 0 0; accent-color:var(--blue); }
+.learning fieldset legend { font-weight:600; padding:10px 0; }
+.learning-split,.job-compare,.topic-grid { display:grid; gap:24px; grid-template-columns:repeat(2,minmax(0,1fr)); }
+.learning-split { gap:clamp(24px,5vw,70px); margin-top:14px; }
+.learning-split > div { min-width:0; }
+.target { background:linear-gradient(115deg,#fff 55%,#edf6ff); }
+.target .panel-header { margin-bottom:10px; flex-wrap:wrap; }
+.target .round-pill { white-space:normal; }
+.learning progress { width:100%; height:10px; accent-color:var(--blue); }
+.topic-grid { grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px; margin-block:22px; }
+.topic { display:grid; text-align:left; border:1px solid var(--line); padding:16px; border-radius:14px; gap:7px; }
+.topic span { color:var(--muted); font-size:14px; }
+.topic[aria-pressed=true] { border-color:#8abdf7; color:#075cbd; background:var(--tint); }
+.track-picker { margin:24px 0; }
+.track-picker summary { font-size:18px; font-weight:600; padding-block:10px; color:#304667; }
+.track-picker .track-grid { margin-block:12px; }
+.job-actions,.draft-tools,.history-list { display:flex; gap:12px 20px; flex-wrap:wrap; align-items:center; margin:14px 0; }
+.job-actions .primary-button { margin-left:auto; }
+.job-compare { border-radius:14px; padding:18px; margin:14px 0; background:#f1f6fc; font-size:14px; }
+.job-compare p { margin-top:7px; }
+.draft-tools { padding-block:15px; }
+.draft-tools > strong { margin-right:auto; }
+.history-list { flex-basis:100%; max-height:200px; overflow:auto; }
+.history-list button { white-space:normal; }
+.voice-call select { width:auto; min-height:36px; margin:0; font-size:13px; padding:6px; }
+@media(min-width:761px) { .setup-form { grid-template-columns:1fr 1fr minmax(130px,.55fr) auto; } }
+@media(max-width:760px) {
+ .switcher { width:100%; }
+ .switcher button { flex:1; font-size:13px; padding:8px 0; }
+ .topic-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+ .learning-split { grid-template-columns:minmax(0,1fr); gap:8px; }
+ .job-actions { gap:8px 13px; }
+ .job-actions button { font-size:13px; }
+ .job-actions .primary-button { padding:8px 11px; }
+ .job-compare { gap:12px; padding:13px; }
+ .voice-call select { max-width:135px; }
+ .voice-call small { flex-basis:100%; }
+ .detail-top > div:first-child { min-width:0; }
 }

@@ -28,6 +28,7 @@ export function InterviewPage() {
   const [interviews, setInterviews] = useState<Interview[]>()
   const [resumes, setResumes] = useState<Resume[]>([])
   const [jobs, setJobs] = useState<StudentJob[]>([])
+  const [mode,setMode]=useState('综合面试')
   const [resumeId, setResumeId] = useState(params.get('resume') || '')
   const [jobId, setJobId] = useState(params.get('job') || '')
   const [selectedId, setSelectedId] = useState<number>()
@@ -104,7 +105,7 @@ export function InterviewPage() {
     setStartError('')
     setError('')
     try {
-      const interview = await startInterview(Number(jobId) || selectedResume.job_id, selectedResume.id)
+      const interview = await startInterview(Number(jobId) || selectedResume.job_id, selectedResume.id,mode)
       setInterviews(current => [interview, ...(current ?? [])])
       setSelectedId(interview.id)
       setParams({
@@ -175,7 +176,7 @@ export function InterviewPage() {
 
   return <div className="page interview-page">
     <header className="page-header">
-      <div><h1>模拟面试</h1><p className="muted">五轮面试，语音或文字作答。</p></div>
+      <div><h1>模拟面试</h1><p className="muted">{selected?.mode||'五轮面试'} · 语音或文字作答</p></div>
       <button className={'secondary-button ' + (historyOpen ? 'tab-active' : '')} type="button"
         aria-expanded={historyOpen} disabled={!!busy||connected} onClick={() => setHistoryOpen(value => !value)}>
         <Icon name="history" />{historyOpen ? '收起记录' : '历史记录'}
@@ -229,6 +230,7 @@ export function InterviewPage() {
               {jobs.map(job => <option key={job.id} value={job.id}>{jobOption(job)}</option>)}
             </select>
           </label>
+          <label>面试类型<select disabled={!!busy} value={mode} onChange={e=>setMode(e.target.value)}>{['综合面试','技术一面','技术二面','HR 面试','自我介绍专项'].map(m=><option key={m}>{m}</option>)}</select></label>
           <button className="primary-button setup-start" type="submit" disabled={connected || !!busy || !selectedResume || incompatible}>
             {busy === 'start' ? '正在准备…' : '开始面试'} <Icon name="arrow" />
           </button>

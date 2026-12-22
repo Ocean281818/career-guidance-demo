@@ -23,7 +23,7 @@ function Candidates({job}:{job:number}){
   return <section className="panel candidate-panel"><div className="panel-header"><h2 className="section-title">可邀请学生</h2>
     <span className="muted">仅显示已开启推荐的学生</span></div>
     <RequestError message={error}/>
-    {!error&&!list?.length&&<p className="muted">{list?'暂无符合时间条件的学生。':'正在读取…'}</p>}
+    {!error&&!list?.length&&<p className="muted">{list?'暂无符合条件的学生，请确认岗位已分析且未过期。':'正在读取…'}</p>}
     {list?.map(c=><article key={c.student_id} className="candidate">
       <div className="panel-header"><strong>{c.display_name}　{c.major} {c.grade}</strong>
         <span className="round-pill">{c.score==null?'待分析':'匹配度 '+c.score+'%'}</span></div>
@@ -31,7 +31,7 @@ function Candidates({job}:{job:number}){
       <div className="tag-row requirements">{c.skills.map(s=><span key={s.name} className={c.matched_skills.includes(s.name)?'matched':''}>{s.name} · {skillLevels[s.level-1]}</span>)}</div>
       {!!c.missing_skills.length&&<p>待补充技能 · {c.missing_skills.join('、')}</p>}
       {!!c.projects.length&&<details className="explain"><summary>查看项目经历</summary>{c.projects.map((p,i)=><p key={i}><strong>{p.name}</strong>　{p.detail}</p>)}</details>}
-      <button className="secondary-button" disabled={!!pending||!!c.invitation} onClick={()=>invite(c.student_id)}>{pending===c.student_id?'正在邀请…':c.invitation==='pending'?'已邀请':c.invitation?'已处理':'邀请制作简历'}</button>
+      <button className="secondary-button" disabled={!!pending||!!c.invitation||c.time_status==='unknown'} onClick={()=>invite(c.student_id)}>{pending===c.student_id?'正在邀请…':c.invitation==='pending'?'已邀请':c.invitation==='shared'?'已授权':c.invitation?'已婉拒':c.time_status==='unknown'?'等待补齐时间':'邀请制作简历'}</button>
     </article>)}
   </section>
 }

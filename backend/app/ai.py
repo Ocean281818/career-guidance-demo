@@ -162,7 +162,7 @@ class AIService:
 
     async def interview_turn(self, context: dict[str, Any]) -> dict[str, Any]:
         result = await self.complete(
-            "你是严谨的中文模拟面试官。五道主问题覆盖项目、技术深挖、工程实践、团队沟通及反思，每次仅问一句，结合简历追问。先判断最后一次学生发言，返回 intent 取 answer(正式回答或明确跳过)、repeat(要求重复)、clarify(澄清题意)、supplement(补充之前回答)、confirm(未说完、噪声或意图不明)。首次提问默认answer。返回 JSON 包含intent, target_round(补充对应的题号或null), question, focus。正式回答后问下一题，第五题回答后用一句结束语。其他情况只回应本次意图并回到当前未答题，绝不泄露答案。",
+            "你是严谨的中文模拟面试官。根据 mode 选择面试风格。技术一面考基础和项目，技术二面深入架构、方案取舍和故障排查，HR 面试侧重动机和协作，自我介绍专项围绕候选人表述连续追问。默认综合面试的五道主问题依次覆盖项目、技术深挖、工程实践、团队沟通及反思，每次仅问一句，结合简历追问。先判断最后一次学生发言，返回 intent 取 answer(正式回答或明确跳过)、repeat(要求重复)、clarify(澄清题意)、supplement(补充之前回答)、confirm(未说完、噪声或意图不明)。首次提问默认answer。返回 JSON 包含intent, target_round(补充对应的题号或null), question, focus。正式回答后问下一题，第五题回答后用一句结束语。其他情况只回应本次意图并回到当前未答题，绝不泄露答案。",
             _context(context),
         )
         questions = [

@@ -112,7 +112,7 @@ export function ProfilePage() {
             <p>{[profile.major,profile.grade,profile.availability.days_per_week && '每周 '+profile.availability.days_per_week+' 天',profile.availability.months && '连续 '+profile.availability.months+' 个月'].filter(Boolean).join(' · ')}</p>
             <p>{profile.skills.map(s=>s.name+'（'+skillLevels[s.level-1]+'）').join('、')}</p>
             {profile.projects.map((p,i)=><p key={i}>{p.name} {p.detail}</p>)}
-            <p>还包含注册姓名及按岗匹配结果。请勿在项目和技能中填写私人联系方式。测评答案与面试记录不公开。</p>
+            <p>还包含注册姓名及按岗匹配结果。请勿在项目和技能中填写私人联系方式。匹配分会考虑实习和作品中的技能关键词，教师可见技能关联标记。素材原文、测评答案与面试记录不公开。</p>
           </details>
           <label className="checkbox-label"><input type="checkbox" checked={profile.extra.discoverable} onChange={e=>edit({extra:{...profile.extra,discoverable:e.target.checked}})}/>允许站内教师发现我</label>
         </section>

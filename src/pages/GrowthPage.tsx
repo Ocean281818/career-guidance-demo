@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Assessment, Stories, Target } from '../components/Learning'
+import { Classroom } from '../components/Classroom'
+import { Link,useSearchParams } from 'react-router-dom'
 import { Icon } from '../components/Icon'
 import { PageState, RequestError } from '../components/PageState'
 import { apiFetch } from '../lib/api'
@@ -11,6 +13,12 @@ const tracks = [
   ['数据分析','从数据中发现规律','Excel','SQL','Python','数据可视化','用图表解释一周的校园消费'],
   ['AI 产品','把用户需求变成可验证的产品','用户研究','原型设计','需求分析','产品评测','设计并测试一版选课助手原型'],
   ['后端开发','让应用安全可靠地处理请求','Python','HTTP','SQL','Docker','实现一个带检索的图书接口'],
+  ['自然语言处理','让机器理解文本与语义','Python','分词','Transformer','文本分类','分类校园通知并评估误差'],
+  ['推荐系统','让内容找到合适的读者','SQL','Python','召回','排序','制作一个课程推荐器'],
+  ['前端开发','设计流畅的网页交互','HTML','CSS','TypeScript','React','搭建一个移动端课程表'],
+  ['移动开发','开发手机应用','Kotlin','Android','网络请求','性能分析','编写一个离线笔记应用'],
+  ['软件测试','发现问题并守护质量','测试用例','Python','接口测试','自动化测试','制作一组可回归的接口测试'],
+  ['嵌入式开发','把软件带到硬件上','C语言','单片机','串口通信','传感器','用仿真器制作温度记录器'],
   ['机器人感知','让机器人读懂周围环境','Python','C++','OpenCV','ROS','用模拟传感器数据识别障碍物'],
 ]
 const questions = [
@@ -34,6 +42,8 @@ export function weeksFor(direction:string) {
 }
 
 export function GrowthPage(){
+  const [params,route]=useSearchParams()
+  const tab=params.get('view')||'route'
   const [state,setState]=useState<Growth>()
   const [profile,setProfile]=useState<Profile>()
   const [quiz,setQuiz]=useState(false)
@@ -92,8 +102,11 @@ export function GrowthPage(){
   })
   return <div className="page growth-page">
     <header className="page-header"><div><h1>职业成长</h1><p className="muted">选一个方向，从四周实践开始。随时切换，进度分别保留。</p></div>
-      <button className="primary-button" onClick={()=>setQuiz(!quiz)}><Icon name="spark"/>{quiz?'收起测评':'帮我选方向'}</button>
+      {tab==="route"&&<button className="primary-button" onClick={()=>setQuiz(!quiz)}><Icon name="spark"/>{quiz?'收起测评':'帮我选方向'}</button>}
     </header>
+    <nav className="switcher" aria-label="成长空间">{[['route','成长路线'],['test','能力测评'],['stories','校友足迹'],['class','我的班级']].map(([key,label])=><button key={key} aria-pressed={tab===key} onClick={()=>route({view:key})}>{label}</button>)}</nav>
+    {tab==='test'?<Assessment/>:tab==='stories'?<Stories/>:tab==='class'?<Classroom/>:<>
+    <Target/>
     {quiz&&<section className="panel quiz"><h2>兴趣与基础测评</h2><p className="muted">答案只用于本次方向建议，不进入教师推荐。</p>
       {questions.map(([q,...options],i)=><fieldset className="unstyled-fieldset" key={q}><legend>{i+1}. {q}</legend>
         {options.map(option=><button className="secondary-button" key={option} aria-pressed={answers[i]===option} onClick={()=>{const next=[...answers];next[i]=option;setAnswers(next);setSuggestions([])}} disabled={!!busy}>{option}</button>)}
@@ -101,10 +114,11 @@ export function GrowthPage(){
       <button className="primary-button" disabled={!!busy||!questions.every((_,i)=>answers[i])} onClick={()=>act('推荐',async()=>setSuggestions(await apiFetch('/growth/suggest',{method:'POST',body:JSON.stringify({choices:questions.map(([q],i)=>q+answers[i])})})))}>{busy==='推荐'?'正在分析…':'查看 AI 推荐'}</button>
       {suggestions.map(s=><div className="skill-line" key={s.direction}><p>{s.reason}</p><button className="text-button" disabled={!!busy} onClick={()=>choose(s.direction)}>选择{s.direction}<Icon name="arrow"/></button></div>)}
     </section>}
+    <details className="track-picker" open={!track}><summary>{track?'切换探索方向 · '+direction:'选择探索方向'}</summary>
     <section className="track-grid" aria-label="选择方向">{tracks.map(([name,desc],i)=><button key={name} className="panel track" aria-pressed={name===direction} disabled={!!busy} onClick={()=>choose(name)}>
       <span className={'tile tone-'+i%5}><Icon name={['eye','spark','growth','interview','home','teacher'][i]} size={22}/></span>
       <span><strong>{name}</strong><small>{desc}</small></span>{name===direction&&<Icon name="check"/>}
-    </button>)}</section>
+    </button>)}</section></details>
     <RequestError message={failure}/>
     {note&&<p role="status" className="notice">{note}</p>}
     {track&&<div className="growth-columns" id="roadmap">
@@ -125,5 +139,6 @@ export function GrowthPage(){
         <Link className="text-button" to="/app/profile">更新技能自评 <Icon name="arrow"/></Link>
       </section>
     </div>}
+    </>}
   </div>
 }

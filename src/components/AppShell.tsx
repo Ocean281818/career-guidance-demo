@@ -7,7 +7,7 @@ type NavigationItem = { to: string; label: string; icon: string; end?: boolean }
 
 const jobLink = { to: '/app/jobs', label: '岗位探索', icon: 'jobs' }
 const navigation: Record<ApiUser['role'], NavigationItem[]> = {
-  alumni: [jobLink],
+  alumni: [jobLink,{to:'/app/stories',label:'校友足迹',icon:'growth'}],
   student: [
     { to: '/app', label: '总览', icon: 'home', end: true },
     jobLink,
@@ -17,10 +17,11 @@ const navigation: Record<ApiUser['role'], NavigationItem[]> = {
     { to: '/app/interview', label: '模拟面试', icon: 'interview' },
   ],
   teacher: [
+    {to:'/app/classes',label:'班级学情',icon:'growth'},
     { to: '/app/teacher', label: '人才推荐', icon: 'teacher' },
     jobLink,
   ],
-  admin: [{ to: '/app/admin', label: '管理后台', icon: 'admin' }],
+  admin: [{ to: '/app/admin', label: '管理后台', icon: 'admin' },jobLink],
 }
 
 const roleLabel = { student: '学生', alumni: '校友', teacher: '教师', admin: '管理员' }

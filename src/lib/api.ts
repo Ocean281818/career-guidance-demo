@@ -132,6 +132,7 @@ export type JobApi = {
   created_by?: number
   source_url?: string
   source_name?: string
+  saved?:boolean;archived?:number;expired?:boolean;salary?:string;deadline?:string;revision?:number
   source_date?: string
   data_kind?: 'public' | 'demo_template' | 'user'
   analysis: {

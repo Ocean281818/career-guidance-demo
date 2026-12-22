@@ -1,3 +1,4 @@
+import { Usage } from '../components/Classroom'
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { Icon } from '../components/Icon'
 import { PageState, RequestError } from '../components/PageState'
@@ -6,6 +7,7 @@ import { disableInvite, generateInvites, getAdminSettings, getAdminUsers, getAdm
 const roleLabel = { student: '学生', alumni: '校友', teacher: '教师', admin: '管理员' }
 const statusLabel = { unused: '未使用', used: '已使用', disabled: '已停用', expired: '已过期' }
 const actions: Record<string, string> = {
+  edit_job:'修改岗位',archive_job:'更新上下架',guidance:'教师指导',assessment:'能力测评',join_class:'加入班级',set_goal:'选择岗位目标',plan_stage:'制定阶段计划',stage_proof:'提交实践',story:'分享校友经历',
   growth_progress:'更新成长路线', nominate:'邀请投递', interview_dialogue:'面试补充与澄清', register: '注册', login: '登录', create_job: '录入岗位', analyze_job: '分析岗位',
   update_profile: '更新资料', match_job: '匹配岗位', generate_resume: '生成简历',
   update_resume: '编辑简历', share_resume: '授权简历', revoke_resume: '撤销授权',
@@ -138,6 +140,7 @@ export function AdminPage() {
         </div>)}</div>
       </section>}
       {tab === 'users' && <section className="panel"><h2 className="section-title">注册用户</h2><div className="admin-table"><table><thead><tr><th>姓名</th><th>账号</th><th>角色</th><th>注册时间</th><th>最近登录</th></tr></thead><tbody>{users.map(user => <tr key={user.id}><td data-label="姓名">{user.display_name}</td><td data-label="账号">{user.username}</td><td data-label="角色">{roleLabel[user.role]}</td><td data-label="注册时间">{timeLabel(user.created_at)}</td><td data-label="最近登录">{timeLabel(user.last_login_at)}</td></tr>)}</tbody></table></div></section>}
+      {tab === 'logs' && <Usage actions={actions}/>}
       {tab === 'logs' && <section className="panel"><h2 className="section-title">最近 200 条使用记录</h2><div className="admin-table"><table><thead><tr><th>账号</th><th>操作</th><th>时间</th></tr></thead><tbody>{logs.map(log => <tr key={log.id}><td data-label="账号">{log.username || '系统'}</td><td data-label="操作">{actions[log.action] || log.action}</td><td data-label="时间">{timeLabel(log.created_at)}</td></tr>)}</tbody></table></div></section>}
       {tab === 'ai' && settings && <section className="panel config-panel">
         <h2 className="section-title">模型配置</h2>

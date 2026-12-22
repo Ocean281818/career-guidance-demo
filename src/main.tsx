@@ -1,3 +1,5 @@
+import { Stories } from './components/Learning'
+import { Classroom } from './components/Classroom'
 import { BrowserRouter, Navigate, Outlet, Route, Routes, useOutletContext } from 'react-router-dom'
 import { useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
@@ -61,9 +63,10 @@ function App() {
       <Route path="/register" element={<AuthPage mode="register" key="register" />} />
       <Route path="/app" element={<ProtectedApp />}>
         <Route index element={<Home />} />
-        <Route element={<RoleRoutes roles={['student', 'teacher', 'alumni']} />}>
+        <Route element={<RoleRoutes roles={['student', 'teacher', 'alumni','admin']} />}>
           <Route path="jobs" element={<JobsPage />} />
         </Route>
+        <Route element={<RoleRoutes roles={['alumni']} />}><Route path="stories" element={<Stories editor/>}/></Route>
         <Route element={<RoleRoutes roles={['student']} />}>
           <Route path="growth" element={<GrowthPage />} />
           <Route path="profile" element={<ProfilePage />} />
@@ -71,6 +74,7 @@ function App() {
           <Route path="interview" element={<InterviewPage />} />
         </Route>
         <Route element={<RoleRoutes roles={['teacher']} />}>
+          <Route path="classes" element={<Classroom teacher/>}/>
           <Route path="teacher" element={<TeacherPage />} />
         </Route>
         <Route element={<RoleRoutes roles={['admin']} />}>

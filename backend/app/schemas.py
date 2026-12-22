@@ -27,6 +27,8 @@ class LoginRequest(BaseModel):
 
 
 class JobCreate(BaseModel):
+    salary: str = Field(default="",max_length=100)
+    deadline: str = Field(default="",max_length=10)
     model_config = ConfigDict(str_strip_whitespace=True)
     title: str = Field(min_length=1, max_length=160)
     company: str = Field(default="", max_length=160)
@@ -130,6 +132,7 @@ class DownloadRequest(BaseModel):
 
 
 class InterviewCreate(BaseModel):
+    mode: Literal["综合面试","技术一面","技术二面","HR 面试","自我介绍专项"]="综合面试"
     job_id: int | None = Field(default=None, gt=0)
     resume_id: int | None = Field(default=None, gt=0)
 

@@ -21,7 +21,13 @@
       "days_per_week": 5,
       "minimum_months": 3,
       "location": "厦门",
-      "summary": "参与人像ID一致性、AI写真、3D人像生成的模型训练、推理、评测与优化。"
+      "summary": "参与人像ID一致性、AI写真、3D人像生成的模型训练、推理、评测与优化。",
+      "advice": "使用Diffusers完成一个人像生成项目，针对同一参考人像生成20张不同场景图片，计算人脸相似度并提交一致性评测报告。",
+      "evidence": [
+        "参与人像ID一致性、AI写真、3D人像生成的模型训练、推理、评测与优化。"
+      ],
+      "responsibilities": "参与人像ID一致性、AI写真、3D人像生成的模型训练、推理、评测与优化",
+      "levels": {}
     }
   },
   {
@@ -46,7 +52,13 @@
       "days_per_week": null,
       "minimum_months": 6,
       "location": "杭州",
-      "summary": "参与图像视频多模态数据、视觉模型训练、行为识别和具身智能方向的工程落地。"
+      "summary": "参与图像视频多模态数据、视觉模型训练、行为识别和具身智能方向的工程落地。",
+      "advice": "基于公开动作识别数据集训练视频分类模型，实现至少5类行为识别，提交测试集准确率、混淆矩阵及错误案例分析。",
+      "evidence": [
+        "参与图像视频多模态数据、视觉模型训练、行为识别和具身智能方向的工程落地。"
+      ],
+      "responsibilities": "参与图像视频多模态数据、视觉模型训练、行为识别和具身智能方向的工程落地",
+      "levels": {}
     }
   },
   {
@@ -72,7 +84,13 @@
       "days_per_week": 3,
       "minimum_months": null,
       "location": "上海黄浦",
-      "summary": "协助工业图像数据清洗、视觉检测/分割/分类模型复现、实验记录和视觉语言模型场景探索。"
+      "summary": "协助工业图像数据清洗、视觉检测/分割/分类模型复现、实验记录和视觉语言模型场景探索。",
+      "advice": "使用公开工业缺陷数据集复现一个缺陷检测模型，完成数据清洗、训练和测试，提交精确率、召回率及缺陷定位可视化结果。",
+      "evidence": [
+        "协助工业图像数据清洗、视觉检测/分割/分类模型复现、实验记录和视觉语言模型场景探索。"
+      ],
+      "responsibilities": "协助工业图像数据清洗、视觉检测/分割/分类模型复现、实验记录和视觉语言模型场景探索",
+      "levels": {}
     }
   },
   {
@@ -97,7 +115,13 @@
       "days_per_week": 5,
       "minimum_months": 3,
       "location": "北京海淀",
-      "summary": "参与智慧城市视频图像分析、多模态智能体、长视频理解和视觉算法工程。"
+      "summary": "参与智慧城市视频图像分析、多模态智能体、长视频理解和视觉算法工程。",
+      "advice": "搭建长视频问答智能体，实现视频片段检索与事件定位，构建20道测试题，统计回答准确率和事件时间定位误差。",
+      "evidence": [
+        "参与智慧城市视频图像分析、多模态智能体、长视频理解和视觉算法工程。"
+      ],
+      "responsibilities": "参与智慧城市视频图像分析、多模态智能体、长视频理解和视觉算法工程",
+      "levels": {}
     }
   },
   {
@@ -124,7 +148,13 @@
       "days_per_week": 5,
       "minimum_months": 6,
       "location": "上海",
-      "summary": "参与多模态智能体、视觉内容分析、模型数据构建、推理优化和评测体系。"
+      "summary": "参与多模态智能体、视觉内容分析、模型数据构建、推理优化和评测体系。",
+      "advice": "利用Qwen-VL和InternVL完成图像信息提取实验，构建50条带标准答案的测试样本，对比模型准确率、推理耗时与失败案例。",
+      "evidence": [
+        "参与多模态智能体、视觉内容分析、模型数据构建、推理优化和评测体系。"
+      ],
+      "responsibilities": "参与多模态智能体、视觉内容分析、模型数据构建、推理优化和评测体系",
+      "levels": {}
     }
   },
   {
@@ -150,7 +180,13 @@
       "days_per_week": 5,
       "minimum_months": 6,
       "location": "上海",
-      "summary": "参与文档图像生成、图像恢复、质量评估、OCR和多模态模型研发。"
+      "summary": "参与文档图像生成、图像恢复、质量评估、OCR和多模态模型研发。",
+      "advice": "给30张文档图像添加模糊并做恢复；用同一OCR工具测试，恢复后的平均字符错误率须低于恢复前。",
+      "evidence": [
+        "参与文档图像生成、图像恢复、质量评估、OCR和多模态模型研发。"
+      ],
+      "responsibilities": "参与文档图像生成、图像恢复、质量评估、OCR和多模态模型研发",
+      "levels": {}
     }
   },
   {
@@ -177,7 +213,13 @@
       "days_per_week": 3,
       "minimum_months": null,
       "location": "北京/上海",
-      "summary": "参与科学文献图像解析、版面识别、图表理解、表格解析和通用OCR。"
+      "summary": "参与科学文献图像解析、版面识别、图表理解、表格解析和通用OCR。",
+      "advice": "做一个论文版面检测器，在20页独立标注的测试页上识别正文、图和表；以IoU≥0.5为匹配标准，F1达到0.8。",
+      "evidence": [
+        "参与科学文献图像解析、版面识别、图表理解、表格解析和通用OCR。"
+      ],
+      "responsibilities": "参与科学文献图像解析、版面识别、图表理解、表格解析和通用OCR",
+      "levels": {}
     }
   },
   {
@@ -203,7 +245,13 @@
       "days_per_week": 5,
       "minimum_months": 6,
       "location": "上海杨浦",
-      "summary": "负责视觉模型训练、数据构建、效果评估和开源模型复现应用。"
+      "summary": "负责视觉模型训练、数据构建、效果评估和开源模型复现应用。",
+      "advice": "在公开数据集上复现YOLO训练；提交数据划分、配置和评估脚本，使用所附权重重跑可得到报告中的mAP。",
+      "evidence": [
+        "负责视觉模型训练、数据构建、效果评估和开源模型复现应用。"
+      ],
+      "responsibilities": "负责视觉模型训练、数据构建、效果评估和开源模型复现应用",
+      "levels": {}
     }
   },
   {
@@ -230,7 +278,13 @@
       "days_per_week": null,
       "minimum_months": null,
       "location": "厦门",
-      "summary": "参与行人检测、分割、跟踪、ReID、步态识别和视频数据处理。"
+      "summary": "参与行人检测、分割、跟踪、ReID、步态识别和视频数据处理。",
+      "advice": "选一段带标注的公开行人视频测试跟踪器，提交带轨迹编号的可视化视频，IDF1达到0.75。",
+      "evidence": [
+        "参与行人检测、分割、跟踪、ReID、步态识别和视频数据处理。"
+      ],
+      "responsibilities": "参与行人检测、分割、跟踪、ReID、步态识别和视频数据处理",
+      "levels": {}
     }
   },
   {
@@ -255,7 +309,13 @@
       "days_per_week": null,
       "minimum_months": 4,
       "location": "北京",
-      "summary": "参与前沿视觉和多模态业务算法研发，强调工程能力、开源项目和论文复现。"
+      "summary": "参与前沿视觉和多模态业务算法研发，强调工程能力、开源项目和论文复现。",
+      "advice": "用开源模型复现一项图文检索实验，提供一条评估命令；在固定测试集上，Recall@5须高于随机检索基线。",
+      "evidence": [
+        "参与前沿视觉和多模态业务算法研发，强调工程能力、开源项目和论文复现。"
+      ],
+      "responsibilities": "参与前沿视觉和多模态业务算法研发，强调工程能力、开源项目和论文复现",
+      "levels": {}
     }
   },
   {
@@ -282,7 +342,13 @@
       "days_per_week": null,
       "minimum_months": 3,
       "location": "中国大陆（以岗位页面为准）",
-      "summary": "参与OCR检测识别、随拍图像、证照、车牌识别和云端/终端工程化。"
+      "summary": "参与OCR检测识别、随拍图像、证照、车牌识别和云端/终端工程化。",
+      "advice": "使用PaddleOCR开发车牌识别程序，在100张独立测试图片上评估，完整车牌识别准确率达到85%以上。",
+      "evidence": [
+        "参与OCR检测识别、随拍图像、证照、车牌识别和云端/终端工程化。"
+      ],
+      "responsibilities": "参与OCR检测识别、随拍图像、证照、车牌识别和云端/终端工程化",
+      "levels": {}
     }
   },
   {
@@ -309,7 +375,15 @@
       "days_per_week": null,
       "minimum_months": null,
       "location": "北京/待确认",
-      "summary": "参与计算机视觉和图像处理算法研发，要求掌握深度学习框架和Linux基础。"
+      "summary": "参与计算机视觉和图像处理算法研发，要求掌握深度学习框架和Linux基础。",
+      "advice": "在Linux环境下使用PyTorch训练目标检测模型，完成数据预处理、训练和推理，提交可复现代码及mAP评估报告。",
+      "evidence": [
+        "参与计算机视觉和图像处理算法研发，要求掌握深度学习框架和Linux基础。"
+      ],
+      "responsibilities": "参与计算机视觉和图像处理算法研发，要求掌握深度学习框架和Linux基础",
+      "levels": {
+        "Linux": 3
+      }
     }
   },
   {
@@ -335,7 +409,13 @@
       "days_per_week": null,
       "minimum_months": null,
       "location": "上海嘉定",
-      "summary": "协助计算机视觉和机器学习算法开发、测试和优化。"
+      "summary": "协助计算机视觉和机器学习算法开发、测试和优化。",
+      "advice": "使用OpenCV和PyTorch搭建车辆检测程序，通过模型优化使推理耗时降低20%，检测准确率下降不超过2个百分点。",
+      "evidence": [
+        "协助计算机视觉和机器学习算法开发、测试和优化。"
+      ],
+      "responsibilities": "协助计算机视觉和机器学习算法开发、测试和优化",
+      "levels": {}
     }
   },
   {
@@ -362,7 +442,13 @@
       "days_per_week": null,
       "minimum_months": null,
       "location": "武汉/北京",
-      "summary": "参与基于LLM的基础能力、Agent和RAG等核心算法建设。"
+      "summary": "参与基于LLM的基础能力、Agent和RAG等核心算法建设。",
+      "advice": "搭建一个基于本地文档的RAG问答系统，设计50道测试题，确保回答准确率达到80%以上且正确标注引用来源。",
+      "evidence": [
+        "参与基于LLM的基础能力、Agent和RAG等核心算法建设。"
+      ],
+      "responsibilities": "参与基于LLM的基础能力、Agent和RAG等核心算法建设",
+      "levels": {}
     }
   },
   {
@@ -389,7 +475,13 @@
       "days_per_week": null,
       "minimum_months": 6,
       "location": "北京/项目地待确认",
-      "summary": "参与大模型、多模态、生成模型、智能体、机器人或数据分析方向研究。"
+      "summary": "参与大模型、多模态、生成模型、智能体、机器人或数据分析方向研究。",
+      "advice": "复现一篇多模态模型论文，在公开数据集上完成实验，核心指标与论文结果相对偏差不超过5%，提交实验报告。",
+      "evidence": [
+        "参与大模型、多模态、生成模型、智能体、机器人或数据分析方向研究。"
+      ],
+      "responsibilities": "参与大模型、多模态、生成模型、智能体、机器人或数据分析方向研究",
+      "levels": {}
     }
   },
   {
@@ -416,7 +508,13 @@
       "days_per_week": null,
       "minimum_months": null,
       "location": "深圳/待确认",
-      "summary": "参与目标检测与跟踪模型实现、优化、实验分析和技术文档。"
+      "summary": "参与目标检测与跟踪模型实现、优化、实验分析和技术文档。",
+      "advice": "用一段桌面物体视频跑通检测与跟踪；验收时提交带轨迹编号的视频，并统计遮挡前后的编号切换次数。",
+      "evidence": [
+        "参与目标检测与跟踪模型实现、优化、实验分析和技术文档。"
+      ],
+      "responsibilities": "参与目标检测与跟踪模型实现、优化、实验分析和技术文档",
+      "levels": {}
     }
   },
   {
@@ -439,7 +537,13 @@
       "days_per_week": null,
       "minimum_months": null,
       "location": "北京",
-      "summary": "工业相机标定、目标检测和缺陷识别模型开发。"
+      "summary": "工业相机标定、目标检测和缺陷识别模型开发。",
+      "advice": "用OpenCV和不同角度的棋盘格照片完成相机标定；验收时提交相机内参、畸变系数和逐图重投影误差。",
+      "evidence": [
+        "工业相机标定、目标检测和缺陷识别模型开发。"
+      ],
+      "responsibilities": "工业相机标定、目标检测和缺陷识别模型开发",
+      "levels": {}
     }
   },
   {
@@ -462,7 +566,13 @@
       "days_per_week": null,
       "minimum_months": null,
       "location": "上海",
-      "summary": "参与分类、回归和特征工程实验，整理模型评估报告。"
+      "summary": "参与分类、回归和特征工程实验，整理模型评估报告。",
+      "advice": "用公开表格数据训练分类模型，在同一独立测试集上比较特征工程前后的F1分数，并解释一类典型误判。",
+      "evidence": [
+        "参与分类、回归和特征工程实验，整理模型评估报告。"
+      ],
+      "responsibilities": "参与分类、回归和特征工程实验，整理模型评估报告",
+      "levels": {}
     }
   },
   {
@@ -485,7 +595,13 @@
       "days_per_week": null,
       "minimum_months": null,
       "location": "杭州",
-      "summary": "参与文本分类、实体识别和语义匹配算法研发。"
+      "summary": "参与文本分类、实体识别和语义匹配算法研发。",
+      "advice": "用公开标注语料训练一个Transformer实体识别模型；在独立测试集上报告实体级F1，并展示3处边界或类别错误。",
+      "evidence": [
+        "参与文本分类、实体识别和语义匹配算法研发。"
+      ],
+      "responsibilities": "参与文本分类、实体识别和语义匹配算法研发",
+      "levels": {}
     }
   },
   {
@@ -508,7 +624,13 @@
       "days_per_week": null,
       "minimum_months": null,
       "location": "深圳",
-      "summary": "搭建企业知识库检索、重排和问答评测流程。"
+      "summary": "搭建企业知识库检索、重排和问答评测流程。",
+      "advice": "用公开手册搭建RAG问答原型；用20道标有出处的问题验收，报告重排前后前5条结果的命中率。",
+      "evidence": [
+        "搭建企业知识库检索、重排和问答评测流程。"
+      ],
+      "responsibilities": "搭建企业知识库检索、重排和问答评测流程",
+      "levels": {}
     }
   },
   {
@@ -531,7 +653,13 @@
       "days_per_week": null,
       "minimum_months": null,
       "location": "杭州",
-      "summary": "参与工具调用、工作流编排和 Agent 评测系统开发。"
+      "summary": "参与工具调用、工作流编排和 Agent 评测系统开发。",
+      "advice": "用 LangChain 搭建能查询模拟天气 API 的助手；编写覆盖正常查询、参数缺失和接口超时的用例，全部通过即验收。",
+      "evidence": [
+        "参与工具调用、工作流编排和 Agent 评测系统开发。"
+      ],
+      "responsibilities": "参与工具调用、工作流编排和 Agent 评测系统开发",
+      "levels": {}
     }
   },
   {
@@ -554,7 +682,13 @@
       "days_per_week": null,
       "minimum_months": null,
       "location": "北京",
-      "summary": "参与图文检索、视觉问答和多模态数据处理。"
+      "summary": "参与图文检索、视觉问答和多模态数据处理。",
+      "advice": "用预训练模型做图文检索，在30组公开图文对上测试；提交可复现的 Recall@5 结果，并标注3个错例。",
+      "evidence": [
+        "参与图文检索、视觉问答和多模态数据处理。"
+      ],
+      "responsibilities": "参与图文检索、视觉问答和多模态数据处理",
+      "levels": {}
     }
   },
   {
@@ -577,7 +711,13 @@
       "days_per_week": null,
       "minimum_months": null,
       "location": "上海",
-      "summary": "参与语音识别、音频特征和语音评测实验。"
+      "summary": "参与语音识别、音频特征和语音评测实验。",
+      "advice": "对10段有转写的公开录音做加噪前后对照；验收时每段须有两版识别结果和可复算的字符错误率。",
+      "evidence": [
+        "参与语音识别、音频特征和语音评测实验。"
+      ],
+      "responsibilities": "参与语音识别、音频特征和语音评测实验",
+      "levels": {}
     }
   },
   {
@@ -600,7 +740,13 @@
       "days_per_week": null,
       "minimum_months": null,
       "location": "北京",
-      "summary": "完成数据清洗、指标分析和可视化看板制作。"
+      "summary": "完成数据清洗、指标分析和可视化看板制作。",
+      "advice": "清洗一份公开订单数据，制作包含订单量、销售额和客单价的看板；随机抽查3天，指标须与SQL查询一致。",
+      "evidence": [
+        "完成数据清洗、指标分析和可视化看板制作。"
+      ],
+      "responsibilities": "完成数据清洗、指标分析和可视化看板制作",
+      "levels": {}
     }
   },
   {
@@ -623,7 +769,13 @@
       "days_per_week": null,
       "minimum_months": null,
       "location": "广州",
-      "summary": "参与数据采集、ETL流程和数据质量检查。"
+      "summary": "参与数据采集、ETL流程和数据质量检查。",
+      "advice": "用 Spark 将两份 CSV 清洗入库；验收时重复主键和必填字段为空的记录均被拦截，且日志能查到原因。",
+      "evidence": [
+        "参与数据采集、ETL流程和数据质量检查。"
+      ],
+      "responsibilities": "参与数据采集、ETL流程和数据质量检查",
+      "levels": {}
     }
   },
   {
@@ -646,7 +798,13 @@
       "days_per_week": null,
       "minimum_months": null,
       "location": "上海",
-      "summary": "开发业务 API、数据库服务和自动化测试。"
+      "summary": "开发业务 API、数据库服务和自动化测试。",
+      "advice": "用 FastAPI 和 PostgreSQL 完成任务 API 并容器化；验收：Docker 启动成功，接口测试通过率达100%。",
+      "evidence": [
+        "开发业务 API、数据库服务和自动化测试。"
+      ],
+      "responsibilities": "开发业务 API、数据库服务和自动化测试",
+      "levels": {}
     }
   },
   {
@@ -669,7 +827,13 @@
       "days_per_week": null,
       "minimum_months": null,
       "location": "北京",
-      "summary": "参与模型服务、推理接口和监控告警平台开发。"
+      "summary": "参与模型服务、推理接口和监控告警平台开发。",
+      "advice": "用 Docker 和 Kubernetes 部署一个推理 API；验收：接口可返回结果，并能触发和查看一次告警。",
+      "evidence": [
+        "参与模型服务、推理接口和监控告警平台开发。"
+      ],
+      "responsibilities": "参与模型服务、推理接口和监控告警平台开发",
+      "levels": {}
     }
   },
   {
@@ -692,7 +856,13 @@
       "days_per_week": null,
       "minimum_months": null,
       "location": "深圳",
-      "summary": "参与模型部署、版本管理和实验追踪。"
+      "summary": "参与模型部署、版本管理和实验追踪。",
+      "advice": "用 MLflow 记录两次训练实验并用 Docker 部署模型；验收：可对比参数指标并复现服务。",
+      "evidence": [
+        "参与模型部署、版本管理和实验追踪。"
+      ],
+      "responsibilities": "参与模型部署、版本管理和实验追踪",
+      "levels": {}
     }
   },
   {
@@ -715,7 +885,13 @@
       "days_per_week": null,
       "minimum_months": null,
       "location": "深圳",
-      "summary": "参与机器人视觉感知、深度估计和传感器数据处理。"
+      "summary": "参与机器人视觉感知、深度估计和传感器数据处理。",
+      "advice": "在 ROS 中发布并订阅图像数据，完成深度估计；验收：节点可运行且深度结果可视化。",
+      "evidence": [
+        "参与机器人视觉感知、深度估计和传感器数据处理。"
+      ],
+      "responsibilities": "参与机器人视觉感知、深度估计和传感器数据处理",
+      "levels": {}
     }
   },
   {
@@ -738,7 +914,13 @@
       "days_per_week": null,
       "minimum_months": null,
       "location": "上海",
-      "summary": "参与目标检测、跟踪和三维感知算法验证。"
+      "summary": "参与目标检测、跟踪和三维感知算法验证。",
+      "advice": "用 PyTorch 完成小型目标检测与跟踪实验；验收：输出可视化结果并报告检测、跟踪指标。",
+      "evidence": [
+        "参与目标检测、跟踪和三维感知算法验证。"
+      ],
+      "responsibilities": "参与目标检测、跟踪和三维感知算法验证",
+      "levels": {}
     }
   },
   {
@@ -761,7 +943,13 @@
       "days_per_week": null,
       "minimum_months": null,
       "location": "杭州",
-      "summary": "参与点云处理、三维重建和姿态估计。"
+      "summary": "参与点云处理、三维重建和姿态估计。",
+      "advice": "用PyTorch完成点云分类实验，提交可运行代码、测试指标和误差分析，准确率达到80%。",
+      "evidence": [
+        "参与点云处理、三维重建和姿态估计。"
+      ],
+      "responsibilities": "参与点云处理、三维重建和姿态估计",
+      "levels": {}
     }
   },
   {
@@ -784,7 +972,13 @@
       "days_per_week": null,
       "minimum_months": null,
       "location": "北京",
-      "summary": "参与召回、排序和推荐实验分析。"
+      "summary": "参与召回、排序和推荐实验分析。",
+      "advice": "用公开数据实现一次召回排序实验，提交取数脚本、离线指标和结论，并能复现实验。",
+      "evidence": [
+        "参与召回、排序和推荐实验分析。"
+      ],
+      "responsibilities": "参与召回、排序和推荐实验分析",
+      "levels": {}
     }
   },
   {
@@ -807,7 +1001,13 @@
       "days_per_week": null,
       "minimum_months": null,
       "location": "北京",
-      "summary": "参与搜索相关性、排序特征和离线评测。"
+      "summary": "参与搜索相关性、排序特征和离线评测。",
+      "advice": "用公开数据完成搜索相关性评测，提交特征、指标和3个误差案例，脚本可一键复现。",
+      "evidence": [
+        "参与搜索相关性、排序特征和离线评测。"
+      ],
+      "responsibilities": "参与搜索相关性、排序特征和离线评测",
+      "levels": {}
     }
   },
   {
@@ -830,7 +1030,13 @@
       "days_per_week": null,
       "minimum_months": null,
       "location": "上海",
-      "summary": "协助 AI 产品需求分析、竞品研究和评测设计。"
+      "summary": "协助 AI 产品需求分析、竞品研究和评测设计。",
+      "advice": "为一个AI功能撰写需求文档并设计10条评测样例，包含目标和指标，供他人复核。",
+      "evidence": [
+        "协助 AI 产品需求分析、竞品研究和评测设计。"
+      ],
+      "responsibilities": "协助 AI 产品需求分析、竞品研究和评测设计",
+      "levels": {}
     }
   },
   {
@@ -853,7 +1059,13 @@
       "days_per_week": null,
       "minimum_months": null,
       "location": "广州",
-      "summary": "参与客户需求梳理、方案验证和交付材料编写。"
+      "summary": "参与客户需求梳理、方案验证和交付材料编写。",
+      "advice": "模拟客户场景完成需求访谈、方案页和验证脚本，交付5页材料且脚本成功运行。",
+      "evidence": [
+        "参与客户需求梳理、方案验证和交付材料编写。"
+      ],
+      "responsibilities": "参与客户需求梳理、方案验证和交付材料编写",
+      "levels": {}
     }
   },
   {
@@ -876,7 +1088,13 @@
       "days_per_week": null,
       "minimum_months": null,
       "location": "苏州",
-      "summary": "参与视觉算法工程化、数据处理和模型部署。"
+      "summary": "参与视觉算法工程化、数据处理和模型部署。",
+      "advice": "将图像分类模型导出为 ONNX 并封装到 Docker；验收时确认容器可独立运行，且10张测试图的分类结果与原模型一致。",
+      "evidence": [
+        "参与视觉算法工程化、数据处理和模型部署。"
+      ],
+      "responsibilities": "参与视觉算法工程化、数据处理和模型部署",
+      "levels": {}
     }
   },
   {
@@ -899,7 +1117,13 @@
       "days_per_week": null,
       "minimum_months": null,
       "location": "北京",
-      "summary": "参与文字检测、识别和文档版面分析。"
+      "summary": "参与文字检测、识别和文档版面分析。",
+      "advice": "用20张带标注的合成文档评测 OCR；提交字符准确率，并各展示一个漏检和识别错误的案例。",
+      "evidence": [
+        "参与文字检测、识别和文档版面分析。"
+      ],
+      "responsibilities": "参与文字检测、识别和文档版面分析",
+      "levels": {}
     }
   },
   {
@@ -922,7 +1146,13 @@
       "days_per_week": null,
       "minimum_months": null,
       "location": "上海",
-      "summary": "参与视频分类、动作识别和时序特征建模。"
+      "summary": "参与视频分类、动作识别和时序特征建模。",
+      "advice": "训练一个三类动作识别模型；按原始视频划分训练集和测试集，提交测试集的混淆矩阵与各类召回率。",
+      "evidence": [
+        "参与视频分类、动作识别和时序特征建模。"
+      ],
+      "responsibilities": "参与视频分类、动作识别和时序特征建模",
+      "levels": {}
     }
   },
   {
@@ -945,7 +1175,13 @@
       "days_per_week": null,
       "minimum_months": null,
       "location": "北京",
-      "summary": "参与扩散模型训练、采样优化和生成质量评估。"
+      "summary": "参与扩散模型训练、采样优化和生成质量评估。",
+      "advice": "固定提示词和随机种子，对比20步与50步采样；提交配对生成图和耗时，指出一处可见的质量差异。",
+      "evidence": [
+        "参与扩散模型训练、采样优化和生成质量评估。"
+      ],
+      "responsibilities": "参与扩散模型训练、采样优化和生成质量评估",
+      "levels": {}
     }
   },
   {
@@ -968,7 +1204,13 @@
       "days_per_week": null,
       "minimum_months": null,
       "location": "杭州",
-      "summary": "参与策略训练、环境建模和实验分析。"
+      "summary": "参与策略训练、环境建模和实验分析。",
+      "advice": "搭建网格世界并训练寻路策略；冻结策略后从随机起点测试100局，至少90局在规定步数内到达终点。",
+      "evidence": [
+        "参与策略训练、环境建模和实验分析。"
+      ],
+      "responsibilities": "参与策略训练、环境建模和实验分析",
+      "levels": {}
     }
   },
   {
@@ -991,7 +1233,13 @@
       "days_per_week": null,
       "minimum_months": null,
       "location": "上海",
-      "summary": "参与分布式训练、隐私保护和模型评估。"
+      "summary": "参与分布式训练、隐私保护和模型评估。",
+      "advice": "用PyTorch模拟3个客户端进行联邦训练；在同一测试集上报告联邦训练与集中训练的准确率。",
+      "evidence": [
+        "参与分布式训练、隐私保护和模型评估。"
+      ],
+      "responsibilities": "参与分布式训练、隐私保护和模型评估",
+      "levels": {}
     }
   },
   {
@@ -1014,7 +1262,13 @@
       "days_per_week": null,
       "minimum_months": null,
       "location": "北京",
-      "summary": "参与实体关系抽取、图谱构建和查询服务开发。"
+      "summary": "参与实体关系抽取、图谱构建和查询服务开发。",
+      "advice": "从10条百科短句中抽取实体关系三元组并存入数据库；编写3条SQL查询，结果均与手工核对一致。",
+      "evidence": [
+        "参与实体关系抽取、图谱构建和查询服务开发。"
+      ],
+      "responsibilities": "参与实体关系抽取、图谱构建和查询服务开发",
+      "levels": {}
     }
   },
   {
@@ -1037,7 +1291,13 @@
       "days_per_week": null,
       "minimum_months": null,
       "location": "厦门",
-      "summary": "参与数据标注规范、质量抽检和算法迭代支持。"
+      "summary": "参与数据标注规范、质量抽检和算法迭代支持。",
+      "advice": "写一页图片分类标注规范并标注30张图；请同伴按规范盲标随机抽取的10张，至少9张一致，并记录分歧。",
+      "evidence": [
+        "参与数据标注规范、质量抽检和算法迭代支持。"
+      ],
+      "responsibilities": "参与数据标注规范、质量抽检和算法迭代支持",
+      "levels": {}
     }
   },
   {
@@ -1060,7 +1320,13 @@
       "days_per_week": null,
       "minimum_months": null,
       "location": "杭州",
-      "summary": "参与模型测试、数据集构建和结果分析。"
+      "summary": "参与模型测试、数据集构建和结果分析。",
+      "advice": "给分类模型的预测接口写pytest用例，覆盖正常输入、空输入和格式错误各2例；6例均通过预期行为断言。",
+      "evidence": [
+        "参与模型测试、数据集构建和结果分析。"
+      ],
+      "responsibilities": "参与模型测试、数据集构建和结果分析",
+      "levels": {}
     }
   },
   {
@@ -1083,7 +1349,13 @@
       "days_per_week": null,
       "minimum_months": null,
       "location": "北京",
-      "summary": "设计大模型评测集、指标和对比实验。"
+      "summary": "设计大模型评测集、指标和对比实验。",
+      "advice": "编写20道带标准答案的短问答，用同一评测集比较同一模型的两种提示词；报告各自准确率并给错例分类。",
+      "evidence": [
+        "设计大模型评测集、指标和对比实验。"
+      ],
+      "responsibilities": "设计大模型评测集、指标和对比实验",
+      "levels": {}
     }
   },
   {
@@ -1106,7 +1378,13 @@
       "days_per_week": null,
       "minimum_months": null,
       "location": "上海",
-      "summary": "设计提示词模板、工作流和生成质量评估。"
+      "summary": "设计提示词模板、工作流和生成质量评估。",
+      "advice": "用公开FAQ搭建问答流程，比较两版提示词；提交20道测试题的正确率和3个错例的分析。",
+      "evidence": [
+        "设计提示词模板、工作流和生成质量评估。"
+      ],
+      "responsibilities": "设计提示词模板、工作流和生成质量评估",
+      "levels": {}
     }
   },
   {
@@ -1129,7 +1407,13 @@
       "days_per_week": null,
       "minimum_months": null,
       "location": "广州",
-      "summary": "参与学习场景分析、AI功能设计和用户反馈整理。"
+      "summary": "参与学习场景分析、AI功能设计和用户反馈整理。",
+      "advice": "画一个AI错题讲解原型，请3人试用；根据反馈修改一处操作，并说明修改原因。",
+      "evidence": [
+        "参与学习场景分析、AI功能设计和用户反馈整理。"
+      ],
+      "responsibilities": "参与学习场景分析、AI功能设计和用户反馈整理",
+      "levels": {}
     }
   },
   {
@@ -1152,7 +1436,13 @@
       "days_per_week": null,
       "minimum_months": null,
       "location": "深圳",
-      "summary": "参与模型镜像、服务部署和运行监控。"
+      "summary": "参与模型镜像、服务部署和运行监控。",
+      "advice": "用Docker部署一个小型推理服务；容器重启后仍能返回预测结果，日志可查到请求耗时。",
+      "evidence": [
+        "参与模型镜像、服务部署和运行监控。"
+      ],
+      "responsibilities": "参与模型镜像、服务部署和运行监控",
+      "levels": {}
     }
   },
   {
@@ -1175,7 +1465,13 @@
       "days_per_week": null,
       "minimum_months": null,
       "location": "北京",
-      "summary": "阅读视觉论文，复现模型并完成实验记录。"
+      "summary": "阅读视觉论文，复现模型并完成实验记录。",
+      "advice": "选一篇视觉论文复现基线；提交可运行脚本，记录数据划分和训练参数，并对比论文指标。",
+      "evidence": [
+        "阅读视觉论文，复现模型并完成实验记录。"
+      ],
+      "responsibilities": "阅读视觉论文，复现模型并完成实验记录",
+      "levels": {}
     }
   },
   {
@@ -1198,7 +1494,1112 @@
       "days_per_week": null,
       "minimum_months": null,
       "location": "上海",
-      "summary": "参与语义分割、实例分割和医学图像实验。"
+      "summary": "参与语义分割、实例分割和医学图像实验。",
+      "advice": "在公开街景数据上训练语义分割模型；报告验证集mIoU，并展示5张预测与标注的对照图。",
+      "evidence": [
+        "参与语义分割、实例分割和医学图像实验。"
+      ],
+      "responsibilities": "参与语义分割、实例分割和医学图像实验",
+      "levels": {}
+    }
+  },
+  {
+    "title": "计算机视觉算法实习生",
+    "company": "示例企业",
+    "description": "参与视觉模型训练与推理服务优化。需使用 Python、PyTorch，每周至少 4 天，持续 3 个月。",
+    "location": "上海",
+    "data_kind": "demo_template",
+    "analysis": {
+      "required_skills": [
+        "Python",
+        "PyTorch"
+      ],
+      "days_per_week": 4,
+      "minimum_months": 3,
+      "summary": "演示岗位，仅用于体验。",
+      "responsibilities": "视觉模型训练与推理服务优化",
+      "evidence": [
+        "需使用 Python、PyTorch，每周至少 4 天，持续 3 个月。"
+      ],
+      "advice": "训练一个简单的图像分类模型，记录相同测试集上的准确率和推理时间。"
+    },
+    "source_name": "岗位样例模板"
+  },
+  {
+    "title": "自动泊车传感器融合算法工程师",
+    "company": "Bosch Group",
+    "location": "苏州",
+    "description": "融合车载鱼眼摄像头与超声波数据，为自动泊车提供障碍物信息，处理客户反馈并维护平台算法，需熟悉目标关联、滤波算法和C/C++。",
+    "source_url": "https://jobs.smartrecruiters.com/BoschGroup/744000168471169--xc",
+    "source_name": "企业招聘页 · 职业参考",
+    "source_date": "2026-12-22",
+    "data_kind": "public",
+    "analysis": {
+      "required_skills": [
+        "目标关联",
+        "卡尔曼滤波",
+        "粒子滤波",
+        "贝叶斯理论",
+        "C/C++"
+      ],
+      "preferred_skills": [],
+      "minimum_months": null,
+      "days_per_week": null,
+      "summary": "融合车载鱼眼摄像头与超声波数据，为自动泊车提供障碍物信息，处理客户反馈并维护平台算法，需熟悉目标关联、滤波算法和C/C++。",
+      "advice": "用C++融合两路模拟障碍物观测；在同一测试集上，融合定位的平均误差须低于两路单独定位的误差。",
+      "experience": "至少1年相关工作经验；有汽车相关背景或实际项目开发经验者优先。",
+      "education": "硕士，计算机、电子、车辆工程、自动化等相关专业",
+      "evidence": [
+        "融合车载鱼眼摄像头与超声波数据"
+      ],
+      "location": "苏州",
+      "levels": {}
+    }
+  },
+  {
+    "title": "热管理控制软件工程师",
+    "company": "Bosch Group",
+    "location": "无锡",
+    "description": "开发空调与热管理控制模型，负责代码生成、软件集成、仿真测试和实车标定，需熟悉基于模型的设计、C语言和ASPICE流程。",
+    "source_url": "https://jobs.smartrecruiters.com/BoschGroup/744000168428047-tms-software-engineer-itk",
+    "source_name": "企业招聘页 · 职业参考",
+    "source_date": "2026-12-22",
+    "data_kind": "public",
+    "analysis": {
+      "required_skills": [
+        "MATLAB",
+        "Simulink",
+        "Stateflow",
+        "C语言",
+        "AUTOSAR"
+      ],
+      "preferred_skills": [],
+      "minimum_months": null,
+      "days_per_week": null,
+      "summary": "开发空调与热管理控制模型，负责代码生成、软件集成、仿真测试和实车标定，需熟悉基于模型的设计、C语言和ASPICE流程。",
+      "advice": "用Stateflow搭建带回差的制冷状态机；仿真验证升温启动、降温停机，且温度在阈值附近波动时不频繁切换。",
+      "experience": "3年及以上汽车电子软件开发经验，至少参与1个完整的自动空调与热管理量产项目；具备热泵空调相关经验及丰富的数据采集、标定和总线报文分析经验。具备AI与空调或热管理结合的项目经验者优先。",
+      "education": "本科及以上，车辆工程、能源与动力工程、电子信息、计算机、控制工程等相关专业",
+      "evidence": [
+        "开发空调与热管理控制模型"
+      ],
+      "location": "无锡",
+      "levels": {}
+    }
+  },
+  {
+    "title": "AI 安全工程师 · JMP",
+    "company": "Bosch Group",
+    "location": "苏州",
+    "description": "评估AI模型、智能体及应用的安全风险，设计和集成防护机制，验证防护效果并进行软件质量检查，需精通C/C++，熟悉Python和Bash。",
+    "source_url": "https://jobs.smartrecruiters.com/BoschGroup/744000167160895-jmp-ai-security-engineer-xc-",
+    "source_name": "企业招聘页 · 职业参考",
+    "source_date": "2026-12-15",
+    "data_kind": "public",
+    "analysis": {
+      "required_skills": [
+        "AI安全",
+        "风险评估",
+        "C/C++",
+        "Python",
+        "Bash"
+      ],
+      "preferred_skills": [],
+      "minimum_months": null,
+      "days_per_week": null,
+      "summary": "评估AI模型、智能体及应用的安全风险，设计和集成防护机制，验证防护效果并进行软件质量检查，需精通C/C++，熟悉Python和Bash。",
+      "advice": "为本地AI助手添加工具调用权限检查；通过单测确认授权调用放行、未授权调用被拦截并记录日志。",
+      "experience": "具备软件安全、嵌入式安全或安全软件开发经验；有用Python开发AI安全测试工具、自动化测试脚本或安全分析工具经验者优先。",
+      "education": "硕士及以上，计算机科学、人工智能、车辆工程、信息管理等相关专业",
+      "evidence": [
+        "评估AI模型、智能体及应用的安全风险"
+      ],
+      "location": "苏州",
+      "levels": {
+        "C/C++": 5,
+        "Python": 3,
+        "Bash": 3
+      }
+    }
+  },
+  {
+    "title": "汽车电子软件开发实习生",
+    "company": "Bosch Group",
+    "location": "香港",
+    "description": "六个月实习，协助用大模型实现工程任务自动化，维护PCB工艺数据库并排查应用问题，要求英语书面表达和口语流利，会普通话者优先。",
+    "source_url": "https://jobs.smartrecruiters.com/BoschGroup/744000166385185-internship-for-software-engineer-mobility-electronic-engineering-me-eta-hk-6-months-",
+    "source_name": "企业招聘页 · 实习",
+    "source_date": "2026-12-10",
+    "data_kind": "public",
+    "analysis": {
+      "required_skills": [
+        "英语",
+        "应用调试"
+      ],
+      "preferred_skills": [
+        "AI",
+        "Git",
+        "数据库"
+      ],
+      "minimum_months": 6,
+      "days_per_week": null,
+      "summary": "六个月实习，协助用大模型实现工程任务自动化，维护PCB工艺数据库并排查应用问题，要求英语书面表达和口语流利，会普通话者优先。",
+      "advice": "用20条模拟PCB工艺记录建库并制作查询页；核对按板材和层数联合筛选的结果与预期清单一致。",
+      "experience": "有工作经验者优先。",
+      "education": "计算机科学、软件工程或相关专业的在读本科生或研究生",
+      "evidence": [
+        "六个月实习"
+      ],
+      "location": "香港",
+      "levels": {}
+    }
+  },
+  {
+    "title": "采购数字化与 AI 实习生",
+    "company": "Bosch Group",
+    "location": "香港",
+    "description": "六个月实习，用Next.js和FastAPI开发采购应用，将传统流程搬到网页端并用大模型辅助自动化，要求英语书面表达和口语流利。",
+    "source_url": "https://jobs.smartrecruiters.com/BoschGroup/744000165931574-internship-for-mobility-solutions-purchasing-technology-ai-m-bdo4-pu-6-months-",
+    "source_name": "企业招聘页 · 实习",
+    "source_date": "2026-12-08",
+    "data_kind": "public",
+    "analysis": {
+      "required_skills": [
+        "英语",
+        "Web开发"
+      ],
+      "preferred_skills": [
+        "Next.js",
+        "React",
+        "AI",
+        "Git"
+      ],
+      "minimum_months": 6,
+      "days_per_week": null,
+      "summary": "六个月实习，用Next.js和FastAPI开发采购应用，将传统流程搬到网页端并用大模型辅助自动化，要求英语书面表达和口语流利。",
+      "advice": "用Next.js和FastAPI做采购申请页；验收时，完整申请提交后可在列表查到，缺少必填项时前后端均拒绝提交。",
+      "experience": "有工作经验者优先。",
+      "education": "计算机科学、软件工程或相关专业的在读本科生或研究生",
+      "evidence": [
+        "六个月实习"
+      ],
+      "location": "香港",
+      "levels": {}
+    }
+  },
+  {
+    "title": "自动驾驶场景重建算法工程师",
+    "company": "Bosch Group",
+    "location": "上海",
+    "description": "用3DGS或神经渲染重建实车路测场景，支持可控编辑、仿真集成与闭环评估，需掌握相机建模和多视图几何，能将算法原型落地。",
+    "source_url": "https://jobs.smartrecruiters.com/BoschGroup/744000165919979-data-algorithm-engineer-xc",
+    "source_name": "企业招聘页 · 职业参考",
+    "source_date": "2026-12-08",
+    "data_kind": "public",
+    "analysis": {
+      "required_skills": [
+        "3DGS或神经渲染",
+        "多视图几何",
+        "位姿优化",
+        "PyTorch",
+        "CUDA",
+        "传感器融合"
+      ],
+      "preferred_skills": [],
+      "minimum_months": null,
+      "days_per_week": null,
+      "summary": "用3DGS或神经渲染重建实车路测场景，支持可控编辑、仿真集成与闭环评估，需掌握相机建模和多视图几何，能将算法原型落地。",
+      "advice": "用公开道路影像重建一段街景，预留3个视角作测试；提交对应渲染图、PSNR及伪影位置标注。",
+      "experience": "至少具备3DGS、NeRF、神经渲染、三维重建、SLAM、SfM、MVS之一的研发经验。",
+      "education": "硕士及以上；计算机科学、人工智能、电子信息、自动化、测绘、机器人或相关专业",
+      "evidence": [
+        "用3DGS或神经渲染重建实车路测场景"
+      ],
+      "location": "上海",
+      "levels": {}
+    }
+  },
+  {
+    "title": "测试设备嵌入式工程师 · 0–2 年",
+    "company": "Western Digital",
+    "location": "深圳",
+    "description": "为自动测试设备开发嵌入式固件与测量功能，参与软硬件联调、设备验证和量产排障，需具备电路基础及MCU/RTOS开发能力。",
+    "source_url": "https://jobs.smartrecruiters.com/WesternDigital/744000165665936-equipment-firmware-software-engineer-0-2-yrs-experience-",
+    "source_name": "企业招聘页 · 职业参考",
+    "source_date": "2026-12-07",
+    "data_kind": "public",
+    "analysis": {
+      "required_skills": [
+        "C/C++",
+        "RTOS",
+        "外设驱动",
+        "信号处理",
+        "数据分析"
+      ],
+      "preferred_skills": [],
+      "minimum_months": null,
+      "days_per_week": null,
+      "summary": "为自动测试设备开发嵌入式固件与测量功能，参与软硬件联调、设备验证和量产排障，需具备电路基础及MCU/RTOS开发能力。",
+      "advice": "在MCU上实现定时ADC采样并经串口输出；连续采集100个稳定参考电压读数，验收无丢样且能计算RMSE。",
+      "experience": "接受应届生及有不超过2年相关工作经验者；须有至少一个完整项目体现外设接口实操，并在真实开发项目中使用过AI编程助手；需有示波器和逻辑分析仪实操经验。",
+      "education": "硕士及以上；电子工程、电气工程、自动化与控制、仪器仪表、微电子、计算机科学、机电一体化或相关工程专业",
+      "evidence": [
+        "为自动测试设备开发嵌入式固件与测量功能"
+      ],
+      "location": "深圳",
+      "levels": {}
+    }
+  },
+  {
+    "title": "AI 应用工程师 · 应届生",
+    "company": "Western Digital",
+    "location": "深圳",
+    "description": "开发面向硬盘制造数据的LLM智能体，集成数据服务、分析工具和报告流程，需具备Python开发、调试、测试与API开发能力。",
+    "source_url": "https://jobs.smartrecruiters.com/WesternDigital/744000163879939-ai-application-engineer-product-engineering-fresh-grads-",
+    "source_name": "企业招聘页 · 校招",
+    "source_date": "2026-11-26",
+    "data_kind": "public",
+    "analysis": {
+      "required_skills": [
+        "Python",
+        "LLM",
+        "智能体",
+        "API",
+        "Docker",
+        "Git"
+      ],
+      "preferred_skills": [],
+      "minimum_months": null,
+      "days_per_week": null,
+      "summary": "开发面向硬盘制造数据的LLM智能体，集成数据服务、分析工具和报告流程，需具备Python开发、调试、测试与API开发能力。",
+      "advice": "用模拟硬盘产线数据做一个良率问答智能体；准备10道带SQL基准答案的问题，验收数值全部一致。",
+      "experience": "0–2年相关工作经验，接受无全职经验的应届生；须有AI应用开发实操，可来自课程项目、实习、研究或工作。",
+      "education": "硕士及以上；计算机科学、人工智能、数据科学、软件工程或相关技术专业",
+      "evidence": [
+        "开发面向硬盘制造数据的LLM智能体"
+      ],
+      "location": "深圳",
+      "levels": {}
+    }
+  },
+  {
+    "title": "科研数据管理专员",
+    "company": "Syngenta Group",
+    "location": "北京",
+    "description": "为种业研发管理高通量实验数据、分析代码和计算平台，推动数据接入与治理，需能运维HPC集群和云数仓，保障流程可复现。",
+    "source_url": "https://jobs.smartrecruiters.com/SyngentaGroup/744000148925309-research-data-specialist",
+    "source_name": "企业招聘页 · 职业参考",
+    "source_date": "2026-09-11",
+    "data_kind": "public",
+    "analysis": {
+      "required_skills": [
+        "Linux",
+        "AWS",
+        "Snowflake",
+        "Python",
+        "Bash",
+        "SQL",
+        "数据管道"
+      ],
+      "preferred_skills": [],
+      "minimum_months": null,
+      "days_per_week": null,
+      "summary": "为种业研发管理高通量实验数据、分析代码和计算平台，推动数据接入与治理，需能运维HPC集群和云数仓，保障流程可复现。",
+      "advice": "用Slurm批量校验模拟实验文件并生成清单；故意损坏一个文件，验收日志能定位它，重复运行结果一致。",
+      "experience": "博士至少3年、硕士至少5年在学术或产业研发环境中管理高通量数据、HPC集群或企业云数据架构的经验；另需具备大规模数据管理、数据管道、代码仓库架构及云基础设施实操经验。",
+      "education": "博士或硕士；生物信息学、计算生物学、计算机科学、数据工程、信息技术或相关定量学科",
+      "evidence": [
+        "为种业研发管理高通量实验数据、分析代码和计算平台"
+      ],
+      "location": "北京",
+      "levels": {}
+    }
+  },
+  {
+    "title": "制造业数据分析工程师",
+    "company": "Avery Dennison",
+    "location": "保定",
+    "description": "支持制造与供应链数字化，构建MES、SAP等来源的数据管道，监控数据质量并为分析工具供数，需掌握SQL和数据库设计。",
+    "source_url": "https://jobs.smartrecruiters.com/AveryDennison/744000161214209-data-analysis-engineer",
+    "source_name": "企业招聘页 · 职业参考",
+    "source_date": "2026-11-12",
+    "data_kind": "public",
+    "analysis": {
+      "required_skills": [
+        "SQL",
+        "数据建模",
+        "数据质量",
+        "Python或AppsScript"
+      ],
+      "preferred_skills": [],
+      "minimum_months": null,
+      "days_per_week": null,
+      "summary": "支持制造与供应链数字化，构建MES、SAP等来源的数据管道，监控数据质量并为分析工具供数，需掌握SQL和数据库设计。",
+      "advice": "用两份模拟MES和SAP表生成工单汇总；验收重复导入不增行、缺失工单号被隔离、汇总数量与源表对账一致。",
+      "experience": "约1–2年经验，实习或兼职可计入；需有与数据管道、Web应用或实用数据管理系统相关的毕业项目或实习项目。",
+      "education": "本科或硕士；工程或相关定量领域",
+      "evidence": [
+        "支持制造与供应链数字化"
+      ],
+      "location": "保定",
+      "levels": {}
+    }
+  },
+  {
+    "title": "机器学习研究实习生",
+    "company": "Jump Trading",
+    "location": "香港 / 上海 / 新加坡",
+    "description": "将机器学习研究应用于量化交易，从构想推进到上线并持续改进模型，需有高水平论文发表记录或开源AI研究贡献，毕业后有意在亚洲工作。",
+    "source_url": "https://www.jumptrading.com/hr/job?gh_jid=8027938",
+    "source_name": "企业招聘页 · 实习",
+    "source_date": "2026-08-24",
+    "data_kind": "public",
+    "analysis": {
+      "required_skills": [
+        "机器学习",
+        "深度学习",
+        "PyTorch或TensorFlow或JAX",
+        "Python或C++",
+        "定量分析",
+        "团队协作"
+      ],
+      "preferred_skills": [],
+      "minimum_months": null,
+      "days_per_week": null,
+      "summary": "将机器学习研究应用于量化交易，从构想推进到上线并持续改进模型，需有高水平论文发表记录或开源AI研究贡献，毕业后有意在亚洲工作。",
+      "advice": "用PyTorch预测一组公开时序数据，按时间划分训练集和测试集；提交可复现脚本和与朴素基线的误差对照表。",
+      "experience": "有在复杂领域应用机器学习取得先进成果的记录；不要求金融或交易经验。",
+      "education": "",
+      "evidence": [
+        "将机器学习研究应用于量化交易"
+      ],
+      "location": "香港 / 上海 / 新加坡",
+      "levels": {}
+    }
+  },
+  {
+    "title": "C++ 软件开发实习生",
+    "company": "Jump Trading",
+    "location": "香港 / 上海",
+    "description": "用C++开发和维护实盘交易、风控、回测及交易后分析系统，参与生产排障，需有大型系统实操经验，毕业后有意在亚太办公室工作。",
+    "source_url": "https://www.jumptrading.com/hr/job?gh_jid=8027860",
+    "source_name": "企业招聘页 · 实习",
+    "source_date": "2026-09-03",
+    "data_kind": "public",
+    "analysis": {
+      "required_skills": [
+        "C++",
+        "数据结构",
+        "算法",
+        "系统设计",
+        "计算机网络",
+        "Linux"
+      ],
+      "preferred_skills": [
+        "Python",
+        "性能优化"
+      ],
+      "minimum_months": null,
+      "days_per_week": null,
+      "summary": "用C++开发和维护实盘交易、风控、回测及交易后分析系统，参与生产排障，需有大型系统实操经验，毕业后有意在亚太办公室工作。",
+      "advice": "用C++实现订单状态机；验收时，下单、部分成交、撤单和非法状态转换四类测试均须通过。",
+      "experience": "具备大型系统的C++实操经验；有系统性能优化、Python或开源项目贡献经验者加分。",
+      "education": "计算机科学、计算机工程或相关专业学士学位。",
+      "evidence": [
+        "用C++开发和维护实盘交易、风控、回测及交易后分析系统"
+      ],
+      "location": "香港 / 上海",
+      "levels": {}
+    }
+  },
+  {
+    "title": "云系统工程师",
+    "company": "Jump Trading",
+    "location": "香港 / 新加坡",
+    "description": "设计并运维独立于本地环境的云基础设施，支持生产与高性能计算负载，需能独立定位跨层故障，兼顾安全、可靠性与成本。",
+    "source_url": "https://www.jumptrading.com/hr/job?gh_jid=8370626",
+    "source_name": "企业招聘页 · 职业参考",
+    "source_date": "2026-11-10",
+    "data_kind": "public",
+    "analysis": {
+      "required_skills": [
+        "Linux",
+        "计算机网络",
+        "AWS或GCP或Azure",
+        "基础设施安全",
+        "基础设施即代码"
+      ],
+      "preferred_skills": [],
+      "minimum_months": null,
+      "days_per_week": null,
+      "summary": "设计并运维独立于本地环境的云基础设施，支持生产与高性能计算负载，需能独立定位跨层故障，兼顾安全、可靠性与成本。",
+      "advice": "用Terraform搭建带告警的测试服务，模拟进程退出；以收到告警并能凭日志定位停机原因为验收标准。",
+      "experience": "具备Linux运维、DevOps、系统工程或SRE等基础设施实操经验，以及主流云平台、架构设计、跨层故障排查、基础设施即代码和监控告警经验。接触过高性能计算或大型计算集群者加分。",
+      "education": "",
+      "evidence": [
+        "设计并运维独立于本地环境的云基础设施"
+      ],
+      "location": "香港 / 新加坡",
+      "levels": {}
+    }
+  },
+  {
+    "title": "C++ 核心系统工程师",
+    "company": "Jump Trading",
+    "location": "新加坡 / 香港",
+    "description": "用C++建设实盘交易、风控、回测或交易后分析系统，负责生产故障定位与修复，需有大型系统开发经验，能权衡性能、可靠性和可维护性。",
+    "source_url": "https://www.jumptrading.com/hr/job?gh_jid=8497519",
+    "source_name": "企业招聘页 · 职业参考",
+    "source_date": "2026-12-17",
+    "data_kind": "public",
+    "analysis": {
+      "required_skills": [
+        "C++",
+        "系统设计",
+        "故障排查",
+        "性能优化",
+        "团队协作"
+      ],
+      "preferred_skills": [],
+      "minimum_months": null,
+      "days_per_week": null,
+      "summary": "用C++建设实盘交易、风控、回测或交易后分析系统，负责生产故障定位与修复，需有大型系统开发经验，能权衡性能、可靠性和可维护性。",
+      "advice": "为C++行情回放器做一次性能优化；用同一数据集对比优化前后的吞吐量和P99延迟，并验证输出一致。",
+      "experience": "约2至5年大型系统C++专业开发经验，有独立负责产品或系统层面工作的经历；有系统化交易、性能工程或跨职能协作经验者优先。",
+      "education": "",
+      "evidence": [
+        "用C++建设实盘交易、风控、回测或交易后分析系统"
+      ],
+      "location": "新加坡 / 香港",
+      "levels": {}
+    }
+  },
+  {
+    "title": "深度学习研究员",
+    "company": "Jump Trading",
+    "location": "上海 / 新加坡 / 香港",
+    "description": "开展量化交易深度学习研究，将模型从构想推进到上线并持续改进，要求有可衡量的研发成果、高水平论文发表记录及良好的英语沟通能力。",
+    "source_url": "https://www.jumptrading.com/hr/job?gh_jid=6603013",
+    "source_name": "企业招聘页 · 职业参考",
+    "source_date": "2025-02-04",
+    "data_kind": "public",
+    "analysis": {
+      "required_skills": [
+        "深度学习",
+        "Python或C++",
+        "数学",
+        "统计学",
+        "英语"
+      ],
+      "preferred_skills": [],
+      "minimum_months": null,
+      "days_per_week": null,
+      "summary": "开展量化交易深度学习研究，将模型从构想推进到上线并持续改进，要求有可衡量的研发成果、高水平论文发表记录及良好的英语沟通能力。",
+      "advice": "复现一篇深度学习论文，移除一个模型组件做对照；用3个随机种子运行，报告两组指标的均值和波动。",
+      "experience": "至少5年在业界或学术界开发深度学习系统的经验，且成果有可衡量的影响；有高水平会议或同等水平的论文发表记录。",
+      "education": "计算机科学、数学或相关专业硕士或博士学位。",
+      "evidence": [
+        "开展量化交易深度学习研究"
+      ],
+      "location": "上海 / 新加坡 / 香港",
+      "levels": {}
+    }
+  },
+  {
+    "title": "Python 核心系统工程师",
+    "company": "Jump Trading",
+    "location": "新加坡 / 香港",
+    "description": "开发和维护交易平台及工具，提升系统可靠性、性能和可扩展性，能用Python编写、测试和调试可维护的代码，并与跨地区团队协作交付。",
+    "source_url": "https://www.jumptrading.com/hr/job?gh_jid=8377367",
+    "source_name": "企业招聘页 · 职业参考",
+    "source_date": "2026-12-02",
+    "data_kind": "public",
+    "analysis": {
+      "required_skills": [
+        "Python",
+        "软件测试",
+        "性能优化",
+        "团队协作"
+      ],
+      "preferred_skills": [],
+      "minimum_months": null,
+      "days_per_week": null,
+      "summary": "开发和维护交易平台及工具，提升系统可靠性、性能和可扩展性，能用Python编写、测试和调试可维护的代码，并与跨地区团队协作交付。",
+      "advice": "用Python编写行情清洗模块，给缺失值、重复记录和非法价格各写一个单元测试，验收时三项测试全部通过。",
+      "experience": "约1–6年专业软件工程经验，要求1–6年Python编程经验；有大规模数据管道、分布式系统或量化开发经验更佳，交易或金融服务经验非必需。",
+      "education": "",
+      "evidence": [
+        "开发和维护交易平台及工具"
+      ],
+      "location": "新加坡 / 香港",
+      "levels": {}
+    }
+  },
+  {
+    "title": "量化开发工程师",
+    "company": "Jump Trading",
+    "location": "新加坡 / 香港",
+    "description": "维护量化研究与实盘交易基础设施，独立定位告警和作业故障，优化管线性能，完善测试、部署与回滚流程，并在需要时响应盘中问题。",
+    "source_url": "https://www.jumptrading.com/hr/job?gh_jid=8105914",
+    "source_name": "企业招聘页 · 职业参考",
+    "source_date": "2026-08-24",
+    "data_kind": "public",
+    "analysis": {
+      "required_skills": [
+        "Python",
+        "C++",
+        "Linux",
+        "Bash",
+        "故障排查",
+        "性能优化"
+      ],
+      "preferred_skills": [],
+      "minimum_months": null,
+      "days_per_week": null,
+      "summary": "维护量化研究与实盘交易基础设施，独立定位告警和作业故障，优化管线性能，完善测试、部署与回滚流程，并在需要时响应盘中问题。",
+      "advice": "搭建一个模拟研究作业并注入失败；验收时告警能指出失败步骤，修复后重跑可恢复且不产生重复结果。",
+      "experience": "至少2年生产工程或交易支持经验，有在实盘环境中用代码解决复杂问题的经验；至少2年工业级Python和C++代码库经验、ML/GPU调优和现代基础设施实践为加分项。",
+      "education": "",
+      "evidence": [
+        "维护量化研究与实盘交易基础设施"
+      ],
+      "location": "新加坡 / 香港",
+      "levels": {}
+    }
+  },
+  {
+    "title": "交易系统开发工程师",
+    "company": "Jump Trading",
+    "location": "上海 / 香港 / 新加坡",
+    "description": "设计、实现和优化交易算法，全面测试准确性与稳定性，提升平台资源利用率，要求具备C++算法交易系统和高性能集群开发经验。",
+    "source_url": "https://www.jumptrading.com/hr/job?gh_jid=7929540",
+    "source_name": "企业招聘页 · 职业参考",
+    "source_date": "2026-05-15",
+    "data_kind": "public",
+    "analysis": {
+      "required_skills": [
+        "C++",
+        "算法设计",
+        "数据建模",
+        "性能优化",
+        "软件测试"
+      ],
+      "preferred_skills": [],
+      "minimum_months": null,
+      "days_per_week": null,
+      "summary": "设计、实现和优化交易算法，全面测试准确性与稳定性，提升平台资源利用率，要求具备C++算法交易系统和高性能集群开发经验。",
+      "advice": "用C++实现模拟拆单器；验收时验证子订单总量等于原订单量、单笔不超上限，并记录固定负载下的P99延迟。",
+      "experience": "至少5年C++开发经验，精通算法交易系统；有开发、部署和维护订单执行算法的业绩，以及在高性能计算集群上设计和实现大规模数据处理与建模系统的经验。",
+      "education": "计算机科学、工程或相关专业，本科或硕士。",
+      "evidence": [
+        "设计、实现和优化交易算法"
+      ],
+      "location": "上海 / 香港 / 新加坡",
+      "levels": {}
+    }
+  },
+  {
+    "title": "数据科学实习生",
+    "company": "WorldQuant",
+    "location": "北京 / 上海",
+    "description": "用机器学习分析金融数据、核验非结构化数据并构建市场预测模型，需掌握至少一门编程语言，熟悉Linux或Unix，具备英语读写能力。",
+    "source_url": "https://job-boards.greenhouse.io/worldquant/jobs/4069460006",
+    "source_name": "企业招聘页 · 实习",
+    "source_date": "2023-08-22",
+    "data_kind": "public",
+    "analysis": {
+      "required_skills": [
+        "机器学习",
+        "数据质量",
+        "C++或Python",
+        "Linux或Unix",
+        "英语"
+      ],
+      "preferred_skills": [
+        "深度学习",
+        "自然语言处理",
+        "大语言模型"
+      ],
+      "minimum_months": null,
+      "days_per_week": null,
+      "summary": "用机器学习分析金融数据、核验非结构化数据并构建市场预测模型，需掌握至少一门编程语言，熟悉Linux或Unix，具备英语读写能力。",
+      "advice": "用公开财经新闻训练次日涨跌分类器；验收时核对新闻发布时间早于预测时点，并报告时间外测试结果及基线得分。",
+      "experience": "不要求既往金融经验；有深度学习、自然语言处理或大语言模型研究经验者优先。",
+      "education": "在读硕士或博士，专业为电子工程、物理、计算机科学、数学、金融工程、大数据等相关领域。",
+      "evidence": [
+        "用机器学习分析金融数据、核验非结构化数据并构建市场预测模型"
+      ],
+      "location": "北京 / 上海",
+      "levels": {}
+    }
+  },
+  {
+    "title": "量化研究实习生",
+    "company": "WorldQuant",
+    "location": "北京 / 上海",
+    "description": "分析多类数据并建立全球市场走势预测模型，需掌握至少一门编程语言，熟悉Linux或Unix，具备英语读写能力，且于2027年底或2028年毕业。",
+    "source_url": "https://job-boards.greenhouse.io/worldquant/jobs/4084570006",
+    "source_name": "企业招聘页 · 实习",
+    "source_date": "2023-08-22",
+    "data_kind": "public",
+    "analysis": {
+      "required_skills": [
+        "量化研究",
+        "数据分析",
+        "C++或Python",
+        "Linux或Unix",
+        "英语"
+      ],
+      "preferred_skills": [],
+      "minimum_months": null,
+      "days_per_week": null,
+      "summary": "分析多类数据并建立全球市场走势预测模型，需掌握至少一门编程语言，熟悉Linux或Unix，具备英语读写能力，且于2027年底或2028年毕业。",
+      "advice": "用公开日线数据回测一个动量信号；验收时用次日价格模拟成交，计入交易成本并报告样本外收益和最大回撤。",
+      "experience": "不要求既往金融经验。",
+      "education": "在读本科、硕士或博士，专业为电子工程、物理、计算机科学、数学、金融工程、大数据等相关领域。",
+      "evidence": [
+        "分析多类数据并建立全球市场走势预测模型"
+      ],
+      "location": "北京 / 上海",
+      "levels": {}
+    }
+  },
+  {
+    "title": "高级 Android 开发工程师",
+    "company": "Duolingo",
+    "location": "北京",
+    "description": "开发、发布并维护订阅、广告和应用内购相关的原生 Android 功能，参与跨团队设计并指导初级工程师，要求具备 Kotlin 开发与技术沟通能力。",
+    "source_url": "https://careers.duolingo.com/jobs/8702391002?gh_jid=8702391002",
+    "source_name": "企业招聘页 · 职业参考",
+    "source_date": "2026-08-12",
+    "data_kind": "public",
+    "analysis": {
+      "required_skills": [
+        "Kotlin",
+        "Android",
+        "沟通表达",
+        "API",
+        "单元测试"
+      ],
+      "preferred_skills": [],
+      "minimum_months": null,
+      "days_per_week": null,
+      "summary": "开发、发布并维护订阅、广告和应用内购相关的原生 Android 功能，参与跨团队设计并指导初级工程师，要求具备 Kotlin 开发与技术沟通能力。",
+      "advice": "用 Kotlin 做订阅页原型，模拟购买成功、取消和失败；用单测验证三种结果都能触发正确的页面状态。",
+      "experience": "有 Android 平台的 Kotlin 编程经验；响应式应用开发、可维护 API 设计及单元测试经验加分。",
+      "education": "本科，计算机科学或相关技术专业",
+      "evidence": [
+        "开发、发布并维护订阅、广告和应用内购相关的原生 Android 功能"
+      ],
+      "location": "北京",
+      "levels": {}
+    }
+  },
+  {
+    "title": "高级后端工程师 · 商业化",
+    "company": "Duolingo",
+    "location": "北京",
+    "description": "开发、发布并维护商业化后端服务或基础设施，确定项目优先级和里程碑，要求具备扎实的算法、软件设计和数据库基础。",
+    "source_url": "https://careers.duolingo.com/jobs/8702288002?gh_jid=8702288002",
+    "source_name": "企业招聘页 · 职业参考",
+    "source_date": "2026-08-12",
+    "data_kind": "public",
+    "analysis": {
+      "required_skills": [
+        "Java或Python或Kotlin",
+        "数据结构",
+        "算法",
+        "软件设计",
+        "数据库",
+        "可观测性"
+      ],
+      "preferred_skills": [],
+      "minimum_months": null,
+      "days_per_week": null,
+      "summary": "开发、发布并维护商业化后端服务或基础设施，确定项目优先级和里程碑，要求具备扎实的算法、软件设计和数据库基础。",
+      "advice": "实现订阅状态查询接口，用压测验证在100个并发请求下无错误，并记录第95百分位延迟。",
+      "experience": "有 Java、Python 或 Kotlin 编程经验；使用公有云构建高流量 API 或使用可观测性工具的经验加分。",
+      "education": "本科，计算机科学或相关技术专业",
+      "evidence": [
+        "开发、发布并维护商业化后端服务或基础设施"
+      ],
+      "location": "北京",
+      "levels": {}
+    }
+  },
+  {
+    "title": "iOS 工程师 · 用户增长",
+    "company": "Duolingo",
+    "location": "北京",
+    "description": "用 Swift 开发、发布并维护原生 iOS 增长功能，参与代码评审和增长实验，要求具备数据结构、算法与软件设计基础，需在北京工作。",
+    "source_url": "https://careers.duolingo.com/jobs/8612120002?gh_jid=8612120002",
+    "source_name": "企业招聘页 · 职业参考",
+    "source_date": "2026-06-29",
+    "data_kind": "public",
+    "analysis": {
+      "required_skills": [
+        "Swift",
+        "iOS",
+        "数据结构",
+        "算法",
+        "软件设计",
+        "代码评审",
+        "CocoaTouch"
+      ],
+      "preferred_skills": [],
+      "minimum_months": null,
+      "days_per_week": null,
+      "summary": "用 Swift 开发、发布并维护原生 iOS 增长功能，参与代码评审和增长实验，要求具备数据结构、算法与软件设计基础，需在北京工作。",
+      "advice": "用 Swift 做两个版本的新手引导，模拟用户分流；能分别统计两版的曝光数和完成率，且结果与手算一致。",
+      "experience": "2–5 年 Swift 编程经验；能用 Swift 构建和维护生产级应用、有可维护 API 设计经验者加分。",
+      "education": "本科，计算机科学或相关技术专业",
+      "evidence": [
+        "用 Swift 开发、发布并维护原生 iOS 增长功能"
+      ],
+      "location": "北京",
+      "levels": {}
+    }
+  },
+  {
+    "title": "云基础设施与安全工程师 · 合同制",
+    "company": "Riot Games",
+    "location": "上海",
+    "description": "部署并运维腾讯云基础设施和容器环境，负责监控、故障处理、权限管理与等保合规，要求熟悉腾讯云，学历可用同等经验替代。",
+    "source_url": "https://www.riotgames.com/en/work-with-us/job/8055923?gh_jid=8055923",
+    "source_name": "企业招聘页 · 职业参考",
+    "source_date": "2026-07-14",
+    "data_kind": "public",
+    "analysis": {
+      "required_skills": [
+        "腾讯云",
+        "TKE",
+        "VPC",
+        "IAM",
+        "CI/CD",
+        "Python或Bash或PowerShell"
+      ],
+      "preferred_skills": [],
+      "minimum_months": null,
+      "days_per_week": null,
+      "summary": "部署并运维腾讯云基础设施和容器环境，负责监控、故障处理、权限管理与等保合规，要求熟悉腾讯云，学历可用同等经验替代。",
+      "advice": "在腾讯云测试环境配置只读角色，提交权限验证记录：该角色可以查看资源，但不能创建或删除资源。",
+      "experience": "至少 2 年云基础设施或安全工程经验，有 VPC 设计、网络防护和 IAM 实操经验；等保 2.0 经验加分。",
+      "education": "本科，计算机科学、工程或相关专业",
+      "evidence": [
+        "部署并运维腾讯云基础设施和容器环境"
+      ],
+      "location": "上海",
+      "levels": {}
+    }
+  },
+  {
+    "title": "游戏战斗策划 · 合同制",
+    "company": "Riot Games",
+    "location": "上海",
+    "description": "为在研游戏设计和调校战斗系统，通过原型与试玩验证方案并编写设计文档，要求熟练使用 Unreal，至少精通一个战斗设计方向，普通话流利。",
+    "source_url": "https://www.riotgames.com/en/work-with-us/job/7102266?gh_jid=7102266",
+    "source_name": "企业招聘页 · 职业参考",
+    "source_date": "2025-07-24",
+    "data_kind": "public",
+    "analysis": {
+      "required_skills": [
+        "战斗系统设计",
+        "Unreal",
+        "蓝图",
+        "游戏测试",
+        "原型设计"
+      ],
+      "preferred_skills": [],
+      "minimum_months": null,
+      "days_per_week": null,
+      "summary": "为在研游戏设计和调校战斗系统，通过原型与试玩验证方案并编写设计文档，要求熟练使用 Unreal，至少精通一个战斗设计方向，普通话流利。",
+      "advice": "用 Unreal 蓝图做一个游戏闪避原型，录屏验证闪避仅在设定时间窗内生效，冷却结束前无法再次触发。",
+      "experience": "至少 3 年专业游戏设计经验及至少 2 年 Unreal 引擎使用经验；在至少一款已发行游戏中使用游戏引擎编写脚本的经验加分。",
+      "education": "",
+      "evidence": [
+        "为在研游戏设计和调校战斗系统"
+      ],
+      "location": "上海",
+      "levels": {}
+    }
+  },
+  {
+    "title": "游戏产品经理 · 玩法设计",
+    "company": "Riot Games",
+    "location": "上海",
+    "description": "负责《英雄联盟手游》召唤师峡谷核心玩法的制作规划、跨团队交付、数据监测及新模式概念验证，要求具备竞技多人游戏制作经验和流利的中英文沟通能力。",
+    "source_url": "https://www.riotgames.com/en/work-with-us/job/8376240?gh_jid=8376240",
+    "source_name": "企业招聘页 · 职业参考",
+    "source_date": "2026-11-11",
+    "data_kind": "public",
+    "analysis": {
+      "required_skills": [
+        "产品管理",
+        "项目管理",
+        "数据分析",
+        "团队协作",
+        "原型设计"
+      ],
+      "preferred_skills": [],
+      "minimum_months": null,
+      "days_per_week": null,
+      "summary": "负责《英雄联盟手游》召唤师峡谷核心玩法的制作规划、跨团队交付、数据监测及新模式概念验证，要求具备竞技多人游戏制作经验和流利的中英文沟通能力。",
+      "advice": "基于模拟对局数据制定一项MOBA玩法改进方案，交付物须包含3项衡量指标、制作里程碑、风险清单及上线复盘标准。",
+      "experience": "5年以上游戏制作、游戏产品管理、游戏设计或相关领域经验；2年以上游戏功能从构想到上线及后续迭代的交付经验；具有已发布游戏的玩法系统或竞技多人功能制作协调经验，以及竞技多人游戏、数据分析和跨团队交付经验。高级数据分析、统计建模、实验验证及新玩法原型制作经验优先。",
+      "education": "",
+      "evidence": [
+        "负责《英雄联盟手游》召唤师峡谷核心玩法的制作规划、跨团队交付、数据监测及新模式概念验证"
+      ],
+      "location": "上海",
+      "levels": {}
+    }
+  },
+  {
+    "title": "游戏质量保障工程师",
+    "company": "Riot Games",
+    "location": "上海",
+    "description": "负责研发中游戏的质量保障，制定测试策略和质量门禁，推动自动化测试及持续集成，管理外部测试人员，探索AI辅助测试，要求中文流利。",
+    "source_url": "https://www.riotgames.com/en/work-with-us/job/8380055?gh_jid=8380055",
+    "source_name": "企业招聘页 · 职业参考",
+    "source_date": "2026-12-09",
+    "data_kind": "public",
+    "analysis": {
+      "required_skills": [
+        "测试用例",
+        "缺陷分析",
+        "自动化测试",
+        "CI/CD",
+        "性能测试",
+        "质量管理"
+      ],
+      "preferred_skills": [],
+      "minimum_months": null,
+      "days_per_week": null,
+      "summary": "负责研发中游戏的质量保障，制定测试策略和质量门禁，推动自动化测试及持续集成，管理外部测试人员，探索AI辅助测试，要求中文流利。",
+      "advice": "为可运行的游戏样例搭建CI测试流水线，确保冒烟与回归测试自动执行，植入缺陷后能够阻断不合格构建并生成测试报告。",
+      "experience": "6年以上软件或游戏开发质量保障经验，具备从开发早期到上线建立测试流程的经验；具有测试策略实施、质量门禁、缺陷管理、自动化测试协作、多设备测试及外部测试团队管理经验。游戏全生命周期、脚本编写、自动化测试开发及AI辅助测试工具评估经验优先。",
+      "education": "",
+      "evidence": [
+        "负责研发中游戏的质量保障"
+      ],
+      "location": "上海",
+      "levels": {}
+    }
+  },
+  {
+    "title": "实时渲染技术美术",
+    "company": "Riot Games",
+    "location": "上海",
+    "description": "负责UE5实时渲染技术方案，开发和优化材质、着色器与光照系统，制定跨硬件画质分级及性能标准，解决美术制作中的复杂渲染问题。",
+    "source_url": "https://www.riotgames.com/en/work-with-us/job/8302365?gh_jid=8302365",
+    "source_name": "企业招聘页 · 职业参考",
+    "source_date": "2026-10-26",
+    "data_kind": "public",
+    "analysis": {
+      "required_skills": [
+        "UE5",
+        "HLSL",
+        "实时渲染",
+        "性能优化"
+      ],
+      "preferred_skills": [],
+      "minimum_months": null,
+      "days_per_week": null,
+      "summary": "负责UE5实时渲染技术方案，开发和优化材质、着色器与光照系统，制定跨硬件画质分级及性能标准，解决美术制作中的复杂渲染问题。",
+      "advice": "在UE5中制作同一场景的高低两档画质方案，提交GPU耗时对比报告，低画质档耗时至少下降20%，且主要视觉元素保持完整。",
+      "experience": "5年以上技术美术、实时图形或相关游戏开发经验，其中包含4年以上Unreal Engine使用经验；具有已发布或长期制作项目的渲染技术经验，以及渲染实现、性能分析、技术文档编写和跨团队协作经验。跨平台渲染、风格化渲染及Lumen、Nanite、Virtual Shadow Maps优化经验优先。",
+      "education": "",
+      "evidence": [
+        "负责UE5实时渲染技术方案"
+      ],
+      "location": "上海",
+      "levels": {}
+    }
+  },
+  {
+    "title": "游戏玩法开发工程师 · 合同制",
+    "company": "Riot Games",
+    "location": "上海",
+    "description": "负责游戏玩法系统的需求分析、技术设计、功能实现及开发工具建设，持续优化系统性能和可扩展性，协助制定工程标准，要求精通C++或C#。",
+    "source_url": "https://www.riotgames.com/en/work-with-us/job/7271179?gh_jid=7271179",
+    "source_name": "企业招聘页 · 职业参考",
+    "source_date": "2025-09-23",
+    "data_kind": "public",
+    "analysis": {
+      "required_skills": [
+        "C++或C#",
+        "设计模式",
+        "性能优化",
+        "工具开发"
+      ],
+      "preferred_skills": [],
+      "minimum_months": null,
+      "days_per_week": null,
+      "summary": "负责游戏玩法系统的需求分析、技术设计、功能实现及开发工具建设，持续优化系统性能和可扩展性，协助制定工程标准，要求精通C++或C#。",
+      "advice": "使用C++或C#实现可配置的角色技能系统，演示伤害、冷却和状态效果3类功能，并通过至少10个覆盖正常及异常情况的测试用例。",
+      "experience": "4年以上游戏行业软件工程开发经验，参与过至少一个已发布的游戏项目。优先考虑具有2年以上游戏玩法开发经验、Unreal或Unity使用经验、中型工程团队协作经验、游戏原型及前期制作经验或敏捷开发经验的候选人。",
+      "education": "",
+      "evidence": [
+        "负责游戏玩法系统的需求分析、技术设计、功能实现及开发工具建设"
+      ],
+      "location": "上海",
+      "levels": {}
+    }
+  },
+  {
+    "title": "游戏服务端开发工程师 · 合同制",
+    "company": "Riot Games",
+    "location": "上海",
+    "description": "负责游戏服务端核心模块开发维护，包括用户数据、战斗逻辑、性能优化及线上故障处理，要求具备高并发、分布式系统和独立模块开发能力。",
+    "source_url": "https://www.riotgames.com/en/work-with-us/job/7786020?gh_jid=7786020",
+    "source_name": "企业招聘页 · 职业参考",
+    "source_date": "2026-04-08",
+    "data_kind": "public",
+    "analysis": {
+      "required_skills": [
+        "C++或Java或Golang",
+        "分布式系统",
+        "消息队列",
+        "缓存",
+        "数据库",
+        "性能优化"
+      ],
+      "preferred_skills": [],
+      "minimum_months": null,
+      "days_per_week": null,
+      "summary": "负责游戏服务端核心模块开发维护，包括用户数据、战斗逻辑、性能优化及线上故障处理，要求具备高并发、分布式系统和独立模块开发能力。",
+      "advice": "搭建含用户数据和战斗结算模块的游戏服务端，完成100并发持续5分钟的压测，验证无数据丢失且P95响应时间低于200毫秒。",
+      "experience": "2年以上服务端开发经验，具备高并发、分布式系统及常用中间件开发与优化经验。客户端与服务端双端架构开发、CI/CD流水线及容器化技术经验为加分项。",
+      "education": "本科及以上学历，计算机相关专业优先。",
+      "evidence": [
+        "负责游戏服务端核心模块开发维护"
+      ],
+      "location": "上海",
+      "levels": {}
+    }
+  },
+  {
+    "title": "资深数据分析师 · 广告",
+    "company": "Coupang",
+    "location": "上海",
+    "description": "分析广告数据，为业务团队提供决策依据，跟踪改进效果。",
+    "source_url": "https://www.coupang.jobs/en/jobs/?gh_jid=8508457",
+    "source_name": "企业招聘页 · 职业参考",
+    "source_date": "2026-12-22",
+    "data_kind": "public",
+    "analysis": {
+      "required_skills": [
+        "SQL",
+        "Python",
+        "数据分析"
+      ],
+      "preferred_skills": [],
+      "minimum_months": null,
+      "days_per_week": null,
+      "summary": "分析广告数据，为业务团队提供决策依据，跟踪改进效果。",
+      "advice": "使用公开模拟数据搭建广告指标看板，核对点击率的分子与分母，并说明异常点。",
+      "experience": "",
+      "education": "",
+      "evidence": [
+        "分析广告数据"
+      ],
+      "location": "上海",
+      "levels": {}
+    }
+  },
+  {
+    "title": "资深后端工程师 · 生成式 AI",
+    "company": "Coupang",
+    "location": "上海",
+    "description": "开发生成式广告创意、故障诊断和自动化实验系统，设计高可用分布式服务。",
+    "source_url": "https://www.coupang.jobs/en/jobs/?gh_jid=8242187",
+    "source_name": "企业招聘页 · 职业参考",
+    "source_date": "2026-10-29",
+    "data_kind": "public",
+    "analysis": {
+      "required_skills": [
+        "Java或Python",
+        "分布式系统",
+        "大模型",
+        "智能体"
+      ],
+      "preferred_skills": [],
+      "minimum_months": null,
+      "days_per_week": null,
+      "summary": "开发生成式广告创意、故障诊断和自动化实验系统，设计高可用分布式服务。",
+      "advice": "构建一条带重试的任务流水线，验证同一个请求重复到达时只产生一次结果。",
+      "experience": "要求有大规模分布式系统设计与上线经验。",
+      "education": "",
+      "evidence": [
+        "开发生成式广告创意、故障诊断和自动化实验系统"
+      ],
+      "location": "上海",
+      "levels": {}
+    }
+  },
+  {
+    "title": "资深前端工程师 · 即时零售",
+    "company": "Coupang",
+    "location": "上海",
+    "description": "主导即时配送 Web 架构和技术评审，负责跨端组件、性能和研发效率。",
+    "source_url": "https://www.coupang.jobs/en/jobs/?gh_jid=8370373",
+    "source_name": "企业招聘页 · 职业参考",
+    "source_date": "2026-11-09",
+    "data_kind": "public",
+    "analysis": {
+      "required_skills": [
+        "React",
+        "Vue",
+        "Node.js",
+        "Web架构",
+        "性能优化"
+      ],
+      "preferred_skills": [],
+      "minimum_months": null,
+      "days_per_week": null,
+      "summary": "主导即时配送 Web 架构和技术评审，负责跨端组件、性能和研发效率。",
+      "advice": "实现一套跨端组件，用相同网络条件对比三轮优化前后的首屏加载时间。",
+      "experience": "8 年以上 Web 架构与系统设计经验、3 年以上重大项目技术负责人经验。",
+      "education": "",
+      "evidence": [
+        "主导即时配送 Web 架构和技术评审"
+      ],
+      "location": "上海",
+      "levels": {
+        "React": 5,
+        "Vue": 5,
+        "Node.js": 5
+      }
+    }
+  },
+  {
+    "title": "资深移动开发工程师 · Flutter",
+    "company": "Coupang",
+    "location": "上海",
+    "description": "负责商家与骑手端 Flutter 应用架构、公共组件和自动化交付。",
+    "source_url": "https://www.coupang.jobs/en/jobs/?gh_jid=8471898",
+    "source_name": "企业招聘页 · 职业参考",
+    "source_date": "2026-12-09",
+    "data_kind": "public",
+    "analysis": {
+      "required_skills": [
+        "Flutter",
+        "移动架构",
+        "自动化测试",
+        "性能优化"
+      ],
+      "preferred_skills": [],
+      "minimum_months": null,
+      "days_per_week": null,
+      "summary": "负责商家与骑手端 Flutter 应用架构、公共组件和自动化交付。",
+      "advice": "用 Flutter 制作离线订单列表，覆盖断网、重试、重复提交和恢复联网四种情况。",
+      "experience": "需要大型移动项目实践，配送业务经验优先。",
+      "education": "",
+      "evidence": [
+        "负责商家与骑手端 Flutter 应用架构、公共组件和自动化交付。"
+      ],
+      "location": "上海",
+      "levels": {}
     }
   }
 ]

@@ -13,6 +13,7 @@ export function VoiceCall({id,onConnection,question,disabled,onAnswer,draft}:Pro
   const [status,setStatus]=useState('')
   const [subtitle,setSubtitle]=useState('')
   const [muted,setMuted]=useState(false)
+  const [pause,setPause]=useState(45)
   const [seconds,setSeconds]=useState(0)
   const [error,setError]=useState('')
   useEffect(()=>{
@@ -34,6 +35,7 @@ export function VoiceCall({id,onConnection,question,disabled,onAnswer,draft}:Pro
     let audio:AudioContext|undefined,stream:MediaStream|undefined,socket:WebSocket|undefined
     let tick=0,timeout=0,seq=0,playAt=0,playing=false,buffering=false,partial='',frames=0,quiet=0,volume=0
     let pre:Int16Array[]=[]
+    let noise=.003, reconnects=0, reconnectTimer=0
     let gain:GainNode|undefined
     const sources=new Set<AudioBufferSourceNode>()
     const send=(msg:string|ArrayBuffer)=>{if(socket?.readyState===WebSocket.OPEN)socket.send(msg)}
@@ -46,7 +48,7 @@ export function VoiceCall({id,onConnection,question,disabled,onAnswer,draft}:Pro
     const close=()=>{
       if(ended)return
       ended=true
-      clearInterval(tick);clearTimeout(timeout)
+      clearInterval(tick);clearTimeout(timeout);clearTimeout(reconnectTimer)
       stop();stream?.getTracks().forEach(t=>t.stop());void audio?.close();socket?.close()
       if(partial&&!waiting)latest.current.draft(partial)
       call.current=undefined;onConnection(false)
@@ -74,7 +76,9 @@ export function VoiceCall({id,onConnection,question,disabled,onAnswer,draft}:Pro
       if(ended||silent||!connected||waiting||finishing)return
       if(socket && socket.bufferedAmount>128000){fail('网络拥堵，已切回文字面试。');return}
       const rms=Math.sqrt(chunk.reduce((a,v)=>a+v*v,0)/chunk.length)/32768
-      const voiced=rms>(playing ? .035 : .012)
+      // Each mono PCM block represents 40 ms. Estimate the noise floor only between turns.
+      if(!recording&&!playing&&rms<.035)noise=noise*.97+rms*.03
+      const voiced=rms>Math.max(playing?.035:.009,Math.min(.045,noise*2.4))
       if(!recording){
         pre.push(chunk)
         if(pre.length>9)pre.shift()
@@ -90,7 +94,7 @@ export function VoiceCall({id,onConnection,question,disabled,onAnswer,draft}:Pro
         send(chunk.buffer as ArrayBuffer)
         quiet=voiced?0:quiet+1
         frames++
-        if(quiet>=28||frames>=2700){
+        if(quiet>=pause||frames>=2700){
           recording=false;finishing=true;volume=0
           send('end');guard(14000);setStatus('正在识别')
         }
@@ -119,7 +123,7 @@ export function VoiceCall({id,onConnection,question,disabled,onAnswer,draft}:Pro
       }
       const event=JSON.parse(data)
       if(event.event==='ready'){
-        connected=true;const started=Date.now();tick=window.setInterval(()=>{const elapsed=Math.floor((Date.now()-started)/1000);setSeconds(elapsed);if(elapsed%20===0)send('ping')},1000);play()
+        connected=true;const started=Date.now();if(!tick)tick=window.setInterval(()=>{const elapsed=Math.floor((Date.now()-started)/1000);setSeconds(elapsed);if(elapsed%20===0)send('ping')},1000);play()
       }else if(event.event==='playing'&&buffering){
         seq=event.seq
       }else if(event.event==='played'&&seq===event.seq){
@@ -157,16 +161,29 @@ export function VoiceCall({id,onConnection,question,disabled,onAnswer,draft}:Pro
       node.port.onmessage=e=>pack(e.data)
       audio.createMediaStreamSource(stream).connect(node)
       node.connect(audio.destination)
+      const openChannel=()=>{
+      if(ended)return
       const ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/api/interviews/'+id+'/voice')
       socket=ws;ws.binaryType='arraybuffer';guard(15000)
       ws.onopen=()=>send(getToken())
-      ws.onclose=()=>fail('语音连接已断开，可继续文字作答或重新接通。')
+      ws.onclose=event=>{
+        if(ended)return
+        const retry=connected&&!recording&&!finishing&&!waiting&&!partial&&event.code===1006&&reconnects<2
+        connected=false
+        if(!retry){fail('语音连接已断开，可继续文字作答或重新接通。');return}
+        stop();clearTimeout(timeout);pre=[];volume=0;reconnects++
+        setStatus('正在恢复连接')
+        reconnectTimer=window.setTimeout(openChannel,1000*reconnects)
+      }
       ws.onmessage=e=>{void receive(e.data).catch(()=>fail('音频暂不可用，已切回文字面试。'))}
+      }
+      openChannel()
     }catch{fail('无法启用语音，请检查麦克风权限和浏览器支持。可继续文字作答。')}
   }
   return <section className={'voice-call'+(status?' online':'')}>
     {!status?<><button type="button" className="secondary-button" disabled={disabled} onClick={connect}><Icon name="phone"/>接通语音</button>
-      <small>豆包处理语音，停顿后自动提交。本站不保存录音，挂断可转文字。</small></>:<>
+      <select aria-label="回答停顿时长" value={pause} onChange={e=>setPause(Number(e.target.value))}><option value={30}>停顿 1.2 秒</option><option value={45}>停顿 1.8 秒</option><option value={75}>停顿 3 秒</option></select>
+      <small>豆包处理语音，停顿后自动提交。本站不保存录音。</small></>:<>
       <div className="voice-state" role="status"><span className="signal"/>{muted?'已静音':status}　{String(Math.floor(seconds/60)).padStart(2,'0')}:{String(seconds%60).padStart(2,'0')}</div>
       <div className="header-actions"><button className="secondary-button" disabled={status==='正在接通'} onClick={()=>call.current?.mute(!muted)}>{muted?'取消静音':'静音'}</button>
       <button className="primary-button hangup" onClick={()=>call.current?.close()}>挂断</button></div>

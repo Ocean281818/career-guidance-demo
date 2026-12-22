@@ -4,7 +4,7 @@ import { Link, useOutletContext, useSearchParams } from 'react-router-dom'
 import { Icon } from '../components/Icon'
 import { PageState, RequestError } from '../components/PageState'
 import { apiFetch, type ApiUser } from '../lib/api'
-import { sections, dateLabel, downloadResume, errorMessage, generateResume, listResumes, listShares, listStudentJobs, listTeachers, revokeShare, saveResume, shareResume, type Resume, type ResumeShare, type StudentJob, type TeacherContact } from '../lib/student'
+import { getMatch, sections, dateLabel, downloadResume, errorMessage, generateResume, listResumes, listShares, listStudentJobs, listTeachers, revokeShare, saveResume, shareResume, type Resume, type ResumeShare, type StudentJob, type TeacherContact } from '../lib/student'
 
 function text(value: unknown) {
   return typeof value === 'string' ? value : ''
@@ -54,6 +54,8 @@ function ResumeEditor({ resume, user, onSave, onDirty }: { onDirty: (value: bool
   const [teacherId, setTeacherId] = useState(params.has('resume') ? params.get('teacher')||'' : '')
   const [review,setReview]=useState<Review>()
   const [reviewError,setReviewError]=useState('')
+  const [history,setHistory]=useState<(Resume&{saved:string})[]>()
+  const [single,setSingle]=useState<boolean>()
   const [sizeWarning,setSizeWarning]=useState('')
   const diagnose=async()=>{
     setBusy('review');setReviewError('')
@@ -95,7 +97,8 @@ function ResumeEditor({ resume, user, onSave, onDirty }: { onDirty: (value: bool
   useEffect(()=>{
     let current=true
     const timer=setTimeout(()=>{
-      apiFetch<{fits:boolean}>('/resumes/check',{method:'POST',body:JSON.stringify({...content,headline:content.headline||draft.title})}).then(r=>{
+      apiFetch<{fits:boolean;single?:boolean}>('/resumes/check',{method:'POST',body:JSON.stringify({...content,headline:content.headline||draft.title})}).then(r=>{
+        if(current)setSingle(!!r.single)
         if(current)setSizeWarning(r.fits?'':'内容超过 1.5 页，可保存草稿。导出或授权前请精简简介和项目。')
       }).catch(e=>{if(current)setSizeWarning(errorMessage(e))})
     },550)
@@ -113,7 +116,7 @@ function ResumeEditor({ resume, user, onSave, onDirty }: { onDirty: (value: bool
     setNotice('')
     try {
       const updated = await saveResume(resume.id,draft.title.trim(),content,resume.version)
-      setReview(undefined)
+      setReview(undefined);setHistory(undefined)
       setDraft(resumeDraft(updated))
       onSave(updated)
       if (shares.length) {
@@ -146,6 +149,10 @@ function ResumeEditor({ resume, user, onSave, onDirty }: { onDirty: (value: bool
     setShareError('')
     try {
       if (action === 'share') {
+        if(resume.job_id){
+          const match=await getMatch(resume.job_id)
+          if(['unknown','ineligible'].includes(match.time_status))throw Error(match.time_reasons.join(' ')+' 请补齐并确认符合时间要求后再授权。')
+        }
         await shareResume(resume.id, id, resume.version)
         setTeacherId('')
       } else {
@@ -171,16 +178,36 @@ function ResumeEditor({ resume, user, onSave, onDirty }: { onDirty: (value: bool
         {(Object.keys(dimensions) as (keyof typeof dimensions)[]).map(k=><p key={k}><strong>{dimensions[k]}</strong>　{review[k]}</p>)}
         {review.revisions.map((r,i)=>{
           const keep=()=>setReview({...review,revisions:review.revisions.filter((_,n)=>n!==i)})
-          const canApply=draft.summary===r.original||draft.projects.some(p=>p.detail===r.original)
+          const key=extraKeys.find(k=>draft[k]===r.original)
+          const canApply=!!key||draft.summary===r.original||draft.projects.some(p=>p.detail===r.original)
           return <div key={i} className="revision"><p>原句　{r.original}</p><p>建议　{r.suggestion}</p><p className="muted">{r.reason}</p>
           <div className="header-actions"><button className="primary-button" disabled={!!busy||!canApply} onClick={()=>{
-            if(draft.summary===r.original)setDraft({...draft,summary:r.suggestion})
+            if(key)setDraft({...draft,[key]:r.suggestion})
+            else if(draft.summary===r.original)setDraft({...draft,summary:r.suggestion})
             else setDraft({...draft,projects:draft.projects.map(p=>p.detail===r.original?{...p,detail:r.suggestion}:p)})
             keep();setPreview(false)
           }}>采纳到草稿</button><button className="text-button" onClick={keep}>忽略</button></div></div>
         })}
       </>}
     </section>
+    <div className="panel draft-tools">
+    <strong>{single===undefined?'正在检查篇幅':single?'符合一页 A4':sizeWarning?'请检查篇幅':'超过一页 · 仍可导出'}</strong>
+    {single===false&&<button disabled={dirty||!!busy} className="text-button" onClick={async()=>{
+      setBusy('compact');setReviewError('')
+      try{
+        const r=await apiFetch<Resume>('/resumes/'+resume.id+'/compact',{method:'POST'})
+        if(r.version!==resume.version)throw Error('版本已变更，请刷新')
+        setDraft(resumeDraft({...resume,content:r.content}));setReview(undefined);setNotice('已精简为一页草稿，部分素材可能省略，请核对全部项目后再保存。');setPreview(true)
+      }catch(e){setReviewError(errorMessage(e))}finally{setBusy('')}
+    }}>{busy==='compact'?'精简中…':'AI 精简至一页'}</button>}
+    <button disabled={!!busy} className="text-button" onClick={async()=>{
+      if(history){setHistory(undefined);return}
+      setBusy('history')
+      try{setHistory(await apiFetch('/resumes/'+resume.id+'/history'))}catch(e){setReviewError(errorMessage(e))}finally{setBusy('')}
+    }}>{history?'收起版本':'历史版本'}</button>
+    {dirty&&<button className="text-button" disabled={!!busy} onClick={()=>{if(confirm('放弃未保存的修改？')){setDraft(resumeDraft(resume));setNotice('')}}}>放弃草稿</button>}
+    {history&&<div className="history-list">{!history.length&&<p>还没有旧版本，保存修改后自动保留。</p>}{history.map(row=><button disabled={!!busy||dirty} key={row.version} className="secondary-button" onClick={()=>{setDraft(resumeDraft(row));setReview(undefined);setNotice('已载入历史草稿，保存后才会替换当前版本。')}}>载入 v{row.version} · {dateLabel(row.saved)} · {row.title}</button>)}</div>}
+    {dirty&&notice&&<p role="status">{notice}</p>}</div>
     {sizeWarning&&<p className="form-error" role="status">{sizeWarning}</p>}
     <div className="preview-toggle">
       <button className="secondary-button" aria-pressed={!preview} onClick={() => setPreview(false)}>编辑简历</button>
@@ -247,6 +274,7 @@ function ResumeEditor({ resume, user, onSave, onDirty }: { onDirty: (value: bool
       {resume.job_id && <>
         <p className="muted">确认简历后再分享。重新编辑会撤回旧版本的授权。撤回后，教师无法再次下载，已经下载的文件仍由对方保管。</p>
         {shareLoading && <p role="status" className="muted">正在读取可授权教师…</p>}
+        {shareError&&<Link className="text-button" to="/app/profile">检查实习时间</Link>}
         <RequestError message={shareError} retry={() => setShareAttempt(shareAttempt + 1)} />
         {!shareLoading && !shareError && !teachers.length && !shares.length && <p className="muted">此岗位暂无可授权教师。</p>}
         {!!availableTeachers.length && <form className="inline-form" onSubmit={e => { e.preventDefault(); void changeShare('share', Number(teacherId)) }}>
@@ -256,7 +284,7 @@ function ResumeEditor({ resume, user, onSave, onDirty }: { onDirty: (value: bool
           <button className="secondary-button" type="submit" disabled={!!busy || dirty || !availableTeachers.some(t=>String(t.id)===teacherId) || shareLoading}>确认授权</button>
         </form>}
         {shares.map(item => <div className="skill-line" key={item.teacher_id}>
-          <span>{item.display_name} · 已授权</span><button className="text-button" type="button" onClick={() => changeShare('revoke', item.teacher_id)} disabled={!!busy}>撤回授权</button>
+          <span>{item.display_name} · 已授权{item.time_status==='closed'?'（岗位已关闭）':['unknown','ineligible'].includes(item.time_status||'')?'（时间条件未满足，暂停下载）':''}</span><button className="text-button" type="button" onClick={() => changeShare('revoke', item.teacher_id)} disabled={!!busy}>撤回授权</button>
         </div>)}
       </>}
     </section>

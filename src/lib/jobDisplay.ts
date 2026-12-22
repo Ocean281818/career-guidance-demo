@@ -22,8 +22,13 @@ export function jobOption(job: JobApi) {
   return [title, companyName(job)].filter(Boolean).join(' · ')
 }
 
+export const earlyCareer = (job: JobApi) =>
+  jobKind(job)!=='sample' && /实习|校招|应届|intern\b|fresh grad/i.test(job.title)
+
 export function orderJobs<T extends JobApi>(jobs: T[]) {
   return [...jobs].sort((a, b) =>
+    Number(!!(a.expired||a.archived))-Number(!!(b.expired||b.archived)) ||
     Number(jobKind(a) === 'sample') - Number(jobKind(b) === 'sample') ||
+    Number(earlyCareer(b)) - Number(earlyCareer(a)) ||
     (b.source_date || '').localeCompare(a.source_date || ''))
 }

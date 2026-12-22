@@ -15,10 +15,11 @@ export type Profile = {
 }
 
 export type Match = {
+  has_profile?:boolean; preferences?:string[];unreported?:string[]
   score: number | null
   matched_skills: string[]
   missing_skills: string[]
-  breakdown?: {skill:string; level:number; target:number; explicit:boolean; project:boolean}[]
+  breakdown?: {skill:string; level:number; target:number; explicit:boolean; project:boolean;experience?:boolean}[]
   bonus?: string[]
   time_status: 'unspecified' | 'eligible' | 'ineligible' | 'unknown'
   time_reasons: string[]
@@ -37,7 +38,7 @@ export type Resume = {
 }
 
 export type TeacherContact = { id: number; display_name: string }
-export type ResumeShare = { teacher_id: number; display_name: string }
+export type ResumeShare = { time_status?:string;teacher_id: number; display_name: string }
 
 export type Message = {
   role: 'user' | 'assistant'
@@ -53,6 +54,7 @@ export type InterviewReport = {
 }
 
 export type Interview = {
+  mode?:string
   answers: number
   version: number
   id: number
@@ -72,7 +74,7 @@ const write = (method: string, body: unknown): RequestInit => ({ method, body: J
 export const getProfile = () => apiFetch<Profile>('/profile')
 export const saveProfile = (profile: Profile) => apiFetch<Profile>('/profile', write('PUT', profile))
 export const listStudentJobs = () => apiFetch<StudentJob[]>('/jobs')
-export const submitJob = (job: Pick<StudentJob, 'title' | 'company' | 'location' | 'description' | 'source_url'>) => apiFetch<StudentJob>('/jobs', write('POST', job))
+export const submitJob = (job: Pick<StudentJob, 'title' | 'company' | 'location' | 'description' | 'source_url'|'salary'|'deadline'>) => apiFetch<StudentJob>('/jobs', write('POST', job))
 export const getMatch = (jobId: number) => apiFetch<Match>('/jobs/' + jobId + '/match')
 export const listResumes = () => apiFetch<Resume[]>('/resumes')
 export const generateResume = (job_id: number | null, title: string) => apiFetch<Resume>('/resumes/generate', write('POST', { job_id, title }))
@@ -83,7 +85,7 @@ export const shareResume = (resumeId: number, teacher_id: number, version?: numb
 export const revokeShare = (resumeId: number, teacherId: number) => apiFetch('/resumes/' + resumeId + '/share/' + teacherId, { method: 'DELETE' })
 
 export const listInterviews = () => apiFetch<Interview[]>('/interviews')
-export const startInterview = (job_id: number | null, resume_id: number) => apiFetch<Interview>('/interviews', write('POST', { job_id, resume_id }))
+export const startInterview = (job_id: number | null, resume_id: number,mode:string) => apiFetch<Interview>('/interviews', write('POST', { job_id, resume_id, mode }))
 export const answerInterview = (id: number, answer: string, round: number, version:number, request_id:string) => apiFetch<Interview>('/interviews/' + id + '/turn', write('POST', { answer, round, version, request_id }))
 export const finishInterview = (id: number) => apiFetch<{ report: InterviewReport }>('/interviews/' + id + '/finish', { method: 'POST' })
 

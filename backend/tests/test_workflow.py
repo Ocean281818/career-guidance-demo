@@ -259,5 +259,103 @@ class WorkflowTests(unittest.TestCase):
                 self.assertEqual(ws.receive_json()["event"],"ready")
 
 
+    def test_pending_time_and_reinvitation(self):
+        tid,t=self.account("teacher",1)
+        sid,s=self.account("student",2)
+        path=f"/api/teacher/candidates/1/{sid}"
+        profile=dict(skills=[dict(name="Python",level=3)],extra=dict(discoverable=True))
+        self.client.put("/api/profile",json=profile,headers=s).raise_for_status()
+        self.assertEqual(self.client.post(path,headers=t).status_code,422)
+        rid=self.client.post("/api/resumes/generate",headers=s,json={"job_id":1}).json()["id"]
+        share=f"/api/resumes/{rid}/share"
+        self.assertEqual(self.client.post(share,json={"teacher_id":tid},headers=s).status_code,422)
+        profile["availability"]=dict(days_per_week=4,months=3)
+        self.client.put("/api/profile",json=profile,headers=s).raise_for_status()
+        self.client.post(path,headers=t).raise_for_status()
+        self.client.post(share,json={"teacher_id":tid},headers=s).raise_for_status()
+        self.client.delete(share+'/'+str(tid),headers=s).raise_for_status()
+        self.client.post(path,headers=t).raise_for_status()
+        self.assertEqual(len(self.client.get("/api/invitations",headers=s).json()),1)
+        self.ai_analyze.side_effect=HTTPException(503,"不可用")
+        job=self.client.post("/api/jobs",headers=s,json=dict(title="测试",description="等待分析的招聘岗位描述")).json()
+        self.assertFalse(self.client.get("/api/teacher/candidates/"+str(job["id"]),headers=t).json())
+
+    def test_class_privacy_and_guidance(self):
+        _,t=self.account("teacher",1)
+        _,other=self.account("teacher",2)
+        sid,s=self.account("student",3)
+        code=self.client.post("/api/classes",headers=t,json={"name":"课程"}).json()["code"]
+        path="/api/classes/1"
+        self.assertEqual(self.client.get(path,headers=other).status_code,404)
+        self.client.put("/api/profile",headers=s,json=dict(phone="private",projects=[dict(name="秘密")])).raise_for_status()
+        self.client.put("/api/target/1",headers=s).raise_for_status()
+        self.assertFalse(self.client.get(path,headers=t).json()["students"])
+        self.client.post("/api/classes/join",headers=s,json={"name":code}).raise_for_status()
+        stats=self.client.get(path,headers=t).json()
+        self.assertTrue(stats["gaps"])
+        self.assertNotIn("秘密",str(stats))
+        self.assertNotIn("private",str(stats))
+        note=path+f"/notes/{sid}"
+        self.assertEqual(self.client.put(note,headers=other,json={"text":"wrong"}).status_code,404)
+        self.client.put(note,headers=t,json={"text":"加油"}).raise_for_status()
+        self.assertEqual(self.client.get("/api/classes",headers=s).json()[0]["note"],"加油")
+        self.client.delete(path,headers=s).raise_for_status()
+        self.assertFalse(self.client.get(path,headers=t).json()["students"])
+
+    def test_assessment_stage_and_story(self):
+        _,s=self.account("student",1)
+        _,o=self.account("student",2)
+        _,a=self.account("alumni",3)
+        story=dict(direction="软件测试",destination="测试团队",journey="大学期间主要做了三组项目",advice="记录实践")
+        self.assertEqual(self.client.put("/api/stories",headers=s,json=story).status_code,403)
+        self.client.put("/api/stories",headers=a,json=story).raise_for_status()
+        self.assertFalse(self.client.get("/api/stories",headers=s).json()[0]["mine"])
+        self.client.delete("/api/stories",headers=a).raise_for_status()
+        quiz=dict(topic="Python",answers=[1,0,2,0])
+        self.assertEqual(self.client.post("/api/assess",headers=s,json=quiz).json()["score"],4)
+        self.assertFalse(self.client.get("/api/assess",headers=o).json()["history"])
+        self.client.put("/api/target/1",headers=s).raise_for_status()
+        with patch.object(main.ai_service,"complete",new_callable=AsyncMock,return_value=None):
+            stage=self.client.post("/api/target/1/stage",headers=s).json()["stages"][0]
+            self.assertEqual(self.client.post("/api/target/1/stage",headers=s).status_code,409)
+            path=f"/api/stages/{stage['id']}/proof"
+            self.assertEqual(self.client.post(path,headers=o,json=dict(week=0,text="练习一")).status_code,409)
+            for n in range(4):
+                self.client.post(path,headers=s,json=dict(week=n,text="提交练习")).raise_for_status()
+            stages=self.client.post("/api/target/1/stage",headers=s).json()["stages"]
+            self.assertEqual(len(stages),2)
+            self.assertEqual(len(stages[1]["proof"]),4)
+
+    def test_resume_history_compact_and_review_limit(self):
+        _,s=self.account("student",1)
+        _,o=self.account("student",2)
+        r=self.client.post("/api/resumes/generate",headers=s,json={}).json()
+        path="/api/resumes/"+str(r["id"])
+        summary="简"*1200
+        main.Revision(original=summary,suggestion="简介",reason="精简")
+        r["content"].update(summary=summary,extras={"internships":"校"*1000})
+        self.client.put(path,headers=s,json={"content":r["content"]}).raise_for_status()
+        self.assertEqual(self.client.get(path+"/history",headers=o).status_code,404)
+        self.assertEqual(self.client.get(path+"/history",headers=s).json()[0]["version"],1)
+        with patch.object(main.ai_service,"complete",new_callable=AsyncMock,return_value=None):
+            draft=self.client.post(path+"/compact",headers=s).json()
+            self.assertTrue(self.client.post("/api/resumes/check",headers=s,json=draft["content"]).json()["single"])
+        self.assertEqual(self.client.get("/api/resumes",headers=s).json()[0]["content"]["summary"],summary)
+
+    def test_job_library_and_management(self):
+        _,s=self.account("student",1)
+        jobs=self.client.get("/api/jobs",headers=s).json()
+        self.assertGreaterEqual(sum(j["data_kind"]=="public" and bool(j["source_url"]) for j in jobs),50)
+        self.assertTrue(all(j["analysis"]["advice"] for j in jobs))
+        self.client.put("/api/jobs/1/save?saved=true",headers=s).raise_for_status()
+        self.assertTrue(self.client.get("/api/jobs",headers=s).json()[-1]["saved"])
+        path="/api/jobs/1/archive?archived=true"
+        self.assertEqual(self.client.put(path,headers=s).status_code,403)
+        self.client.put(path,headers=self.admin).raise_for_status()
+        self.assertNotIn(1,[j["id"] for j in self.client.get("/api/jobs",headers=s).json()])
+        self.assertEqual(self.client.get("/api/admin/usage",headers=s).status_code,403)
+        self.assertNotIn("username",self.client.get("/api/admin/usage",headers=self.admin).text)
+
+
 if __name__ == "__main__":
     unittest.main()

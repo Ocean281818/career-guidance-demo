@@ -78,5 +78,14 @@ class ContractTests(unittest.TestCase):
         self.assertLess(check(4,[])["score"],check(4,[dict(name="Python课程",detail="")])["score"])
 
 
+    def test_negative_project_and_skill_options(self):
+        job={"required_skills":["Python或C++"]}
+        result=compare_profile(job,dict(projects=[dict(detail="本项目未使用 Python")]))
+        self.assertEqual(result["score"],0)
+        self.assertFalse(result["breakdown"][0]["project"])
+        profile=dict(skills=[dict(name="Python",level=3)],projects=[dict(detail="使用 Python 实现脚本")])
+        self.assertEqual(compare_profile(job,profile)["score"],90)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -40,7 +40,7 @@ def explicit_time_requirements(description: str) -> dict[str, int]:
         positive = []
         for expression in expressions:
             for match in re.finditer(expression, text):
-                after = text[match.end():match.end() + 10]
+                after = text[match.end() : match.end() + 10]
                 if re.match(r"\s*(?:以上|起)?\s*(?:者)?\s*优先", after):
                     continue
                 raw = match.group(1)
@@ -53,6 +53,28 @@ def explicit_time_requirements(description: str) -> dict[str, int]:
     return matches
 
 
+def _evidence(text: str, key: str) -> bool:
+    # Only consider local, affirmative mentions. A keyword still isn't proof of mastery.
+    token = re.compile(r"(?<![a-z0-9])" + re.escape(key) + r"(?![a-z0-9])")
+    negative = re.compile(
+        r"没|未|无|不|并非|缺乏|放弃|计划|打算|拟用|待学|准备学习|\b(?:no|not|never|without|didn't|haven't)\b"
+    )
+    for clause in re.split(r"[，,。；;！？!?\n]|但是|而是|但用", unicodedata.normalize("NFKC", text).casefold()):
+        if token.search(clause) and not negative.search(clause):
+            return True
+    return False
+
+
+def alternatives(skill: str) -> list[str]:
+    # "或" encodes alternatives, while terms such as CI/CD form one label.
+    key = _skill_key(skill)
+    return (
+        ["c", "c++", "c语言", "c/c++"]
+        if key == "c/c++"
+        else [k.strip() for k in key.split("或") if k.strip()] or [key]
+    )
+
+
 def compare_profile(analysis: dict[str, Any], profile: dict[str, Any]) -> dict[str, Any]:
     levels = {
         _skill_key(skill["name"]): skill["level"]
@@ -61,24 +83,44 @@ def compare_profile(analysis: dict[str, Any], profile: dict[str, Any]) -> dict[s
     }
     availability = profile.get("availability") or {}
     required = _required_skills(analysis)
-    expectations = {_skill_key(k):v for k,v in analysis.get("levels",{}).items()}
-    projects = " ".join(p.get("name","")+" "+p.get("detail","") for p in profile.get("projects",[])).casefold()
+    expectations = {_skill_key(k): v for k, v in analysis.get("levels", {}).items()}
+    projects = "\n".join(
+        p.get("name", "") + " " + p.get("detail", "") for p in profile.get("projects", [])
+    ).casefold()
+    extra = profile.get("extra") or {}
+    experience = "\n".join(extra.get(k, "") for k in ("internships", "awards", "portfolio"))
     breakdown = []
     for skill in required:
         key = _skill_key(skill)
-        target = expectations.get(key,3)
-        level = levels.get(key,0)
-        evidence = bool(re.search(r"(?<![a-z0-9])"+re.escape(key)+r"(?![a-z0-9])",projects))
-        breakdown.append({"skill":skill,"level":level,"target":target,"explicit":key in expectations,"project":evidence})
+        target = expectations.get(key, 3)
+        options = list(dict.fromkeys([key, *alternatives(key)]))
+        level = max(levels.get(k, 0) for k in options)
+        evidence = any(_evidence(projects, k) for k in options)
+        breakdown.append(
+            {
+                "skill": skill,
+                "level": level,
+                "target": target,
+                "explicit": key in expectations,
+                "project": evidence,
+                "experience": any(_evidence(experience, k) for k in options),
+            }
+        )
     matched = [r["skill"] for r in breakdown if r["level"] >= r["target"]]
     missing = [r["skill"] for r in breakdown if r["level"] < r["target"]]
-    preferred = analysis.get("preferred_skills",[])
-    bonus = [s for s in preferred if levels.get(_skill_key(s),0)>=2]
+    preferred = analysis.get("preferred_skills", [])
+    bonus = [s for s in preferred if levels.get(_skill_key(s), 0) >= 2]
     score = None
     if required:
-        core = sum(min(1,r["level"]/r["target"]) for r in breakdown)/len(required)
-        project = sum(r["project"] for r in breakdown)/len(required)
-        score = round(100*((.75 if preferred else .85)*core + .15*project + .1*len(bonus)/max(1,len(preferred))))
+        core = sum(min(1, r["level"] / r["target"]) for r in breakdown) / len(required)
+        project = sum(r["project"] for r in breakdown) / len(required)
+        practice = sum(r["experience"] for r in breakdown) / len(required)
+        score = round(
+            (60 if preferred else 70) * core
+            + 20 * project
+            + 10 * practice
+            + 10 * len(bonus) / max(1, len(preferred))
+        )
 
     reasons = []
     if not analysis:
@@ -113,9 +155,18 @@ def compare_profile(analysis: dict[str, Any], profile: dict[str, Any]) -> dict[s
         time_status = "unspecified"
         reasons.append("企业未明确最低实习时间，请与招聘方确认。")
 
-    suggestion = f"优先补充 {missing[0]}，完成一个相关练习并记录过程。" if missing else "补充可核实的项目成果，为面试准备一个完整案例。"
+    unreported = [r["skill"] for r in breakdown if not r["level"]]
+    suggestion = (
+        f"优先补充 {missing[0]}，完成一个相关练习并记录过程。"
+        if missing
+        else "补充可核实的项目成果，为面试准备一个完整案例。"
+    )
     return {
-        "score": score, "breakdown": breakdown, "bonus": bonus,
+        "has_profile": bool(levels or projects.strip() or experience.strip()),
+        "unreported": unreported,
+        "score": score,
+        "breakdown": breakdown,
+        "bonus": bonus,
         "matched_skills": matched,
         "missing_skills": missing,
         "time_status": time_status,

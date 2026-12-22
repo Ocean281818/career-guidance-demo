@@ -7,7 +7,7 @@ import secrets
 import sqlite3
 from collections.abc import Iterator
 from contextlib import asynccontextmanager
-from datetime import datetime, timezone
+from datetime import datetime, timezone, date, timedelta
 from io import BytesIO
 from pathlib import Path
 from typing import Any
@@ -20,6 +20,7 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ValidationError, Field
 
 from .calls import audio_socket
+from . import learning
 from .ai import AIError, ai_service, _context
 from .config import settings, validate_production_settings
 from .db import database_path, get_db, init_db
@@ -74,17 +75,24 @@ def _bootstrap() -> None:
             job = ("计算机视觉算法实习生", "示例企业", "参与视觉模型训练与推理服务优化。需使用 Python、PyTorch，每周至少 4 天，持续 3 个月。", "上海")
             analysis = {"required_skills": ["Python", "PyTorch"], "days_per_week": 4, "minimum_months": 3, "summary": "演示岗位，仅用于体验。"}
             db.execute(
-                "INSERT INTO jobs(title, company, description, location, analysis_json, created_by) VALUES (?, ?, ?, ?, ?, ?)",
+                "INSERT INTO jobs(title, company, description, location, analysis_json, created_by,data_kind) VALUES (?, ?, ?, ?, ?, ?,'demo_template')",
                 (*job, _json(analysis), admin_id),
             )
         seed_path = Path(__file__).with_name("jobs_seed.json")
         if seed_path.is_file():
             for item in json.loads(seed_path.read_text(encoding="utf-8")):
                 exists = db.execute(
-                    "SELECT 1 FROM jobs WHERE title = ? AND company = ?",
+                    "SELECT * FROM jobs WHERE title = ? AND company = ?",
                     (item["title"], item["company"]),
                 ).fetchone()
                 if exists:
+                    if exists["created_by"]==admin_id and exists["revision"]==1 and exists["description"]==item["description"]:
+                        old=json.loads(exists["analysis_json"])
+                        if not old.get("advice"):
+                            enriched={**item["analysis"],**old}
+                            for key in ("responsibilities","advice","evidence","education","experience"):
+                                if not old.get(key): enriched[key]=item["analysis"].get(key,old.get(key,[] if key=="evidence" else ""))
+                            db.execute("UPDATE jobs SET analysis_json=? WHERE id=?",(_json(enriched),exists["id"]))
                     continue
                 db.execute(
                     """
@@ -257,13 +265,29 @@ def me(user: dict[str, Any] = Depends(current_user)) -> dict[str, Any]:
     return user
 
 
+def _job_info(row):
+    job=_serialize(row)
+    today=datetime.now(timezone(timedelta(hours=8))).date().isoformat()
+    job["expired"]=bool(job.get("deadline") and job["deadline"]<today)
+    return job
+
+
+def _check_date(value):
+    if value:
+        try:
+            if date.fromisoformat(value).isoformat()==value: return
+        except ValueError:
+            pass
+        raise HTTPException(422,"请填写有效的截止日期")
+
+
 def _job(db: sqlite3.Connection, job_id: int | None) -> dict[str, Any]:
     if job_id is None:
         return {}
     row = db.execute("SELECT * FROM jobs WHERE id = ?", (job_id,)).fetchone()
     if row is None:
         raise HTTPException(status_code=404, detail="岗位不存在")
-    return _serialize(row)
+    return _job_info(row)
 
 
 def _job_model_data(job: dict[str, Any]) -> dict[str, Any]:
@@ -271,17 +295,64 @@ def _job_model_data(job: dict[str, Any]) -> dict[str, Any]:
 
 
 @app.get("/api/jobs")
-def list_jobs(_: dict[str, Any] = Depends(current_user)) -> list[dict[str, Any]]:
+def list_jobs(user: dict[str, Any] = Depends(current_user)) -> list[dict[str, Any]]:
     with get_db() as db:
-        return [_serialize(row) for row in db.execute("SELECT * FROM jobs ORDER BY id DESC")]
+        saved={r[0] for r in db.execute("SELECT job FROM bookmarks WHERE student=?",(user["id"],))}
+        return [{**_job_info(r),"saved":r["id"] in saved} for r in db.execute(
+            "SELECT * FROM jobs WHERE archived=0 OR created_by=? OR ?='admin' ORDER BY id DESC",(user["id"],user["role"]))]
+
+
+class JobEdit(JobCreate):
+    revision: int = Field(ge=1)
+
+
+@app.put("/api/jobs/{job_id}")
+def edit_job(job_id:int, request:JobEdit,user=Depends(current_user)):
+    _check_date(request.deadline)
+    with get_db() as db:
+        db.execute("BEGIN IMMEDIATE")
+        job=_job(db,job_id)
+        if user["role"]!="admin" and (job["created_by"]!=user["id"] or job["archived"]):
+            raise HTTPException(403,"无权修改该岗位")
+        if job["revision"]!=request.revision: raise HTTPException(409,"岗位已更新，请刷新")
+        changed=any(job[k]!=getattr(request,k) for k in ("title","company","description","location"))
+        if changed and job["data_kind"]!="user":
+            raise HTTPException(422,"预置岗位保留来源快照，仅可调整薪资、截止日期或下架")
+        db.execute("""UPDATE jobs SET title=?,company=?,description=?,location=?,source_url=?,salary=?,deadline=?,
+                   analysis_json=?,revision=revision+1 WHERE id=?""",
+                   (request.title,request.company,request.description,request.location,
+                    request.source_url if job["data_kind"]=="user" else job["source_url"],request.salary,request.deadline,
+                    _json({} if changed else job["analysis"]),job_id))
+        if changed and db.execute("SELECT 1 FROM resumes WHERE job_id=? UNION ALL SELECT 1 FROM nominations WHERE job_id=? UNION ALL SELECT 1 FROM targets WHERE job=?",(job_id,job_id,job_id)).fetchone():
+            raise HTTPException(409,"岗位已有投递、简历或成长计划关联，请新建岗位并请管理员下架旧岗位")
+        _activity(db,user["id"],"edit_job",job_id=job_id)
+        return _job(db,job_id)
+
+
+@app.put("/api/jobs/{job_id}/archive")
+def archive(job_id:int,archived:bool,user=Depends(admin_only)):
+    with get_db() as db:
+        db.execute("UPDATE jobs SET archived=?,revision=revision+1 WHERE id=?",(archived,job_id))
+        _activity(db,user["id"],"archive_job",job_id=job_id)
+        return _job(db,job_id)
+
+
+@app.put("/api/jobs/{job_id}/save")
+def bookmark(job_id:int,saved:bool,user=Depends(student_only)):
+    with get_db() as db:
+        job=_job(db,job_id)
+        if job["archived"]: raise HTTPException(404,"岗位已下架")
+        db.execute("INSERT OR IGNORE INTO bookmarks VALUES(?,?)" if saved else "DELETE FROM bookmarks WHERE student=? AND job=?",(user["id"],job_id))
+        return {"saved":saved}
 
 
 @app.post("/api/jobs")
 async def create_job(request: JobCreate, user: dict[str, Any] = Depends(current_user)) -> dict[str, Any]:
+    _check_date(request.deadline)
     with get_db() as db:
         job_id = db.execute(
-            "INSERT INTO jobs(title, company, description, location, source_url, created_by) VALUES (?, ?, ?, ?, ?, ?)",
-            (request.title, request.company, request.description, request.location, request.source_url, user["id"]),
+            "INSERT INTO jobs(title, company, description, location, source_url, created_by, salary, deadline) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+            (request.title, request.company, request.description, request.location, request.source_url, user["id"],request.salary,request.deadline),
         ).lastrowid
         _activity(db, user["id"], "create_job", job_id=job_id)
     try:
@@ -303,9 +374,13 @@ async def analyze_job(job_id: int, user: dict[str, Any] = Depends(current_user))
     result = await ai_service.analyze_job(_json(remove_contacts(source)))
     analysis = _ai_data(JobAnalysis, result)
     analysis["evidence"] = [line for line in analysis["evidence"] if line and line in job["description"]]
+    if job["data_kind"]!="user":
+        for key in ("required_skills","preferred_skills","days_per_week","minimum_months"):
+            if job["analysis"].get(key): analysis[key]=job["analysis"][key]
     analysis.update(explicit_time_requirements(job["description"]))
     with get_db() as db:
-        db.execute("UPDATE jobs SET analysis_json = ? WHERE id = ?", (_json(analysis), job_id))
+        if not db.execute("UPDATE jobs SET analysis_json = ? WHERE id = ? AND revision=?", (_json(analysis), job_id,job["revision"])).rowcount:
+            raise HTTPException(409,"岗位已更新，请刷新后重新分析")
         _activity(db, user["id"], "analyze_job", job_id=job_id)
     return analysis
 
@@ -353,7 +428,15 @@ def update_profile(request: ProfileUpdate, user: dict[str, Any] = Depends(studen
 def match_job(job_id: int, user: dict[str, Any] = Depends(student_only)) -> dict[str, Any]:
     with get_db() as db:
         job = _job(db, job_id)
-        result = compare_profile(job["analysis"], _profile(db, user["id"]))
+        profile=_profile(db,user["id"])
+        result = compare_profile(job["analysis"],profile)
+        extra=profile["extra"]
+        result["preferences"]=[]
+        for label,key,field in (("城市","city","location"),("方向","target","title"),("兴趣","interests","description")):
+            values=[v.strip() for v in re.split(r"[、，,;/；]",extra.get(key,"")) if v.strip()]
+            if values and job[field]:
+                hit=any(v.casefold() in job[field].casefold() for v in values)
+                result["preferences"].append(label+("关键词一致" if hit else "需核对"))
         _activity(db, user["id"], "match_job", job_id=job_id)
     return result
 
@@ -363,6 +446,14 @@ def list_job_teachers(job_id: int, _: dict[str, Any] = Depends(student_only)) ->
     with get_db() as db:
         _job(db, job_id)
         return [dict(row) for row in db.execute("SELECT id, display_name FROM users WHERE role = 'teacher' ORDER BY display_name, id")]
+
+
+def _sync_invites(db, student_id, job_id):
+    # Editing or revoking one of several shared versions must not withdraw the others.
+    db.execute("""DELETE FROM nominations WHERE student_id=? AND job_id=? AND status='shared'
+        AND NOT EXISTS (SELECT 1 FROM resume_shares s JOIN resumes r ON r.id=s.resume_id
+        WHERE s.teacher_id=nominations.teacher_id AND s.job_id=nominations.job_id
+        AND r.student_id=nominations.student_id AND s.resume_version=r.version)""",(student_id,job_id))
 
 
 def _owned_resume(db: sqlite3.Connection, resume_id: int, student_id: int) -> dict[str, Any]:
@@ -426,11 +517,14 @@ def update_resume(resume_id: int, request: ResumeUpdate, user: dict[str, Any] = 
         title = request.title if request.title is not None else resume["title"]
         if content == resume["content"] and title == resume["title"]:
             return resume
+        db.execute("INSERT INTO resume_history(resume,version,title,content) VALUES(?,?,?,?)",
+                   (resume_id,resume["version"],resume["title"],_json(resume["content"])))
         db.execute(
             "UPDATE resumes SET title = ?, content_json = ?, updated_at = CURRENT_TIMESTAMP, version = version + 1 WHERE id = ?",
             (title, _json(content), resume_id),
         )
         db.execute("DELETE FROM resume_shares WHERE resume_id = ?", (resume_id,))
+        _sync_invites(db,user["id"],resume["job_id"])
         _activity(db, user["id"], "update_resume", resume_id=resume_id)
         return _owned_resume(db, resume_id, user["id"])
 
@@ -439,7 +533,10 @@ def update_resume(resume_id: int, request: ResumeUpdate, user: dict[str, Any] = 
 def list_resume_shares(resume_id: int, user: dict[str, Any] = Depends(student_only)) -> list[dict[str, Any]]:
     with get_db() as db:
         resume = _owned_resume(db, resume_id, user["id"])
-        return [dict(row) for row in db.execute(
+        job=_job(db,resume["job_id"])
+        match = compare_profile(job.get("analysis",{}),_profile(db,user["id"]))
+        if job.get("expired") or job.get("archived"):match["time_status"]="closed"
+        return [{**dict(row),"time_status":match["time_status"]} for row in db.execute(
             """
             SELECT s.teacher_id, u.display_name, s.created_at
             FROM resume_shares s JOIN users u ON u.id = s.teacher_id
@@ -461,6 +558,14 @@ def share_resume(resume_id: int, request: ShareRequest, user: dict[str, Any] = D
             raise HTTPException(status_code=400, detail="请先生成针对指定岗位的简历")
         if not db.execute("SELECT 1 FROM users WHERE id = ? AND role = 'teacher'", (request.teacher_id,)).fetchone():
             raise HTTPException(status_code=404, detail="教师账号不存在")
+        job = _job(db,job_id)
+        match = compare_profile(job["analysis"],_profile(db,user["id"]))
+        if not db.execute("SELECT 1 FROM student_profiles WHERE user_id=?",(user["id"],)).fetchone():
+            raise HTTPException(422,"请先保存个人资料，再授权简历")
+        if match["time_status"] == "unknown" or not job["analysis"].get("required_skills"):
+            raise HTTPException(422,"请先完成岗位分析并补齐个人资料里的实习时间，再授权")
+        if job.get("archived") or job.get("expired"):
+            raise HTTPException(409,"该岗位已下架")
         _pdf(resume, user["display_name"])
         db.execute(
             "INSERT OR IGNORE INTO resume_shares(resume_id, teacher_id, job_id, resume_version) VALUES (?, ?, ?, ?)",
@@ -468,14 +573,16 @@ def share_resume(resume_id: int, request: ShareRequest, user: dict[str, Any] = D
         )
         db.execute("UPDATE nominations SET status='shared' WHERE student_id=? AND teacher_id=? AND job_id=?", (user["id"],request.teacher_id,job_id))
         _activity(db, user["id"], "share_resume", resume_id=resume_id, teacher_id=request.teacher_id, job_id=job_id)
-    return {"ok": True, "resume_id": resume_id, "teacher_id": request.teacher_id, "version": resume["version"]}
+    return {"ok": True, "resume_id": resume_id, "teacher_id": request.teacher_id, "version": resume["version"],"time_status":match["time_status"]}
 
 
 @app.delete("/api/resumes/{resume_id}/share/{teacher_id}")
 def revoke_share(resume_id: int, teacher_id: int, user: dict[str, Any] = Depends(student_only)) -> dict[str, Any]:
     with get_db() as db:
-        _owned_resume(db, resume_id, user["id"])
+        db.execute("BEGIN IMMEDIATE")
+        resume = _owned_resume(db, resume_id, user["id"])
         db.execute("DELETE FROM resume_shares WHERE resume_id = ? AND teacher_id = ?", (resume_id, teacher_id))
+        _sync_invites(db,user["id"],resume["job_id"])
         _activity(db, user["id"], "revoke_resume", resume_id=resume_id, teacher_id=teacher_id)
     return {"ok": True}
 
@@ -505,13 +612,14 @@ def _teacher_candidates(db: sqlite3.Connection, teacher_id: int, job_id: int | N
         """
         SELECT r.id AS resume_id, r.title AS resume_title, r.content_json, r.version, r.job_id,
                j.title AS job_title, j.analysis_json, u.id AS student_id, u.display_name,
-               p.major, p.grade, p.skills_json, p.availability_json, p.projects_json
+               p.major, p.grade, p.skills_json, p.availability_json, p.projects_json, p.extra_json
         FROM resume_shares s
         JOIN resumes r ON r.id = s.resume_id AND r.job_id = s.job_id AND r.version = s.resume_version
         JOIN jobs j ON j.id = r.job_id
         JOIN users u ON u.id = r.student_id AND u.role = 'student'
         JOIN student_profiles p ON p.user_id = u.id
-        WHERE s.teacher_id = ? AND (? IS NULL OR j.id = ?)
+        WHERE j.archived=0 AND (j.deadline='' OR j.deadline>=date('now','+8 hours'))
+        AND s.teacher_id = ? AND (? IS NULL OR j.id = ?)
         ORDER BY r.updated_at DESC, r.id DESC
         """,
         (teacher_id, job_id, job_id),
@@ -520,7 +628,8 @@ def _teacher_candidates(db: sqlite3.Connection, teacher_id: int, job_id: int | N
         candidate = _serialize(row)
         match = compare_profile(candidate.pop("analysis"), candidate)
         candidate.pop("projects",None)
-        if match["time_status"] in ("eligible","unspecified"):
+        candidate.pop("extra",None)
+        if match["time_status"] in ("eligible","unspecified") and match["score"] is not None:
             yield {**candidate, **match}
 
 
@@ -587,7 +696,7 @@ def _answered(messages):
 
 def _interview_result(row: sqlite3.Row) -> dict[str, Any]:
     result = _serialize(row)
-    result.pop("context", None)
+    result["mode"]=result.pop("context", {}).get("mode","综合面试")
     result["answers"] = _answered(result["messages"])
     result["version"] = len(result["messages"])
     result["round"] = min(1 + result["answers"], MAX_INTERVIEW_ANSWERS)
@@ -613,7 +722,7 @@ async def create_interview(request: InterviewCreate, user: dict[str, Any] = Depe
             elif resume_job is not None and job_id != resume_job:
                 raise HTTPException(status_code=422, detail="请选择与简历对应的岗位")
         job = _job(db, job_id)
-        context = {"job": _job_model_data(job)}
+        context = {"job": _job_model_data(job),"mode":request.mode}
         if resume:
             context["resume"] = remove_contacts(ResumeContent.model_validate(resume["content"]).model_dump(exclude={"contact"}))
         else:
@@ -852,7 +961,6 @@ def admin_settings(user: dict[str, Any] = Depends(admin_only)) -> dict[str, Any]
 
 @app.put("/api/admin/settings")
 def update_settings(request: SettingUpdate, user: dict[str, Any] = Depends(admin_only)) -> dict[str, Any]:
-    current = _ai_settings()
     if request.base_url is not None and request.base_url.rstrip("/") != settings.sub2api_base_url:
         raise HTTPException(status_code=422, detail="首版只允许使用服务器配置的 Sub2API 地址")
     with get_db() as db:
@@ -897,8 +1005,8 @@ class Roadmap(BaseModel):
 
 class GrowthState(BaseModel):
     direction: str = Field(default="",max_length=60)
-    progress: dict[str,dict[str,str]] = Field(default_factory=dict,max_length=10)
-    routes: dict[str,Roadmap] = Field(default_factory=dict,max_length=10)
+    progress: dict[str,dict[str,str]] = Field(default_factory=dict,max_length=12)
+    routes: dict[str,Roadmap] = Field(default_factory=dict,max_length=12)
 
 
 class GrowthRequest(BaseModel):
@@ -908,7 +1016,7 @@ class GrowthRequest(BaseModel):
 
 
 class Revision(BaseModel):
-    original: str = Field(max_length=1000)
+    original: str = Field(max_length=1200)
     suggestion: str = Field(max_length=1000)
     reason: str = Field(max_length=500)
 
@@ -943,22 +1051,62 @@ async def review_resume(resume_id:int,user=Depends(student_only)):
     summary=content.get("summary","")
     review = await _ask(Diagnosis,
         "按岗位要求诊断简历，返回中文 JSON：completeness完整性、relevance岗位相关、contribution个人贡献、evidence成果证据、expression表达，均为简短评语字符串。"
-        "revisions 最多四条，每项为{original,suggestion,reason}。original 必须逐字引用 summary 或一个项目 detail 的完整原文。suggestion 是仅重写这段的完整替代文本，禁止虚构数字、成果和经历。缺失证据在 reason 中提示补充。",
+        "revisions 最多四条，每项为{original,suggestion,reason}。original 必须逐字引用 summary、extras 内的 internships、awards、portfolio 或一个项目 detail 的完整原文。suggestion 是仅重写这段的完整替代文本，禁止虚构数字、成果和经历。缺失证据在 reason 中提示补充。",
         {"resume":content,"job":_job_model_data(job)},
         dict(completeness="演示诊断，请核对教育和项目经历。",relevance="对照岗位关键词检查技能。",contribution="说明本人负责的工作。",
              evidence="补充可核实的验证结果。",expression="用动词描述行动。",
              revisions=[dict(original=summary,suggestion=summary.replace("基于个人资料生成的岗位定制简历，请核对后使用。","求职方向为"+content.get("headline","")+"。"),reason="突出求职目标。")] if summary else []))
-    accepted = [summary]+[p.get("detail","") for p in content.get("projects",[])]
+    accepted = [summary]+[content.get("extras",{}).get(k,"") for k in ("internships","awards","portfolio")]+[p.get("detail","") for p in content.get("projects",[])]
     review["revisions"]=[r for r in review["revisions"] if r["original"].strip() and accepted.count(r["original"])==1
                           and r["suggestion"].strip() and r["suggestion"]!=r["original"]]
     return {**review,"version":resume["version"]}
 
 
+def _fits_one(resume,name):
+    try:
+        render_resume_pdf(resume,name,one_page=True)
+        return True
+    except ResumeOverflow:
+        return False
+
+
+@app.post("/api/resumes/{rid}/compact")
+async def compact(rid:int,user=Depends(student_only)):
+    with get_db() as db:
+        resume=_owned_resume(db,rid,user["id"])
+        job=_job(db,resume["job_id"])
+    original=ResumeContent.model_validate(resume["content"]).model_dump()
+    if _fits_one(resume,user["display_name"]):
+        return {"version":resume["version"],"content":original}
+    safe={k:v for k,v in original.items() if k not in ("contact","education")}
+    candidate=await _ask(ResumeContent,
+        "将简历精简到一页。保留事实与原项目名，不增添经历或数字。返回 headline,summary(80字内),skills(原技能名称数组),projects(最多两项{name,detail}，各90字内),extras(对象，含internships、awards、portfolio，各60字以内)。按目标岗位取舍。",
+        {"resume":safe,"job":_job_model_data(job)},safe)
+    # Preserve exact user identifiers. Never save or share the condensed draft automatically.
+    allowed={p["name"] for p in original["projects"]}
+    projects=[p for p in candidate["projects"] if p["name"] in allowed]
+    original["projects"]=(projects or original["projects"])[:2]
+    if candidate["summary"]:original["summary"]=candidate["summary"]
+    for k in ("internships","awards","portfolio"):
+        if original["extras"][k] and candidate["extras"][k] and "[联系方式]" not in candidate["extras"][k]:
+            original["extras"][k]=candidate["extras"][k]
+    for limit in (180,100,60,34,20):
+        def shorten(v):
+            return v if len(v)<=limit else v[:limit-1].rstrip()+"…"
+        draft={**original,"summary":shorten(original["summary"]),"skills":original["skills"][:min(10,limit//10)],
+               "projects":[dict(p,detail=shorten(p["detail"])) for p in original["projects"][:1 if limit<60 else 2]],
+               "extras":{k:shorten(v) for k,v in original["extras"].items()}}
+        if _fits_one({"title":resume["title"],"content":draft},user["display_name"]):
+            return {"version":resume["version"],"content":draft}
+    raise HTTPException(422,"无法在保留基本信息的同时缩至一页，请先精简标题、联系方式或教育背景")
+
+
 @app.post("/api/resumes/check")
 def check_pdf(content:ResumeContent,user=Depends(student_only)):
     try:
-        render_resume_pdf({"content":content.model_dump(),"title":"简历"},user["display_name"])
-        return {"fits":True}
+        resume={"content":content.model_dump(),"title":"简历"}
+        render_resume_pdf(resume,user["display_name"])
+        return {"fits":True,"single":_fits_one(resume,user["display_name"])}
     except ResumeOverflow:
         return {"fits":False}
 
@@ -985,7 +1133,7 @@ def save_growth(state:GrowthState,user=Depends(student_only)):
     return data
 
 
-TRACKS=["计算机视觉","大模型应用","数据分析","AI 产品","后端开发","机器人感知"]
+TRACKS=["自然语言处理","推荐系统","前端开发","移动开发","软件测试","嵌入式开发","计算机视觉","大模型应用","数据分析","AI 产品","后端开发","机器人感知"]
 
 
 @app.post("/api/growth/suggest")
@@ -1013,52 +1161,379 @@ async def roadmap(req:GrowthRequest,user=Depends(student_only)):
         dict(weeks=[dict(title=s,task="为"+s+"完成一次小实验",result="提交实验结果及一条改进记录") for s in (req.skills*4)[:4]]))
 
 
-def _discoverable(db,job,student_id=None):
-    rows=db.execute("""SELECT u.id,u.display_name,p.* FROM users u JOIN student_profiles p ON p.user_id=u.id
-        WHERE u.role='student' AND json_extract(p.extra_json,'$.discoverable')=1 AND (? IS NULL OR u.id=?)""",(student_id,student_id))
+def _discoverable(db, job, student_id=None):
+    rows = db.execute(
+        """SELECT u.id,u.display_name,p.* FROM users u JOIN student_profiles p ON p.user_id=u.id
+        WHERE u.role='student' AND json_extract(p.extra_json,'$.discoverable')=1 AND (? IS NULL OR u.id=?)""",
+        (student_id, student_id),
+    )
     for row in rows:
-        profile=_serialize(row)
-        score=compare_profile(job["analysis"],profile)
-        if score["time_status"]=="ineligible" or score["score"]==0: continue
-        safe=remove_contacts({k:profile[k] for k in ("display_name","major","grade","availability","skills","projects")})
-        yield {**safe,**score,"student_id":row["id"]}
+        profile = _serialize(row)
+        score = compare_profile(job["analysis"], profile)
+        if job.get("archived") or job.get("expired") or score["time_status"] == "ineligible" or not score["score"]:
+            continue
+        safe = remove_contacts(
+            {k: profile[k] for k in ("display_name", "major", "grade", "availability", "skills", "projects")}
+        )
+        yield {**safe, **score, "student_id": row["id"]}
 
 
 @app.get("/api/teacher/candidates/{job_id}")
-def candidates(job_id:int,user=Depends(teacher_only)):
+def candidates(job_id: int, user=Depends(teacher_only)):
     with get_db() as db:
-        found=list(_discoverable(db,_job(db,job_id)))
-        status={row[0]:row[1] for row in db.execute("SELECT student_id,status FROM nominations WHERE teacher_id=? AND job_id=?",(user["id"],job_id))}
-    return sorted([{**p,"invitation":status.get(p["student_id"])} for p in found],
-                  key=lambda p:(p["time_status"]=="unknown",-(p["score"] or 0)))
+        found = list(_discoverable(db, _job(db, job_id)))
+        status = {
+            row[0]: row[1]
+            for row in db.execute(
+                "SELECT student_id,status FROM nominations WHERE teacher_id=? AND job_id=?", (user["id"], job_id)
+            )
+        }
+        for row in db.execute(
+            """SELECT r.student_id FROM resume_shares s JOIN resumes r ON s.resume_id=r.id
+            WHERE s.teacher_id=? AND s.job_id=? AND s.resume_version=r.version""",
+            (user["id"], job_id),
+        ):
+            status[row[0]] = "shared"
+    return sorted(
+        [{**p, "invitation": status.get(p["student_id"])} for p in found],
+        key=lambda p: (p["time_status"] == "unknown", -(p["score"] or 0)),
+    )
 
 
 @app.post("/api/teacher/candidates/{job_id}/{student_id}")
-def invite_student(job_id:int,student_id:int,user=Depends(teacher_only)):
+def invite_student(job_id: int, student_id: int, user=Depends(teacher_only)):
     with get_db() as db:
         db.execute("BEGIN IMMEDIATE")
-        if not next(_discoverable(db,_job(db,job_id),student_id),None):
-            raise HTTPException(404,"该学生暂不可邀请，请刷新名单")
-        db.execute("INSERT OR IGNORE INTO nominations(teacher_id,student_id,job_id) VALUES(?,?,?)",(user["id"],student_id,job_id))
-        _activity(db,user["id"],"nominate",job_id=job_id)
-    return {"ok":True}
+        candidate = next(_discoverable(db, _job(db, job_id), student_id), None)
+        if candidate and candidate["time_status"] == "unknown":
+            raise HTTPException(422, "学生尚未补齐实习时间，暂不可邀请")
+        if not candidate:
+            raise HTTPException(404, "该学生暂不可邀请，请刷新名单")
+        if db.execute(
+            """SELECT 1 FROM resume_shares s JOIN resumes r ON s.resume_id=r.id
+                WHERE s.teacher_id=? AND s.job_id=? AND r.student_id=? AND s.resume_version=r.version""",
+            (user["id"], job_id, student_id),
+        ).fetchone():
+            raise HTTPException(409, "已收到该学生的授权简历")
+        existing = db.execute(
+            "SELECT status FROM nominations WHERE teacher_id=? AND student_id=? AND job_id=?",
+            (user["id"], student_id, job_id),
+        ).fetchone()
+        if existing:
+            if existing[0] == "pending":
+                return {"ok": True}
+            raise HTTPException(409, "此邀请已处理")
+        db.execute(
+            "INSERT OR IGNORE INTO nominations(teacher_id,student_id,job_id) VALUES(?,?,?)",
+            (user["id"], student_id, job_id),
+        )
+        _activity(db, user["id"], "nominate", job_id=job_id)
+    return {"ok": True}
 
 
 @app.get("/api/invitations")
 def invitations(user=Depends(student_only)):
     with get_db() as db:
-        return [dict(r) for r in db.execute("""SELECT n.id,n.job_id,n.teacher_id,u.display_name,j.title,j.company
+        return [
+            dict(r)
+            for r in db.execute(
+                """SELECT n.id,n.job_id,n.teacher_id,u.display_name,j.title,j.company
           FROM nominations n JOIN users u ON u.id=n.teacher_id JOIN jobs j ON j.id=n.job_id
-          WHERE n.student_id=? AND n.status='pending' ORDER BY n.id DESC""",(user["id"],))]
+          WHERE n.student_id=? AND n.status='pending' AND j.archived=0 AND (j.deadline='' OR j.deadline>=date('now','+8 hours')) ORDER BY n.id DESC""",
+                (user["id"],),
+            )
+        ]
 
 
 @app.delete("/api/invitations/{invite_id}")
-def decline(invite_id:int,user=Depends(student_only)):
+def decline(invite_id: int, user=Depends(student_only)):
     with get_db() as db:
-        db.execute("UPDATE nominations SET status='declined' WHERE id=? AND student_id=? AND status='pending'",(invite_id,user["id"]))
-    return {"ok":True}
+        db.execute(
+            "UPDATE nominations SET status='declined' WHERE id=? AND student_id=? AND status='pending'",
+            (invite_id, user["id"]),
+        )
+    return {"ok": True}
 
 
 @app.websocket("/api/interviews/{interview_id}/voice")
-async def interview_audio(socket: WebSocket, interview_id:int):
-    await audio_socket(socket,interview_id,current_user)
+async def interview_audio(socket: WebSocket, interview_id: int):
+    await audio_socket(socket, interview_id, current_user)
+
+
+@app.get("/api/assess")
+def assessments(user=Depends(student_only)):
+    with get_db() as db:
+        history = [
+            dict(r)
+            for r in db.execute(
+                "SELECT topic,score,total,updated FROM assessments WHERE student=? ORDER BY id DESC LIMIT 100",
+                (user["id"],),
+            )
+        ]
+    return {"topics": {k: [q[:2] for q in qs] for k, qs in learning.TOPICS.items()}, "history": history}
+
+
+@app.post("/api/assess")
+def check_skills(data: learning.Submission, user=Depends(student_only)):
+    with get_db() as db:
+        result = learning.assessment(db, user["id"], data)
+        _activity(db, user["id"], "assessment")
+        return result
+
+
+@app.get("/api/stories")
+def stories(user=Depends(current_user)):
+    with get_db() as db:
+        return [
+            dict(r)
+            for r in db.execute(
+                """SELECT direction,destination,journey,advice,updated,author=? AS mine
+             FROM stories ORDER BY mine DESC,updated DESC""",
+                (user["id"],),
+            )
+        ]
+
+
+@app.put("/api/stories")
+def post_story(data: learning.Story, user=Depends(require_roles("alumni"))):
+    with get_db() as db:
+        db.execute(
+            "INSERT OR REPLACE INTO stories(author,direction,destination,journey,advice) VALUES(?,?,?,?,?)",
+            (user["id"], *(remove_contacts(v) for v in data.model_dump().values())),
+        )
+        _activity(db, user["id"], "story")
+        return {"ok": True}
+
+
+@app.delete("/api/stories")
+def remove_story(user=Depends(require_roles("alumni"))):
+    with get_db() as db:
+        db.execute("DELETE FROM stories WHERE author=?", (user["id"],))
+        return {"ok": True}
+
+
+@app.get("/api/classes")
+def classes(user=Depends(require_roles("teacher", "student"))):
+    with get_db() as db:
+        if user["role"] == "teacher":
+            return [
+                dict(r)
+                for r in db.execute(
+                    "SELECT id,name,code FROM classes WHERE owner=? ORDER BY id DESC", (user["id"],)
+                )
+            ]
+        return [
+            dict(r)
+            for r in db.execute(
+                """SELECT c.id,c.name,u.display_name AS teacher,m.note
+             FROM classes c JOIN users u ON c.owner=u.id JOIN members m ON c.id=m.class_id WHERE m.student=?""",
+                (user["id"],),
+            )
+        ]
+
+
+@app.post("/api/classes")
+def create_class(data: learning.Classroom, user=Depends(teacher_only)):
+    with get_db() as db:
+        return learning.new_class(db, user["id"], data.name)
+
+
+@app.post("/api/classes/join")
+def join_class(data: learning.Classroom, user=Depends(student_only)):
+    with get_db() as db:
+        row = db.execute("SELECT id FROM classes WHERE code=?", (data.name.upper(),)).fetchone()
+        if not row:
+            raise HTTPException(404, "班级码无效")
+        db.execute("INSERT OR IGNORE INTO members(class_id,student) VALUES(?,?)", (row[0], user["id"]))
+        _activity(db, user["id"], "join_class")
+        return {"ok": True}
+
+
+@app.delete("/api/classes/{cid}")
+def leave_class(cid: int, user=Depends(student_only)):
+    with get_db() as db:
+        db.execute("DELETE FROM members WHERE class_id=? AND student=?", (cid, user["id"]))
+        return {"ok": True}
+
+
+@app.get("/api/classes/{cid}")
+def classroom(cid: int, user=Depends(teacher_only)):
+    with get_db() as db:
+        return learning.classroom(db, cid, user["id"])
+
+
+@app.put("/api/classes/{cid}/notes/{sid}")
+def guidance(cid: int, sid: int, data: learning.Comment, user=Depends(teacher_only)):
+    with get_db() as db:
+        if not db.execute(
+            """UPDATE members SET note=? WHERE class_id=? AND student=? AND
+            EXISTS(SELECT 1 FROM classes WHERE id=? AND owner=?)""",
+            (data.text.strip(), cid, sid, cid, user["id"]),
+        ).rowcount:
+            raise HTTPException(404, "找不到班级成员")
+        _activity(db, user["id"], "guidance")
+        return {"ok": True}
+
+
+class Teaching(BaseModel):
+    advice: str = Field(min_length=1, max_length=1200)
+
+
+@app.post("/api/classes/{cid}/advice")
+async def advice(cid: int, user=Depends(teacher_only)):
+    data = classroom(cid, user)
+    if not data["gaps"]:
+        raise HTTPException(422, "尚无可分析的目标岗位差距")
+    return await _ask(
+        Teaching,
+        "根据匿名班级岗位差距统计，给出下节课的主题、一个分组练习和验收标准。未自评不代表不会。只返回 {advice:中文字符串}，200字以内。",
+        {"gaps": data["gaps"]},
+        {"advice": "演示模式。围绕" + data["gaps"][0]["name"] + "安排一次分组实践，互评成果并记录复现步骤。"},
+    )
+
+
+@app.get("/api/admin/usage")
+def usage(user=Depends(admin_only)):
+    with get_db() as db:
+        return {
+            "active": db.execute("""SELECT count(distinct l.user_id) FROM activity_logs l JOIN users u ON l.user_id=u.id
+                WHERE u.role!='admin' AND l.created_at>=datetime('now','-7 days')""").fetchone()[0],
+            "rows": [
+                dict(r)
+                for r in db.execute("""SELECT date(l.created_at,'+8 hours') AS day,l.action,
+                  count(*) AS events,count(distinct l.user_id) AS people FROM activity_logs l JOIN users u ON u.id=l.user_id
+                  WHERE u.role!='admin' GROUP BY day,l.action ORDER BY day DESC,l.action""")
+            ],
+        }
+
+
+@app.get("/api/resumes/{rid}/history")
+def resume_history(rid: int, user=Depends(student_only)):
+    with get_db() as db:
+        _owned_resume(db, rid, user["id"])
+        return [
+            {**dict(r), "content": json.loads(r["content"])}
+            for r in db.execute(
+                "SELECT version,title,content,saved FROM resume_history WHERE resume=? ORDER BY version DESC LIMIT 20",
+                (rid,),
+            )
+        ]
+
+
+@app.get("/api/target")
+def goal(user=Depends(student_only)):
+    with get_db() as db:
+        row = db.execute("SELECT job FROM targets WHERE student=?", (user["id"],)).fetchone()
+        if not row:
+            return None
+        job = _job(db, row[0])
+        stages = [
+            {**dict(r), "plan": json.loads(r["plan"]), "proof": json.loads(r["proof"])}
+            for r in db.execute(
+                "SELECT id,stage,plan,proof,updated FROM stages WHERE student=? AND job=? ORDER BY stage DESC",
+                (user["id"], row[0]),
+            )
+        ]
+        return {"job": job, "match": compare_profile(job["analysis"], _profile(db, user["id"])), "stages": stages}
+
+
+@app.put("/api/target/{jid}")
+def set_goal(jid: int, user=Depends(student_only)):
+    with get_db() as db:
+        job = _job(db, jid)
+        if job["archived"] or not job["analysis"].get("required_skills"):
+            raise HTTPException(422, "请选择已分析的可见岗位")
+        db.execute("INSERT OR REPLACE INTO targets VALUES(?,?)", (user["id"], jid))
+        _activity(db, user["id"], "set_goal", job_id=jid)
+    return {"ok": True}
+
+
+@app.delete("/api/target")
+def unset_goal(user=Depends(student_only)):
+    with get_db() as db:
+        db.execute("DELETE FROM targets WHERE student=?", (user["id"],))
+        return {"ok": True}
+
+
+@app.post("/api/target/{jid}/stage")
+async def next_stage(jid: int, user=Depends(student_only)):
+    target = goal(user)
+    if not target or target["job"]["id"] != jid:
+        raise HTTPException(409, "目标已切换，请刷新")
+    if not target["job"]["analysis"].get("required_skills"):
+        raise HTTPException(422, "岗位正在更新，请等待岗位分析完成")
+    if target["stages"] and len(target["stages"][0]["proof"]) < 4:
+        raise HTTPException(409, "请先完成本阶段四周实践")
+    stage = len(target["stages"]) + 1
+    with get_db() as db:
+        profile = _profile(db, user["id"])
+        report = db.execute(
+            "SELECT report_json FROM interviews WHERE student_id=? AND job_id=? AND status='finished' ORDER BY id DESC LIMIT 1",
+            (user["id"], jid),
+        ).fetchone()
+        tests = [
+            dict(r)
+            for r in db.execute(
+                "SELECT topic,score,total FROM assessments WHERE student=? ORDER BY id DESC LIMIT 4", (user["id"],)
+            )
+        ]
+    info = {
+        "job": _job_model_data(target["job"]),
+        "match": target["match"],
+        "grade": profile["grade"],
+        "skills": profile["skills"],
+        "stage": stage,
+        "last": target["stages"][:1],
+        "assessments": tests,
+        "interview": json.loads(report[0]).get("weaknesses", []) if report else [],
+    }
+    skill = (target["match"]["missing_skills"] or target["job"]["analysis"]["required_skills"])[0]
+    plan = await _ask(
+        Roadmap,
+        "对照目标岗位、学生年级、测评和面试短板，设计本阶段的四周实践。衔接上期成果，逐阶段增加难度，不重复已完成内容。仅返回 {weeks:[{title,task,result}]}，恰好4项，result 为可核实标准，每个字段不超过100字。",
+        info,
+        dict(
+            weeks=[
+                dict(title=skill + " · " + v, task=f"围绕{skill}完成阶段{stage}的{v}，记录步骤。", result=r)
+                for v, r in zip(
+                    ["入门实验", "对照实验", "工程实践", "项目展示"],
+                    ["记录运行结果", "对比两组指标", "提交测试记录", "提交演示和复现方法"],
+                )
+            ]
+        ),
+    )
+    with get_db() as db:
+        if not db.execute(
+            """INSERT OR IGNORE INTO stages(student,job,stage,plan)
+            SELECT student,job,?,? FROM targets WHERE student=? AND job=?""",
+            (stage, _json(plan), user["id"], jid),
+        ).rowcount:
+            raise HTTPException(409, "学习计划已更新，请刷新")
+        _activity(db, user["id"], "plan_stage", job_id=jid)
+    return goal(user)
+
+
+class Proof(BaseModel):
+    week: int = Field(ge=0, le=3)
+    text: str = Field(min_length=3, max_length=800)
+
+
+@app.post("/api/stages/{stage_id}/proof")
+def submit_work(stage_id: int, data: Proof, user=Depends(student_only)):
+    with get_db() as db:
+        db.execute("BEGIN IMMEDIATE")
+        row = db.execute(
+            """SELECT proof FROM stages s JOIN targets t ON s.student=t.student AND s.job=t.job
+            WHERE s.id=? AND s.student=?""",
+            (stage_id, user["id"]),
+        ).fetchone()
+        if not row or len(json.loads(row[0])) != data.week:
+            raise HTTPException(409, "进度已更新，请刷新")
+        if len(data.text.strip()) < 3:
+            raise HTTPException(422, "请填写具体成果")
+        db.execute(
+            "UPDATE stages SET proof=?,updated=CURRENT_TIMESTAMP WHERE id=?",
+            (_json([*json.loads(row[0]), data.text.strip()]), stage_id),
+        )
+        _activity(db, user["id"], "stage_proof")
+    return goal(user)

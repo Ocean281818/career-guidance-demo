@@ -204,3 +204,29 @@ def init_db() -> None:
         ):
             if column not in job_columns:
                 db.execute(f"ALTER TABLE jobs ADD COLUMN {column} {definition}")
+        for column,kind in (("archived","INTEGER NOT NULL DEFAULT 0"),("salary","TEXT NOT NULL DEFAULT ''"),
+                            ("deadline","TEXT NOT NULL DEFAULT ''"),("revision","INTEGER NOT NULL DEFAULT 1")):
+            if column not in job_columns:
+                db.execute(f"ALTER TABLE jobs ADD COLUMN {column} {kind}")
+        db.execute("""CREATE TABLE IF NOT EXISTS bookmarks(
+            student INTEGER REFERENCES users(id), job INTEGER REFERENCES jobs(id), PRIMARY KEY(student,job))""")
+        db.execute("""CREATE TABLE IF NOT EXISTS targets(
+            student INTEGER PRIMARY KEY REFERENCES users(id), job INTEGER REFERENCES jobs(id))""")
+        db.execute("""CREATE TABLE IF NOT EXISTS stages(
+            id INTEGER PRIMARY KEY, student INTEGER NOT NULL REFERENCES users(id), job INTEGER NOT NULL REFERENCES jobs(id),
+            stage INTEGER NOT NULL, plan TEXT NOT NULL, proof TEXT NOT NULL DEFAULT '[]',
+            updated TEXT DEFAULT CURRENT_TIMESTAMP, UNIQUE(student,job,stage))""")
+        db.execute("""CREATE TABLE IF NOT EXISTS stories(
+            author INTEGER PRIMARY KEY REFERENCES users(id), direction TEXT, destination TEXT,
+            journey TEXT, advice TEXT, updated TEXT DEFAULT CURRENT_TIMESTAMP)""")
+        db.execute("""CREATE TABLE IF NOT EXISTS classes(
+            id INTEGER PRIMARY KEY, owner INTEGER REFERENCES users(id), name TEXT NOT NULL, code TEXT NOT NULL UNIQUE)""")
+        db.execute("""CREATE TABLE IF NOT EXISTS members(
+            class_id INTEGER REFERENCES classes(id), student INTEGER REFERENCES users(id),
+            note TEXT DEFAULT '', PRIMARY KEY(class_id,student))""")
+        db.execute("""CREATE TABLE IF NOT EXISTS assessments(
+            id INTEGER PRIMARY KEY, student INTEGER REFERENCES users(id), topic TEXT, score INTEGER, total INTEGER,
+            updated TEXT DEFAULT CURRENT_TIMESTAMP)""")
+        db.execute("""CREATE TABLE IF NOT EXISTS resume_history(
+            resume INTEGER REFERENCES resumes(id), version INTEGER, title TEXT, content TEXT,
+            saved TEXT DEFAULT CURRENT_TIMESTAMP, PRIMARY KEY(resume,version))""")

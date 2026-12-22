@@ -39,7 +39,7 @@ def _names(items: list[Any]) -> list[str]:
     return [str(item.get("name", "") if isinstance(item, dict) else item) for item in items]
 
 
-def render_resume_pdf(resume: dict[str, Any], display_name: str) -> bytes:
+def render_resume_pdf(resume: dict[str, Any], display_name: str, *, one_page: bool=False) -> bytes:
     content = resume["content"]
     width, height = A4
     margin = 54
@@ -90,7 +90,7 @@ def render_resume_pdf(resume: dict[str, Any], display_name: str) -> bytes:
         if used + advance > maximum:
             pdf.showPage()
             page, used = page + 1, 0
-        if page > 2 or (page == 2 and used + advance > height / 2 - margin):
+        if (one_page and page > 1) or page > 2 or (page == 2 and used + advance > height / 2 - margin):
             raise ResumeOverflow("简历内容超过 1.5 页。请缩短简介或项目描述后再导出。")
         used += advance
         pdf.setFont(FONT, size)
