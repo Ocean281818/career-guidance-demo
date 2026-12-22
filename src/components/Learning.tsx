@@ -110,6 +110,7 @@ export function Target({ compact = false }: { compact?: boolean }) {
               <strong>{shownTask.title}</strong>
               <p>{shownTask.task}</p>
               <p className="muted">验收标准 · {shownTask.result}</p>
+              <DetailedGuide direction={job.title} phase={0} step={shownTask} skills={match.missing_skills.length?match.missing_skills:job.analysis.required_skills??[]}/>
               {shown!==week?<>{stage.proof[shown]&&<p className="notice">{stage.proof[shown]}</p>}<button className="text-button" onClick={()=>viewWeek(undefined)}>返回第 {week+1} 周</button></>:<>
               <textarea
                 aria-label="本周项目成果"
@@ -223,7 +224,18 @@ type Quiz = {
   topics: Record<string, [string, string[]][]>
   history: { topic: string; score: number; total: number; updated: string }[]
 }
-type Feedback = { score: number; feedback: { answer: number; why: string }[] }
+type Feedback = { score: number; feedback: { answer: number; why: string; practice?: string }[] }
+
+const topicFocus: Record<string, string> = {
+  Python: '读写与函数',
+  SQL: '查询与统计',
+  机器学习: '验证与指标',
+  团队协作: '协作与分工',
+  'RAG 与评测': '文档检索与引用',
+  工程实践: '排查、测试与交付',
+  项目沟通: '需求与进度',
+}
+
 export function Assessment() {
   const [data, set] = useState<Quiz>()
   const [topic, choose] = useState('Python')
@@ -231,14 +243,19 @@ export function Assessment() {
   const [result, mark] = useState<Feedback>()
   const [busy, wait] = useState(false)
   const [err, error] = useState('')
-  const load = () =>
-    apiFetch<Quiz>('/assess')
-      .then(set)
-      .catch((e) => error(errorMessage(e)))
+  const load = async () => {
+    error('')
+    try {
+      set(await apiFetch<Quiz>('/assess'))
+    } catch (e) {
+      error(errorMessage(e))
+    }
+  }
   useEffect(() => {
     void load()
   }, [])
-  const questions = data?.topics[topic] || []
+  const questions = data?.topics[topic] ?? []
+  const answered = questions.filter((_, index) => answers[index] !== undefined).length
   const reset = () => {
     pick([])
     mark(undefined)
@@ -247,68 +264,85 @@ export function Assessment() {
   return (
     <section className="panel learning">
       <h2>能力测评</h2>
-      <p className="muted">每组 4 题。练习成绩仅供自己参考，不修改技能自评，不用于教师排名。</p>
+      <p className="muted">选一组开始练习，提交后查看逐题解析。结果供个人成长参考，自评和人才推荐可独立使用。</p>
+      {!data && !err && <p className="muted" role="status">正在读取题目…</p>}
+      {!data && <RequestError message={err} retry={load} />}
       {data && (
         <>
-          <div className="topic-grid">
-            {Object.keys(data.topics).map((k) => {
-              const latest = data.history.filter((r) => r.topic === k)
+          <div className="topic-grid" role="group" aria-label="测评主题">
+            {Object.entries(data.topics).map(([name, items]) => {
+              const latest = data.history.find((row) => row.topic === name)
               return (
                 <button
-                  key={k}
+                  type="button"
+                  key={name}
                   className="topic"
-                  aria-pressed={topic === k}
+                  aria-pressed={topic === name}
                   disabled={busy}
                   onClick={() => {
-                    choose(k)
+                    if (topic === name) return
+                    choose(name)
                     reset()
                   }}
                 >
-                  <strong>{k}</strong>
-                  <span>{latest.length ? latest[0].score + ' / 4' : '未测'}</span>
-                  <progress value={latest[0]?.score ?? 0} max={4} />
+                  <strong>{name}</strong>
+                  {topicFocus[name] && <span>{topicFocus[name]}</span>}
+                  <span>{latest ? `上次 ${latest.score} / ${latest.total} 题` : `${items.length} 题 · 未测`}</span>
+                  <progress aria-hidden="true" value={latest?.score ?? 0} max={latest?.total ?? items.length} />
                 </button>
               )
             })}
           </div>
-          {questions.map(([q, opts], i) => (
-            <fieldset className="unstyled-fieldset learning-line" key={i} disabled={busy || !!result}>
-              <legend>
-                {i + 1}. {q}
-              </legend>
-              {opts.map((o, n) => (
-                <label className="checkbox-label" key={o}>
-                  <input
-                    type="radio"
-                    name={'q' + i}
-                    checked={answers[i] === n}
-                    onChange={() => {
-                      const next = answers.slice()
-                      next[i] = n
-                      pick(next)
-                    }}
-                  />
-                  {o}
-                </label>
-              ))}
-              {result && (
-                <p className="notice">
-                  {result.feedback[i].answer === answers[i]
-                    ? '正确'
-                    : '正确选项 · ' + opts[result.feedback[i].answer]}
-                  。{result.feedback[i].why}
-                </p>
-              )}
-            </fieldset>
-          ))}
+          <h3>{topic}</h3>
+          {questions.map(([question, options], index) => {
+            const correction = result?.feedback[index]
+            return (
+              <fieldset className="unstyled-fieldset learning-line" key={question} disabled={busy || !!result}>
+                <legend>{index + 1}. {question}</legend>
+                {options.map((option, optionIndex) => (
+                  <label className="checkbox-label" key={option}>
+                    <input
+                      type="radio"
+                      name={'q' + index}
+                      checked={answers[index] === optionIndex}
+                      onChange={() => {
+                        const next = answers.slice()
+                        next[index] = optionIndex
+                        pick(next)
+                      }}
+                    />
+                    {option}
+                  </label>
+                ))}
+                {correction && (
+                  <div>
+                    <p className={correction.answer === answers[index] ? 'notice' : 'muted'}>
+                      <strong>
+                        {correction.answer === answers[index]
+                          ? '回答正确'
+                          : '正确选项 · ' + options[correction.answer]}
+                      </strong>
+                      <br />
+                      {correction.why}
+                    </p>
+                    {correction.practice && <p><strong>接下来可以练</strong>　{correction.practice}</p>}
+                  </div>
+                )}
+              </fieldset>
+            )
+          })}
+          <RequestError message={err} />
           {result ? (
-            <button className="secondary-button" onClick={reset}>
-              答对 {result.score} 题 · 重新练习
-            </button>
+            <div className="header-actions">
+              <p role="status">答对 {result.score} / {questions.length} 题，结果已记录。</p>
+              <button type="button" className="secondary-button" onClick={reset}>重新练习</button>
+            </div>
           ) : (
-            <button
+            <div className="header-actions">
+              <button
+              type="button"
               className="primary-button"
-              disabled={busy || questions.some((_, i) => answers[i] === undefined)}
+              disabled={busy || !questions.length || answered < questions.length}
               onClick={async () => {
                 wait(true)
                 error('')
@@ -327,8 +361,10 @@ export function Assessment() {
                 }
               }}
             >
-              提交并查看解析
-            </button>
+              {busy ? '正在提交…' : '提交并查看解析'}
+              </button>
+              <p className="muted">已答 {answered} / {questions.length} 题</p>
+            </div>
           )}
           <h3>最近练习</h3>
           {data.history.length ? (
@@ -342,7 +378,6 @@ export function Assessment() {
           )}
         </>
       )}
-      <RequestError message={err} />
     </section>
   )
 }
