@@ -9,6 +9,7 @@ export function ProfilePage() {
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
   const [busy, setBusy] = useState(false)
+  const [dirty, setDirty] = useState(false)
   const [attempt, setAttempt] = useState(0)
 
   useEffect(() => {
@@ -23,6 +24,7 @@ export function ProfilePage() {
 
   const edit = (patch: Partial<Profile>) => {
     setProfile({ ...profile, ...patch })
+    setDirty(true)
     setNotice('')
   }
   const setAvailability = (key: 'days_per_week' | 'months', value: string) => edit({
@@ -48,6 +50,7 @@ export function ProfilePage() {
     try {
       const updated = await saveProfile({ ...profile, major: profile.major.trim(), grade: profile.grade.trim(), skills, projects })
       setProfile(updated)
+      setDirty(false)
       setNotice('个人资料已保存')
     } catch (problem) {
       setError(errorMessage(problem))
@@ -59,9 +62,12 @@ export function ProfilePage() {
   return <div className="page profile-page">
     <header className="page-header">
       <div><h1>个人资料</h1><p className="muted">岗位匹配和简历生成会使用这里填写的经历与技能。</p></div>
-      <Link className="secondary-button" to="/app/jobs">查看岗位 <Icon name="arrow" /></Link>
+      <div className="header-actions">
+        <Link className="secondary-button" to="/app/jobs" onClick={event=>{if(dirty&&!window.confirm('个人资料尚未保存，确定离开？'))event.preventDefault()}}>查看岗位 <Icon name="arrow" /></Link>
+        <button className="primary-button" type="submit" form="profile-form" disabled={busy}>{busy?'正在保存…':dirty?'保存修改':'保存资料'}</button>
+      </div>
     </header>
-    <form onSubmit={submit}>
+    <form id="profile-form" onSubmit={submit}>
       <fieldset className="form-stack unstyled-fieldset" disabled={busy}>
         <section className="panel"><h2 className="section-title">基本资料</h2>
           <div className="form-grid">
@@ -80,11 +86,11 @@ export function ProfilePage() {
         </section>
         <section className="panel assessment-callout">
           <div><h2 className="section-title">客观能力测评</h2><p className="muted">自评已经可以使用。完成可选题目后，系统会把测评结果和项目证据一起用于成长建议。</p></div>
-          <Link className="secondary-button" to="/app/growth?view=test">开始测评 <Icon name="arrow" /></Link>
+          <Link className="secondary-button" to="/app/growth?view=test" onClick={event=>{if(dirty&&!window.confirm('个人资料尚未保存，确定离开？'))event.preventDefault()}}>开始测评 <Icon name="arrow" /></Link>
         </section>
         <section className="panel">
           <div className="panel-header"><h2 className="section-title">技能自评</h2><button type="button" className="secondary-button" disabled={profile.skills.length>=30} onClick={() => edit({ skills: [...profile.skills, { name: '', level: 2 }] })}><Icon name="plus" />添加技能</button></div>
-          {!profile.skills.length && <p className="muted">添加你学过的工具、编程语言或专业知识。</p>}
+          <p className="muted">{profile.skills.length?'请根据实际使用经验选择等级，项目经历可作为能力依据。':'添加你学过的工具、编程语言或专业知识。'}</p>
           {profile.skills.map((skill, index) => <div key={index} className="edit-row">
             <label>技能名称<input value={skill.name} required maxLength={80} onChange={e => edit({ skills: profile.skills.map((item, i) => i === index ? { ...item, name: e.target.value } : item) })} placeholder="例如 Python" /></label>
             <label>掌握程度<select value={skill.level} onChange={e => edit({ skills: profile.skills.map((item, i) => i === index ? { ...item, level: Number(e.target.value) } : item) })}>
