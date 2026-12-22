@@ -33,6 +33,12 @@ export function DashboardPage({ user }: { user: ApiUser }) {
       url: '/app/interview?interview=' + i.id, time: i.updated_at,
     })),
   ].sort((a, b) => b.time.localeCompare(a.time)).slice(0, 4)
+  const activeInterview = overview?.interviews.find(item => item.status === 'active')
+  const nextStep = !overview ? undefined
+    : activeInterview ? { title: '继续你的模拟面试', text: '回到上次停下的位置，完成回答并查看复盘。', to: '/app/interview?interview=' + activeInterview.id, label: '继续面试', icon: 'interview' }
+    : overview.skills === 0 ? { title: '先完成你的用户画像', text: '填写技能、兴趣和经历，系统才能给出有依据的岗位匹配。', to: '/app/profile', label: '完善资料', icon: 'user' }
+    : overview.resumes.length === 0 ? { title: '从一个心仪岗位开始', text: '选择目标岗位，查看技能差距并生成第一份岗位简历。', to: '/app/jobs', label: '探索岗位', icon: 'jobs' }
+    : { title: '继续你的职业成长路线', text: '完成本周任务，保存成果，让下一阶段路线越来越具体。', to: '/app/growth', label: '查看路线', icon: 'growth' }
 
   return <div className="page dashboard">
     <section className="hero-card">
@@ -43,7 +49,11 @@ export function DashboardPage({ user }: { user: ApiUser }) {
     <RequestError message={error} retry={() => { setError(''); setAttempt(attempt + 1) }} />
     {!overview && !error && <PageState title="正在读取你的进度" loading />}
     {overview && <>
-      <Target compact/><NextSteps/><h2>求职进度</h2>
+      <Target compact/>{nextStep&&<section className="panel dashboard-next" aria-label="下一步">
+        <span className={'tile '+nextStep.icon}><Icon name={nextStep.icon} size={23}/></span>
+        <div><p className="eyebrow">下一步</p><h2>{nextStep.title}</h2><p className="muted">{nextStep.text}</p></div>
+        <Link className="primary-button" to={nextStep.to}>{nextStep.label}<Icon name="arrow"/></Link>
+      </section>}<NextSteps/><h2>求职进度</h2>
       <section className="stats-grid" aria-label="求职进度">
         {[
           {to:'profile', icon:'user', label:'已记录技能', count:overview.skills, unit:'项', action:'编辑资料'},

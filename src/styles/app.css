@@ -196,6 +196,17 @@ input:not([type=checkbox]):read-only { background: #f6f7f9; color: var(--muted);
 .tag-row span { background: #f2f4f7; color: #535f71; border-radius: 6px; padding: 3px 8px; font-size: 12px; }
 .selected .tag-row span { background: #fff; }
 .job-detail { padding: clamp(24px,2.8vw,42px); }
+.mobile-job-back { display:none; margin-bottom:14px; }
+.jobs-filter-panel { display:flex; align-items:end; gap:12px; padding:0; max-height:0; overflow:hidden; opacity:0; transition:max-height .2s,opacity .2s,padding .2s; }
+.jobs-filter-panel.open { max-height:100px; padding:12px 0; opacity:1; }
+.jobs-filter-panel label { min-width:180px; }
+.jobs-filter-panel select { margin-top:5px; }
+.jobs-filter-toggle { display:none; }
+.verification-badge { border-radius:7px; padding:3px 8px; font-size:12px; font-weight:550; background:#eff2f6; color:#526075; }
+.verification-open { color:var(--green); background:#e5f6f0; }
+.verification-unverified { color:#8b5605; background:#fff3df; }
+.verification-expired { color:#a0440a; background:#fff0ef; }
+.verification-reference { color:#526075; background:#eef2f6; }
 .detail-top { display: flex; justify-content: space-between; gap: 16px; align-items: flex-start; }
 .source-line { flex-wrap: wrap; font-size: 13px; color: var(--muted); }
 .detail-top h2 { font-size: clamp(22px,2.1vw,30px); letter-spacing: -.03em; margin: 12px 0 6px; }
@@ -412,6 +423,14 @@ input:not([type=checkbox]):read-only { background: #f6f7f9; color: var(--muted);
   .auth-form .muted { margin: 6px 0 20px; }
   .auth-form label { margin-bottom: 15px; }
   .hero-card { background-image: linear-gradient(90deg,#ecf6ff 5%,#ecf6ffdd 31%,transparent 67%), url('../assets/sea.webp'); min-height: 205px; padding: 24px; background-position: center, 35% 53%; border-radius: 19px; }
+.dashboard-next { display:flex; align-items:center; gap:18px; margin-block:18px; background:linear-gradient(120deg,#f7fbff,#fff); border-color:#d4e5f7; }
+.dashboard-next > div { flex:1; min-width:0; }
+.dashboard-next h2 { margin:0 0 4px; font-size:20px; }
+.dashboard-next .muted { margin:0; }
+.eyebrow { margin:0 0 4px; color:var(--blue); font-size:12px; font-weight:650; letter-spacing:.08em; text-transform:uppercase; }
+.assessment-callout { display:flex; align-items:center; justify-content:space-between; gap:18px; background:linear-gradient(120deg,#fbfcff,#f6f0ff); border-color:#ddd5f6; }
+.assessment-callout > div { min-width:0; }
+.assessment-callout .section-title { margin-bottom:4px; }
   .hero-card h1 { font-size: clamp(22px, 6.6vw, 27px); max-width: 68%; }
   .hero-card p { font-size: 14px; max-width: 58%; margin: 8px 0 16px; }
   .dashboard h2 { margin: 24px 0 12px; }
@@ -436,6 +455,15 @@ input:not([type=checkbox]):read-only { background: #f6f7f9; color: var(--muted);
   .search { flex: 1; padding-inline: 10px; }
   .search input[type=search]::placeholder { font-size: 13px; }
   .jobs-layout { grid-template-columns: minmax(0,1fr); grid-template-rows: minmax(0,.36fr) minmax(0,.64fr); gap: 12px; }
+  .jobs-layout:has(.job-detail .mobile-job-back) { grid-template-rows: minmax(0,1fr); }
+  .jobs-page:has(.job-detail .mobile-job-back) .job-browser { display:none; }
+  .jobs-page:has(.job-detail .mobile-job-back) .job-detail { grid-row:1; }
+  .mobile-job-back { display:inline-flex; }
+  .jobs-filter-toggle { display:inline-flex; min-height:42px; padding-inline:12px; }
+  .search-tools > select { max-width:118px; }
+  .jobs-filter-panel { flex-wrap:wrap; }
+  .jobs-filter-panel.open { max-height:180px; }
+  .jobs-filter-panel label { flex:1; min-width:140px; }
   .job-browser { padding: 6px; }
   .job-card { padding: 10px; grid-template-columns: auto minmax(0,1fr) auto; align-items: center; }
   .job-card .tag-row { display: none; }
@@ -553,6 +581,22 @@ label small, .track small, .answer-limit, .voice-call small { color: var(--muted
 .candidate { padding: 18px 0; border-top: 1px solid var(--line); }
 .candidate .panel-header, .review .panel-header { margin-bottom: 0; }
 .candidate:last-child { padding-bottom: 0; }
+.candidate-group + .candidate-group { margin-top:24px; padding-top:18px; border-top:1px solid var(--line); }
+.candidate-group-heading { margin-bottom:6px; }
+.candidate-group-heading h3 { font-size:16px; }
+.candidate-group-heading h3 span { display:inline-grid; place-items:center; min-width:24px; height:24px; padding-inline:6px; margin-left:4px; border-radius:999px; background:var(--tint); color:var(--blue); font-size:12px; }
+.candidate-group-heading p { margin-top:4px; }
+.candidate-gap { color:#8b5605; background:#fff8e8; border-radius:8px; padding:8px 10px; }
+.candidate-name { margin:0; font-size:15px; }
+.candidate-details > summary { width:fit-content; min-height:44px; padding:11px 4px; color:var(--blue); font-size:14px; cursor:pointer; }
+.candidate-explain { margin:8px 0 12px; padding:12px 14px; border-radius:12px; background:#f5f8fc; color:#415673; font-size:13px; }
+.candidate-explain p { margin:5px 0; line-height:1.6; }
+.candidate-explain > div { margin-top:8px; }
+.candidate-explain > div > p { margin-left:12px; }
+.score-toggle { min-width:58px; min-height:44px; justify-self:start; border:0; background:transparent; cursor:pointer; text-align:left; }
+.score-toggle small { display:block; color:var(--muted); font-size:11px; font-weight:400; }
+.recommendation-detail { margin-bottom:10px; padding:10px 16px 14px; border-top:1px solid var(--line); border-radius:0 0 12px 12px; background:#f7faff; color:#405876; font-size:13px; line-height:1.6; }
+.recommendation-detail p { margin:4px 0; }
 .review { font-size: 14px; }
 .revision { margin-top: 15px; padding: 12px 20px; background: var(--tint); border-radius: 14px; }
 .editor-panel .project-input { margin-bottom: 20px; }
@@ -586,6 +630,10 @@ label small, .track small, .answer-limit, .voice-call small { color: var(--muted
   .voice-call small { font-size: 12px; }
   .answer-limit { right: 76px; }
   .first-step { flex-wrap: wrap; }
+  .dashboard-next { align-items:flex-start; flex-wrap:wrap; gap:12px; }
+  .dashboard-next > div { min-width:calc(100% - 54px); }
+  .dashboard-next .primary-button { margin-left:48px; }
+  .assessment-callout { align-items:flex-start; flex-direction:column; }
   .first-step div { flex: 1; min-width: 160px; }
 }
 @media(max-width:390px) {

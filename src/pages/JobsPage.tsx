@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from 're
 import { Link, useNavigate, useOutletContext, useSearchParams } from 'react-router-dom'
 import { Icon } from '../components/Icon'
 import { PageState, RequestError } from '../components/PageState'
-import { companyName, earlyCareer, jobKind, jobTitle, kindLabels, orderJobs } from '../lib/jobDisplay'
+import { companyName, earlyCareer, jobKind, jobTitle, kindLabels, orderJobs, verificationLabel, verificationStatus } from '../lib/jobDisplay'
 import { analyzeJob, apiFetch, type ApiUser } from '../lib/api'
 import { errorMessage, getMatch, listStudentJobs, submitJob, skillLevels, type Match, type StudentJob } from '../lib/student'
 
@@ -27,10 +27,17 @@ export function JobsPage() {
   const [adding, setAdding] = useState(false)
   const [draft, setDraft] = useState(emptyJob)
   const [attempt, setAttempt] = useState(0)
-  const [query, setQuery] = useState('')
-  const [kind, setKind] = useState('all')
+  const initial = Object.fromEntries(params.entries())
+  const [query, setQuery] = useState(initial.q || '')
+  const [kind, setKind] = useState(initial.kind || 'all')
+  const [city, setCity] = useState(initial.city || 'all')
+  const [verification, setVerification] = useState(initial.verification || 'all')
+  const [showFilters, setShowFilters] = useState(false)
   const term = query.trim().toLowerCase()
+  const cities=[...new Set(jobs?.flatMap(job=>job.location.split(/[\/／、,，]/).map(item=>item.trim()).filter(Boolean))??[])].sort((a,b)=>a.localeCompare(b,'zh-CN'))
   const results = jobs?.filter(job => (kind === 'all' || (kind==='saved'&&job.saved) || (kind==='closed'&&(job.archived||job.expired)) || (kind==='intern'&&earlyCareer(job)) || jobKind(job) === kind) &&
+    (city==='all'||job.location.toLowerCase().includes(city.toLowerCase())) &&
+    (verification==='all'||verificationStatus(job)===verification) &&
     (!term || [jobTitle(job), companyName(job), job.location, ...(job.analysis?.required_skills ?? []),
       ...(job.analysis?.preferred_skills ?? [])].join(' ').toLowerCase().includes(term)))
   const selected = results?.find(job => job.id === Number(params.get('job'))) ?? results?.[0]
@@ -47,7 +54,24 @@ export function JobsPage() {
     if (!list) return
     list.scrollTop = 0
     list.querySelector('.selected')?.scrollIntoView({ block: 'nearest' })
-  }, [query, kind, jobs?.length])
+  }, [query, kind, city, verification, jobs?.length])
+
+  useEffect(() => {
+    const next = new URLSearchParams(params)
+    for (const [key,value] of [['q',query],['kind',kind],['city',city],['verification',verification]]) {
+      if (value && value !== 'all') next.set(key,value)
+      else next.delete(key)
+    }
+    if (next.toString() !== params.toString()) setParams(next,{replace:true})
+  }, [query,kind,city,verification])
+
+  const clearFilters=()=>{setQuery('');setKind('all');setCity('all');setVerification('all')}
+  const selectJob=(id:number)=>{
+    const listScroll=listRef.current?.scrollTop??0
+    sessionStorage.setItem('career-jobs-scroll',String(listScroll))
+    setEditing(undefined);setAdding(false);setParams({...Object.fromEntries(params.entries()),job:String(id)},{replace:true})
+    detailRef.current?.scrollTo({top:0,behavior:'auto'})
+  }
 
   useLayoutEffect(() => {
     setMatch(undefined)
@@ -63,6 +87,10 @@ export function JobsPage() {
     detailRef.current?.scrollTo({ top: 0, behavior: 'auto' })
     tell('')
   }, [selected?.id, adding])
+
+  useEffect(() => {
+    if (window.matchMedia('(max-width: 760px)').matches && params.get('job') && selected) detailRef.current?.scrollIntoView({block:'start'})
+  }, [selected?.id])
 
   const create = async (event: FormEvent) => {
     event.preventDefault()
@@ -122,9 +150,15 @@ export function JobsPage() {
       <div className="search-tools">
         <label className="search"><Icon name="search" /><input type="search" aria-label="搜索岗位、企业、城市或技能" placeholder="岗位、企业、城市或技能" disabled={busy || adding} value={query}
           onChange={e => { setQuery(e.target.value); setError('') }} /></label>
+        <button type="button" className="secondary-button jobs-filter-toggle" aria-expanded={showFilters} onClick={()=>setShowFilters(value=>!value)}>筛选</button>
         <select aria-label="岗位来源" value={kind} disabled={busy || adding} onChange={e => { setKind(e.target.value); setError('') }}>
           <option value="all">全部岗位</option><option value="intern">实习与应届</option>{user.role==='student'&&<option value="saved">我的收藏</option>}{user.role==='admin'&&<option value="closed">下架或到期</option>}{Object.entries(kindLabels).map(([id, name]) => <option key={id} value={id}>{name}</option>)}
         </select>
+      </div>
+      <div className={'jobs-filter-panel'+(showFilters?' open':'')} aria-label="岗位筛选">
+        <label>城市<select value={city} disabled={busy||adding} onChange={e=>setCity(e.target.value)}><option value="all">全部城市</option>{cities.map(item=><option key={item} value={item}>{item}</option>)}</select></label>
+        <label>招聘状态<select value={verification} disabled={busy||adding} onChange={e=>setVerification(e.target.value)}><option value="all">全部状态</option>{Object.entries(verificationLabel).map(([key,label])=><option key={key} value={key}>{label}</option>)}</select></label>
+        <button type="button" className="text-button" onClick={clearFilters}>清空筛选</button>
       </div>
       <button className={adding ? 'secondary-button' : 'primary-button'} disabled={busy || !jobs} onClick={() => { setEditing(undefined); setDraft(emptyJob);setAdding(!adding); setError('') }}>
         <Icon name={adding ? 'close' : 'plus'} />{adding ? '收起录入' : '录入岗位'}
@@ -141,9 +175,7 @@ export function JobsPage() {
         {results?.map(job => <button key={job.id} className={'job-card ' + (!adding && selected?.id === job.id ? 'selected' : '')} aria-pressed={!adding && selected?.id === job.id}
           disabled={busy} onClick={() => {
             setError('')
-            setEditing(undefined); setAdding(false)
-            setParams({ job: String(job.id) }, { replace: true })
-            detailRef.current?.scrollTo({ top: 0, behavior: 'auto' })
+            selectJob(job.id)
           }}>
           <span className={'company-logo tone-' + job.id % 5} aria-hidden="true">{Array.from(companyName(job))[0] || '岗'}</span>
           <span className="job-main">
@@ -155,6 +187,7 @@ export function JobsPage() {
         </button>)}
       </section>
       <section className="panel job-detail" ref={detailRef} aria-label={adding ? '录入岗位' : '岗位详情'} tabIndex={0}>
+        {params.get('job')&&<button type="button" className="mobile-job-back text-button" onClick={()=>{const next=new URLSearchParams(params);next.delete('job');setParams(next,{replace:true});requestAnimationFrame(()=>listRef.current?.scrollTo({top:Number(sessionStorage.getItem('career-jobs-scroll')||0)}))}}>← 返回岗位列表</button>}
         {adding ? <>
           <h2 className="section-title job-form-title">{editing?'修改岗位':'新的招聘岗位'}</h2>
           {preset&&<p className="muted">预置岗位保留来源快照，可补充薪资及截止日期。</p>}
@@ -176,8 +209,8 @@ export function JobsPage() {
         </> : selected && <>
           <div className="detail-top">
             <div>
-              <div className="source-line"><span className={'data-badge ' + label}>{label && kindLabels[label]}</span>
-                {label === 'sample' ? '仅供练习，不代表当前在招' : [selected.source_name, selected.source_date].filter(Boolean).join(' · ')}
+              <div className="source-line"><span className={'data-badge ' + label}>{label && kindLabels[label]}</span><span className={'verification-badge verification-'+verificationStatus(selected)}>{verificationLabel[verificationStatus(selected)]}</span>
+                {label === 'sample' ? '仅供练习，不代表当前在招' : [selected.source_name, selected.source_date, selected.verified_at&&'核验于 '+selected.verified_at].filter(Boolean).join(' · ')}
               </div>
               <h2 aria-live="polite">{jobTitle(selected)}</h2>
               <p className="muted">{companyName(selected)}</p>
@@ -194,6 +227,7 @@ export function JobsPage() {
           </div>
           <div className="job-actions">
             {selected.archived?<span className="tag-yellow">已下架</span>:selected.expired?<span className="tag-yellow">已到期</span>:null}
+            {user.role==='admin'&&selected.data_kind!=='demo_template'&&<select aria-label="更新岗位核验状态" value={verificationStatus(selected)} disabled={busy} onChange={e=>run(async()=>{const updated=await apiFetch<StudentJob>('/jobs/'+selected.id+'/verification',{method:'PUT',body:JSON.stringify({status:e.target.value,revision:selected.revision})});setJobs(list=>list?.map(job=>job.id===updated.id?updated:job))})}><option value="open">已核验在招</option><option value="unverified">待核验</option><option value="expired">可能过期</option><option value="reference">职业参考</option></select>}
             {selected.salary&&<strong>{selected.salary}</strong>}{selected.deadline&&<span>截止 {selected.deadline}</span>}
             {user.role==='student'&&<>
               <button className="text-button" disabled={busy} onClick={()=>run(async()=>{

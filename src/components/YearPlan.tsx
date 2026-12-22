@@ -61,6 +61,18 @@ function phaseGuide(direction: string, phase: number, skills: string[] = [], ste
     acceptance: generated.acceptance?.length ? generated.acceptance : [blueprint.metric, '同学或教师可以按说明复现主要结果'],
     pitfalls: generated.pitfalls?.length ? generated.pitfalls : ['只展示最终截图，没有保留输入、版本和失败记录', '只描述“学会了”，没有给出可检查的结果'],
   }
+  if (phase <= 0) {
+    return {
+      objective: `本周围绕 ${blueprint.focus} 完成一个小实验，留下可以检查的过程记录。`,
+      guidance: generated.guidance?.length ? generated.guidance : [
+        `准备 ${blueprint.tools.slice(0, 2).join('、')} 环境并记录版本，确认示例可以正常运行。`,
+        `选择一个小输入，先跑通基线，再只修改一个参数或步骤进行对照。`,
+        `保存输入、关键参数、输出截图和一次失败记录，不要只保留最终结果。`,
+        `用三句话写复盘：做了什么、结果怎样、下一次准备改什么。`,
+      ],
+      ...common,
+    }
+  }
   if (phase === 1) {
     return {
       objective: `把 ${blueprint.focus} 拆成可以独立练习的基础能力，完成一次有对照的练习。`,

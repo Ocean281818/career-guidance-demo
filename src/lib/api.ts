@@ -134,6 +134,8 @@ export type JobApi = {
   source_name?: string
   saved?:boolean;archived?:number;expired?:boolean;salary?:string;deadline?:string;revision?:number
   source_date?: string
+  verification_status?: 'open' | 'unverified' | 'expired' | 'reference'
+  verified_at?: string
   data_kind?: 'public' | 'demo_template' | 'user'
   analysis: {
     education?: string
