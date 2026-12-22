@@ -205,7 +205,9 @@ def init_db() -> None:
             if column not in job_columns:
                 db.execute(f"ALTER TABLE jobs ADD COLUMN {column} {definition}")
         for column,kind in (("archived","INTEGER NOT NULL DEFAULT 0"),("salary","TEXT NOT NULL DEFAULT ''"),
-                            ("deadline","TEXT NOT NULL DEFAULT ''"),("revision","INTEGER NOT NULL DEFAULT 1")):
+                            ("deadline","TEXT NOT NULL DEFAULT ''"),("revision","INTEGER NOT NULL DEFAULT 1"),
+                            ("verification_status","TEXT NOT NULL DEFAULT 'unverified'"),
+                            ("verified_at","TEXT NOT NULL DEFAULT ''")):
             if column not in job_columns:
                 db.execute(f"ALTER TABLE jobs ADD COLUMN {column} {kind}")
         db.execute("""CREATE TABLE IF NOT EXISTS bookmarks(
