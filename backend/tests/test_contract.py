@@ -47,6 +47,21 @@ class ContractTests(unittest.TestCase):
         self.assertEqual(result["matched_skills"], ["Python"])
         self.assertEqual(result["missing_skills"], ["PyTorch"])
         self.assertEqual(result["time_status"], "ineligible")
+        self.assertFalse(result["core_skills_eligible"])
+        self.assertFalse(result["hard_requirements_eligible"])
+        self.assertFalse(result["teacher_eligible"])
+
+    def test_low_score_with_multiple_missing_required_skills_cannot_be_teacher_candidate(self) -> None:
+        result = compare_profile(
+            {"required_skills": ["Python", "SQL"], "levels": {"Python": 5}, "days_per_week": 4},
+            {
+                "skills": [{"name": "Python", "level": 1}],
+                "availability": {"days_per_week": 4},
+            },
+        )
+        self.assertEqual(result["score"], 7)
+        self.assertEqual(result["missing_skills"], ["Python", "SQL"])
+        self.assertFalse(result["teacher_eligible"])
 
     def test_matching_marks_missing_time_as_unknown(self) -> None:
         result = compare_profile({"required_skills": ["Python"], "days_per_week": 4}, {"skills": [{"name": "Python", "level": 3}], "availability": {}})
