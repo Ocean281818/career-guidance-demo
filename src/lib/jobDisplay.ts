@@ -6,6 +6,20 @@ export function jobKind(job: JobApi) {
   return 'user'
 }
 
+export const verificationLabel: Record<string, string> = {
+  open: '已核验在招',
+  unverified: '待核验',
+  expired: '可能过期',
+  reference: '职业参考',
+}
+
+export function verificationStatus(job: JobApi) {
+  if (job.verification_status) return job.verification_status
+  if (job.data_kind === 'demo_template') return 'reference'
+  if (job.expired) return 'expired'
+  return job.data_kind === 'public' ? 'unverified' : 'unverified'
+}
+
 export function jobTitle(job?: JobApi) {
   if (!job) return ''
   return jobKind(job) === 'sample' ? job.title.replace(/^岗位样例 · /, '') : job.title
