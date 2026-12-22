@@ -43,7 +43,7 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
   return (
     <main className="auth-page">
       <section className="auth-hero">
-        <div className="brand auth-brand"><div className="brand-mark"><Icon name="spark" size={18} /></div><strong>职迹 AI</strong></div>
+        <div className="brand auth-brand"><div className="brand-mark"><Icon name="spark" size={18} /></div><strong>大海大海浪浪浪</strong></div>
         <div className="auth-copy">
           <span className="eyebrow">CAREER COMPANION</span>
           <h1>让下一步<br /><em><ShinyText>更清晰。</ShinyText></em></h1>
@@ -73,7 +73,7 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
               </div>
             )}
             {error && <div className="form-error" role="alert">{error}</div>}
-            <button className="primary-button full" type="submit" disabled={submitting}>{submitting ? '处理中…' : mode === 'login' ? '登录职迹 AI' : '创建账号'} {!submitting && <Icon name="arrow" />}</button>
+            <button className="primary-button full" type="submit" disabled={submitting}>{submitting ? '处理中…' : mode === 'login' ? '登录大海大海浪浪浪' : '创建账号'} {!submitting && <Icon name="arrow" />}</button>
           </form>
           <p className="auth-switch">{mode === 'login' ? '还没有账号？' : '已经有账号？'} <button onClick={() => navigate(mode === 'login' ? '/register' : '/login')}>{mode === 'login' ? '使用邀请码注册' : '返回登录'}</button></p>
         </div>

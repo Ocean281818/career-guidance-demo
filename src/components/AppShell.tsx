@@ -31,7 +31,7 @@ export function AppShell({ user }: { user: ApiUser }) {
   }
 
   const brand = <Link className="brand" to="/app">
-    <div className="brand-mark"><Icon name="spark" size={17} /></div><strong>职迹 AI</strong>
+    <div className="brand-mark"><Icon name="spark" size={17} /></div><strong>大海大海浪浪浪</strong>
   </Link>
 
   const menu = (className: string) => <nav className={className} aria-label="工作台">
