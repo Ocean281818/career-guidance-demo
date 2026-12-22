@@ -78,6 +78,10 @@ export function ProfilePage() {
             <label>可连续实习月数<input type="number" min={1} max={24} step={1} value={profile.availability.months ?? ''} onChange={e => setAvailability('months', e.target.value)} placeholder="未确定可留空" /></label>
           </div>
         </section>
+        <section className="panel assessment-callout">
+          <div><h2 className="section-title">客观能力测评</h2><p className="muted">自评已经可以使用。完成可选题目后，系统会把测评结果和项目证据一起用于成长建议。</p></div>
+          <Link className="secondary-button" to="/app/growth?view=test">开始测评 <Icon name="arrow" /></Link>
+        </section>
         <section className="panel">
           <div className="panel-header"><h2 className="section-title">技能自评</h2><button type="button" className="secondary-button" disabled={profile.skills.length>=30} onClick={() => edit({ skills: [...profile.skills, { name: '', level: 2 }] })}><Icon name="plus" />添加技能</button></div>
           {!profile.skills.length && <p className="muted">添加你学过的工具、编程语言或专业知识。</p>}
