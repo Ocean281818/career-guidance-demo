@@ -100,6 +100,29 @@ class WorkflowTests(unittest.TestCase):
         recommendations = self.client.get(recommendation_path, headers=teacher).json()
         self.assertEqual(len(recommendations), 1)
         self.assertEqual(recommendations[0]["resume_id"], resume_id)
+        second_resume = self.client.post("/api/resumes/generate", headers=student, json={"job_id": job_id, "title": "第二份岗位简历"})
+        self.assertEqual(second_resume.status_code, 200, second_resume.text)
+        second_resume_id = second_resume.json()["id"]
+        self.assertEqual(self.client.post(
+            f"/api/resumes/{second_resume_id}/share", headers=student,
+            json={"teacher_id": teacher_id, "version": second_resume.json()["version"]},
+        ).status_code, 200)
+        deduplicated = self.client.get(recommendation_path, headers=teacher).json()
+        self.assertEqual(len(deduplicated), 1)
+        self.assertEqual(deduplicated[0]["resume_id"], second_resume_id)
+        other_job = self.client.post("/api/jobs", headers=teacher, json={
+            "title": "另一岗位", "description": "需要 Python 和 SQL，每周至少四天。",
+        })
+        other_job.raise_for_status()
+        other_job_id = other_job.json()["id"]
+        other_resume = self.client.post("/api/resumes/generate", headers=student, json={"job_id": other_job_id})
+        other_resume.raise_for_status()
+        self.client.post(
+            f"/api/resumes/{other_resume.json()['id']}/share", headers=student, json={"teacher_id": teacher_id},
+        ).raise_for_status()
+        all_jobs = self.client.get("/api/teacher/recommendations", headers=teacher).json()
+        self.assertEqual(len(all_jobs), 2)
+        self.assertEqual({row["job_id"] for row in all_jobs}, {job_id, other_job_id})
         self.assertEqual(self.client.get(recommendation_path, headers=uninvited).json(), [])
         self.assertEqual(self.client.post("/api/teacher/resumes/zip", headers=uninvited, json=zip_body).status_code, 403)
         archive_response = self.client.post("/api/teacher/resumes/zip", headers=teacher, json=zip_body)
@@ -109,7 +132,9 @@ class WorkflowTests(unittest.TestCase):
 
         updated = self.client.put(f"/api/resumes/{resume_id}", headers=student, json={"title": "我的新版本", "version": version}).json()
         self.assertEqual(updated["version"], version + 1)
-        self.assertEqual(self.client.get(recommendation_path, headers=teacher).json(), [])
+        remaining = self.client.get(recommendation_path, headers=teacher).json()
+        self.assertEqual(len(remaining), 1)
+        self.assertEqual(remaining[0]["resume_id"], second_resume_id)
         self.assertEqual(self.client.post("/api/teacher/resumes/zip", headers=teacher, json=zip_body).status_code, 403)
 
     def test_five_round_interview_restoration_and_finish(self):
@@ -160,7 +185,8 @@ class WorkflowTests(unittest.TestCase):
         tid,teacher=self.account("teacher",1)
         sid,student=self.account("student",2)
         path="/api/teacher/candidates/1"
-        profile=dict(major="人工智能",email="private@example.com",skills=[dict(name="Python",level=3)],
+        profile=dict(major="人工智能",email="private@example.com",
+                     skills=[dict(name="Python",level=3), dict(name="PyTorch",level=3)],
                      projects=[dict(name="实验",detail="Python 和 private@example.com")],
                      availability=dict(days_per_week=5,months=4),extra=dict(interests="私有偏好"))
         def save(enabled):
@@ -181,6 +207,45 @@ class WorkflowTests(unittest.TestCase):
         self.assertEqual(self.client.get(path,headers=teacher).json(),[])
         self.assertEqual(self.client.post(f"{path}/{sid}",headers=teacher).status_code,404)
         self.assertEqual(self.client.get('/api/invitations',headers=student).json(),[])
+
+    def test_low_score_does_not_grant_invitation_or_revoke_student_authorization(self):
+        teacher_id, teacher = self.account("teacher", 1)
+        student_id, student = self.account("student", 2)
+        self.ai_analyze.return_value = {
+            "required_skills": ["Python", "SQL"],
+            "levels": {"Python": 5},
+            "days_per_week": 4,
+        }
+        job = self.client.post("/api/jobs", headers=teacher, json={
+            "title": "数据实习生", "description": "精通 Python 且掌握 SQL；每周至少四天。",
+        })
+        job.raise_for_status()
+        job_id = job.json()["id"]
+        path = f"/api/teacher/candidates/{job_id}"
+        profile = {
+            "skills": [{"name": "Python", "level": 1}],
+            "availability": {"days_per_week": 4},
+            "extra": {"discoverable": True},
+        }
+        self.client.put("/api/profile", headers=student, json=profile).raise_for_status()
+        candidate, = self.client.get(path, headers=teacher).json()
+        self.assertEqual(candidate["score"], 7)
+        self.assertEqual(candidate["missing_skills"], ["Python", "SQL"])
+        self.assertFalse(candidate["teacher_eligible"])
+        denied = self.client.post(f"{path}/{student_id}", headers=teacher)
+        self.assertEqual(denied.status_code, 422, denied.text)
+        self.assertIn("Python、SQL", denied.json()["detail"])
+        self.assertEqual(self.client.get("/api/invitations", headers=student).json(), [])
+
+        resume = self.client.post("/api/resumes/generate", headers=student, json={"job_id": job_id})
+        resume.raise_for_status()
+        resume_id = resume.json()["id"]
+        self.client.post(f"/api/resumes/{resume_id}/share", headers=student, json={"teacher_id": teacher_id}).raise_for_status()
+        shared, = self.client.get(f"/api/teacher/recommendations?job_id={job_id}", headers=teacher).json()
+        self.assertFalse(shared["teacher_eligible"])
+        downloaded = self.client.post("/api/teacher/resumes/zip", headers=teacher,
+                                     json={"job_id": job_id, "resume_ids": [resume_id]})
+        self.assertEqual(downloaded.status_code, 200)
 
     def test_clarification_supplement_replay_and_fifth_question(self):
         _,student=self.account("student",1)
@@ -319,7 +384,7 @@ class WorkflowTests(unittest.TestCase):
         tid,t=self.account("teacher",1)
         sid,s=self.account("student",2)
         path=f"/api/teacher/candidates/1/{sid}"
-        profile=dict(skills=[dict(name="Python",level=3)],extra=dict(discoverable=True))
+        profile=dict(skills=[dict(name="Python",level=3), dict(name="PyTorch",level=3)],extra=dict(discoverable=True))
         self.client.put("/api/profile",json=profile,headers=s).raise_for_status()
         self.assertEqual(self.client.post(path,headers=t).status_code,422)
         rid=self.client.post("/api/resumes/generate",headers=s,json={"job_id":1}).json()["id"]
