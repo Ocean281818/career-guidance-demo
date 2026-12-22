@@ -278,6 +278,19 @@ def _job_info(row):
     return job
 
 
+def _closed_recruitment_reason(job: dict[str, Any]) -> str:
+    if job["archived"]:
+        return "岗位已下架，暂不可邀请或授权"
+    if job["expired"]:
+        return "岗位可能已过期，暂不可邀请或授权"
+    return ""
+
+
+# Keep pending invitations and both reads in the download flow on the same job filter.
+_RECRUITMENT_OPEN = """j.archived=0 AND j.verification_status<>'expired'
+    AND (j.deadline='' OR j.deadline>=date('now','+8 hours'))"""
+
+
 def _check_date(value):
     if value:
         try:
@@ -593,13 +606,14 @@ def share_resume(resume_id: int, request: ShareRequest, user: dict[str, Any] = D
         if not db.execute("SELECT 1 FROM users WHERE id = ? AND role = 'teacher'", (request.teacher_id,)).fetchone():
             raise HTTPException(status_code=404, detail="教师账号不存在")
         job = _job(db,job_id)
+        closed_reason = _closed_recruitment_reason(job)
+        if closed_reason:
+            raise HTTPException(409, closed_reason)
         match = compare_profile(job["analysis"],_profile(db,user["id"]))
         if not db.execute("SELECT 1 FROM student_profiles WHERE user_id=?",(user["id"],)).fetchone():
             raise HTTPException(422,"请先保存个人资料，再授权简历")
         if match["time_status"] == "unknown" or not job["analysis"].get("required_skills"):
             raise HTTPException(422,"请先完成岗位分析并补齐个人资料里的实习时间，再授权")
-        if job.get("archived") or job.get("expired"):
-            raise HTTPException(409,"该岗位已下架")
         _pdf(resume, user["display_name"])
         db.execute(
             "INSERT OR IGNORE INTO resume_shares(resume_id, teacher_id, job_id, resume_version) VALUES (?, ?, ?, ?)",
@@ -643,7 +657,7 @@ def download_pdf(resume_id: int, user: dict[str, Any] = Depends(student_only)) -
 
 def _authorized_teacher_resumes(db: sqlite3.Connection, teacher_id: int, job_id: int | None) -> Iterator[dict[str, Any]]:
     rows = db.execute(
-        """
+        f"""
         SELECT r.id AS resume_id, r.title AS resume_title, r.content_json, r.version, r.job_id,
                j.title AS job_title, j.analysis_json, u.id AS student_id, u.display_name,
                p.major, p.grade, p.skills_json, p.availability_json, p.projects_json, p.extra_json
@@ -652,9 +666,9 @@ def _authorized_teacher_resumes(db: sqlite3.Connection, teacher_id: int, job_id:
         JOIN jobs j ON j.id = r.job_id
         JOIN users u ON u.id = r.student_id AND u.role = 'student'
         JOIN student_profiles p ON p.user_id = u.id
-        WHERE j.archived=0 AND (j.deadline='' OR j.deadline>=date('now','+8 hours'))
+        WHERE {_RECRUITMENT_OPEN}
         AND s.teacher_id = ? AND (? IS NULL OR j.id = ?)
-        ORDER BY r.updated_at DESC, r.id DESC
+        ORDER BY s.created_at DESC, s.rowid DESC
         """,
         (teacher_id, job_id, job_id),
     )
@@ -1231,6 +1245,8 @@ async def roadmap(req:GrowthRequest,user=Depends(student_only)):
 
 
 def _discoverable(db, job, student_id=None):
+    if _closed_recruitment_reason(job):
+        return
     rows = db.execute(
         """SELECT u.id,u.display_name,p.* FROM users u JOIN student_profiles p ON p.user_id=u.id
         WHERE u.role='student' AND json_extract(p.extra_json,'$.discoverable')=1 AND (? IS NULL OR u.id=?)""",
@@ -1239,7 +1255,7 @@ def _discoverable(db, job, student_id=None):
     for row in rows:
         profile = _serialize(row)
         match = compare_profile(job["analysis"], profile)
-        if job.get("archived") or job.get("expired") or match["score"] is None:
+        if match["score"] is None:
             continue
         safe = remove_contacts(
             {k: profile[k] for k in ("display_name", "major", "grade", "availability", "skills", "projects")}
@@ -1273,7 +1289,11 @@ def candidates(job_id: int, user=Depends(teacher_only)):
 def invite_student(job_id: int, student_id: int, user=Depends(teacher_only)):
     with get_db() as db:
         db.execute("BEGIN IMMEDIATE")
-        candidate = next(_discoverable(db, _job(db, job_id), student_id), None)
+        job = _job(db, job_id)
+        closed_reason = _closed_recruitment_reason(job)
+        if closed_reason:
+            raise HTTPException(409, closed_reason)
+        candidate = next(_discoverable(db, job, student_id), None)
         if not candidate:
             raise HTTPException(404, "该学生暂不可邀请，请刷新名单")
         if not candidate["teacher_eligible"]:
@@ -1306,9 +1326,9 @@ def invitations(user=Depends(student_only)):
         return [
             dict(r)
             for r in db.execute(
-                """SELECT n.id,n.job_id,n.teacher_id,u.display_name,j.title,j.company
+                f"""SELECT n.id,n.job_id,n.teacher_id,u.display_name,j.title,j.company
           FROM nominations n JOIN users u ON u.id=n.teacher_id JOIN jobs j ON j.id=n.job_id
-          WHERE n.student_id=? AND n.status='pending' AND j.archived=0 AND (j.deadline='' OR j.deadline>=date('now','+8 hours')) ORDER BY n.id DESC""",
+          WHERE n.student_id=? AND n.status='pending' AND {_RECRUITMENT_OPEN} ORDER BY n.id DESC""",
                 (user["id"],),
             )
         ]

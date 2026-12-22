@@ -7,7 +7,7 @@ import { disableInvite, generateInvites, getAdminSettings, getAdminUsers, getAdm
 const roleLabel = { student: '学生', alumni: '校友', teacher: '教师', admin: '管理员' }
 const statusLabel = { unused: '未使用', used: '已使用', disabled: '已停用', expired: '已过期' }
 const actions: Record<string, string> = {
-  edit_job:'修改岗位',archive_job:'更新上下架',guidance:'教师指导',assessment:'能力测评',join_class:'加入班级',set_goal:'选择岗位目标',plan_stage:'制定阶段计划',stage_proof:'提交实践',story:'分享校友经历',
+  edit_job:'修改岗位',verify_job:'核验岗位',archive_job:'更新上下架',guidance:'教师指导',assessment:'能力测评',join_class:'加入班级',set_goal:'选择岗位目标',plan_stage:'制定阶段计划',stage_proof:'提交实践',story:'分享校友经历',
   growth_progress:'更新成长路线', nominate:'邀请投递', interview_dialogue:'面试补充与澄清', register: '注册', login: '登录', create_job: '录入岗位', analyze_job: '分析岗位',
   update_profile: '更新资料', match_job: '匹配岗位', generate_resume: '生成简历',
   update_resume: '编辑简历', share_resume: '授权简历', revoke_resume: '撤销授权',
@@ -32,6 +32,8 @@ export function AdminPage() {
   const [busy, setBusy] = useState(false)
   const [notice, setNotice] = useState('')
   const [generated, setGenerated] = useState<string[]>([])
+  const [generatedRole, setGeneratedRole] = useState<'student' | 'teacher' | 'alumni'>('student')
+  const [generatedAt, setGeneratedAt] = useState('')
   const [error, setError] = useState('')
   const [role, setRole] = useState<'student' | 'teacher' | 'alumni'>('student')
   const [count, setCount] = useState('20')
@@ -73,6 +75,8 @@ export function AdminPage() {
       const result = await generateInvites(Number(count), role, expiry ? new Date(expiry).toISOString() : undefined)
       setFilter('')
       setGenerated(result.codes)
+      setGeneratedRole(result.role as 'student' | 'teacher' | 'alumni')
+      setGeneratedAt(new Date().toISOString().replace(/[:.]/g, '-'))
       setNotice('已生成 ' + result.count + ' 个' + roleLabel[role] + '邀请码。请私下复制或下载并发放。')
       await reload()
     })
@@ -82,7 +86,7 @@ export function AdminPage() {
     const url = URL.createObjectURL(new Blob([generated.join('\n') + '\n'], { type: 'text/plain;charset=utf-8' }))
     const link = document.createElement('a')
     link.href = url
-    link.download = 'career-invites.txt'
+    link.download = `career-invites-${generatedRole}-${generated.length}-${generatedAt}.txt`
     link.click()
     window.setTimeout(() => URL.revokeObjectURL(url), 1000)
   }
@@ -111,7 +115,7 @@ export function AdminPage() {
     {loaded && <>
       <div className="admin-grid">
         <section className="panel admin-stat"><span className="stat-label">已发邀请码</span><strong>{codes.length}</strong><span className="stat-trend neutral">{codes.filter(code => code.status === 'unused').length} 个未使用</span></section>
-        <section className="panel admin-stat"><span className="stat-label">注册成员</span><strong>{users.filter(user => user.role !== 'admin').length}</strong><span className="stat-trend neutral">{users.filter(user => user.role === 'teacher').length} 教师 · {users.filter(u => u.role === 'alumni').length} 校友</span></section>
+        <section className="panel admin-stat"><span className="stat-label">注册成员</span><strong>{users.filter(user => user.role !== 'admin').length}</strong><span className="stat-trend neutral">{users.filter(user => user.role === 'student').length} 学生 · {users.filter(user => user.role === 'teacher').length} 教师 · {users.filter(u => u.role === 'alumni').length} 校友</span></section>
         <section className="panel admin-stat"><span className="stat-label">模型状态</span><strong>{settings?.mode === 'live' ? '已配置' : settings?.mode === 'demo' ? '演示' : '停用'}</strong><span className="stat-trend neutral">{settings?.model}</span></section>
       </div>
       <nav className="admin-tabs" aria-label="管理功能">{tabs.map(item => <button key={item.id} type="button" aria-pressed={tab === item.id} className={'secondary-button ' + (tab === item.id ? 'tab-active' : '')} onClick={() => { setTab(item.id); setError(''); setNotice('') }}>{item.label}</button>)}</nav>
@@ -125,7 +129,7 @@ export function AdminPage() {
           <label>有效期（选填）<input type="datetime-local" value={expiry} onChange={event => setExpiry(event.target.value)} /></label>
           <button className="primary-button" disabled={busy} type="submit"><Icon name="plus" />{busy ? '生成中…' : '生成邀请码'}</button>
         </form>
-        {!!generated.length && <div className="admin-generated"><div className="panel-header"><h3>本次生成的完整邀请码</h3><button className="secondary-button" type="button" onClick={downloadCodes}>下载列表</button></div><p className="muted">完整邀请码仅在生成时显示，离开此页面前请妥善保存。</p><div className="generated-list">{generated.map(code => <code key={code}>{code}</code>)}</div></div>}
+        {!!generated.length && <div className="admin-generated"><div className="panel-header"><h3>本次生成 · {roleLabel[generatedRole]} {generated.length} 个</h3><button className="secondary-button" type="button" onClick={downloadCodes}>下载列表</button></div><p className="muted">完整邀请码仅在本次生成后显示。请先下载保存，再生成下一批。</p><div className="generated-list">{generated.map(code => <code key={code}>{code}</code>)}</div></div>}
         <div className="panel-header invite-heading"><h2 className="section-title">邀请记录</h2>
           <select aria-label="筛选邀请状态" value={filter} onChange={e => setFilter(e.target.value)}>
             <option value="">全部状态</option>

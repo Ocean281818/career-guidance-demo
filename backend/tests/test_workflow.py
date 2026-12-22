@@ -161,6 +161,100 @@ class WorkflowTests(unittest.TestCase):
         rejected = self.client.post(f"/api/interviews/{interview_id}/turn", headers=student, json={"answer": "结束后的回答"})
         self.assertEqual(rejected.status_code, 409)
 
+    def test_latest_share_is_selected_even_if_resume_was_created_earlier(self):
+        teacher_id, teacher = self.account("teacher", 1)
+        _, student = self.account("student", 2)
+        self.client.put("/api/profile", headers=student, json={
+            "availability": {"days_per_week": 4, "months": 3},
+        }).raise_for_status()
+
+        first = self.client.post("/api/resumes/generate", headers=student, json={"job_id": 1, "title": "较早生成"}).json()
+        second = self.client.post("/api/resumes/generate", headers=student, json={"job_id": 1, "title": "较晚生成"}).json()
+        for resume in (second, first):
+            self.client.post(f"/api/resumes/{resume['id']}/share", headers=student,
+                             json={"teacher_id": teacher_id}).raise_for_status()
+        path = "/api/teacher/recommendations?job_id=1"
+        recommendations = self.client.get(path, headers=teacher).json()
+        self.assertEqual([item["resume_id"] for item in recommendations], [first["id"]])
+
+        # Repeating the same authorization is idempotent; a fresh authorization takes precedence.
+        self.client.post(f"/api/resumes/{second['id']}/share", headers=student,
+                         json={"teacher_id": teacher_id}).raise_for_status()
+        self.assertEqual(self.client.get(path, headers=teacher).json()[0]["resume_id"], first["id"])
+        self.client.delete(f"/api/resumes/{second['id']}/share/{teacher_id}", headers=student).raise_for_status()
+        self.client.post(f"/api/resumes/{second['id']}/share", headers=student,
+                         json={"teacher_id": teacher_id}).raise_for_status()
+        self.assertEqual(self.client.get(path, headers=teacher).json()[0]["resume_id"], second["id"])
+
+    def test_expired_verification_pauses_pending_invites_and_authorized_downloads(self):
+        teacher_id, teacher = self.account("teacher", 1)
+        invited_id, invited = self.account("student", 2)
+        _, shared = self.account("student", 3)
+        profile = {
+            "skills": [{"name": "Python", "level": 3}, {"name": "SQL", "level": 3}],
+            "availability": {"days_per_week": 4, "months": 3},
+            "extra": {"discoverable": True},
+        }
+        for student in (invited, shared):
+            self.client.put("/api/profile", headers=student, json=profile).raise_for_status()
+        created = self.client.post("/api/jobs", headers=teacher, json={
+            "title": "核验状态测试岗位", "description": "需要 Python 和 SQL，每周至少四天，持续三个月。",
+            "source_url": "https://example.org/jobs/intern",
+        })
+        created.raise_for_status()
+        job_id = created.json()["id"]
+
+        def verification(status):
+            jobs = self.client.get("/api/jobs", headers=self.admin).json()
+            revision = next(job["revision"] for job in jobs if job["id"] == job_id)
+            response = self.client.put(f"/api/jobs/{job_id}/verification", headers=self.admin,
+                                       json={"status": status, "revision": revision})
+            response.raise_for_status()
+            return response.json()
+
+        verification("open")
+        invite_path = f"/api/teacher/candidates/{job_id}/{invited_id}"
+        self.client.post(invite_path, headers=teacher).raise_for_status()
+        pending = self.client.get("/api/invitations", headers=invited).json()
+        self.assertEqual(len(pending), 1)
+        pending_id = pending[0]["id"]
+        resume_id = self.client.post("/api/resumes/generate", headers=shared, json={"job_id": job_id}).json()["id"]
+        self.client.post(f"/api/resumes/{resume_id}/share", headers=shared,
+                         json={"teacher_id": teacher_id}).raise_for_status()
+        zip_body = {"job_id": job_id, "resume_ids": [resume_id]}
+        recommendations = f"/api/teacher/recommendations?job_id={job_id}"
+        self.assertEqual(len(self.client.get(recommendations, headers=teacher).json()), 1)
+        self.assertEqual(self.client.post("/api/teacher/resumes/zip", headers=teacher, json=zip_body).status_code, 200)
+
+        closed = verification("expired")
+        self.assertTrue(closed["expired"])
+        self.assertEqual(closed["verification_status"], "expired")
+        self.assertFalse(closed["deadline"])
+        self.assertEqual(self.client.get(f"/api/teacher/candidates/{job_id}", headers=teacher).json(), [])
+        self.assertEqual(self.client.post(invite_path, headers=teacher).status_code, 409)
+        self.assertEqual(self.client.get("/api/invitations", headers=invited).json(), [])
+        self.assertEqual(self.client.get(recommendations, headers=teacher).json(), [])
+        self.assertFalse(any(row["job_id"] == job_id for row in self.client.get("/api/teacher/recommendations", headers=teacher).json()))
+        self.assertEqual(self.client.post("/api/teacher/resumes/zip", headers=teacher, json=zip_body).status_code, 403)
+        self.assertEqual(self.client.post(f"/api/resumes/{resume_id}/share", headers=shared,
+                                         json={"teacher_id": teacher_id}).status_code, 409)
+        self.assertEqual(self.client.get(f"/api/resumes/{resume_id}/shares", headers=shared).json()[0]["time_status"], "closed")
+        self.assertEqual(self.client.get(f"/api/resumes/{resume_id}/pdf", headers=shared).status_code, 200)
+
+        verification("open")
+        self.assertEqual(self.client.get("/api/invitations", headers=invited).json()[0]["id"], pending_id)
+        self.assertEqual(len(self.client.get(recommendations, headers=teacher).json()), 1)
+        self.assertEqual(self.client.post("/api/teacher/resumes/zip", headers=teacher, json=zip_body).status_code, 200)
+
+        # A closure between generation and delivery must also prevent the archive from being returned.
+        original_pdf = main._pdf
+        def close_during_pdf(*args):
+            verification("expired")
+            return original_pdf(*args)
+        with patch("app.main._pdf", side_effect=close_during_pdf):
+            interrupted = self.client.post("/api/teacher/resumes/zip", headers=teacher, json=zip_body)
+        self.assertEqual(interrupted.status_code, 409)
+
     def test_job_original_saved_when_model_fails(self):
         self.ai_analyze.side_effect = HTTPException(status_code=503, detail="模型暂不可用")
         response = self.client.post("/api/jobs", headers=self.admin, json={"title": "尚未分析的岗位", "description": "这一条原文应该在模型故障时继续保留"})
