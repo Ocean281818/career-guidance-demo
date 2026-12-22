@@ -6,6 +6,8 @@ import hmac
 import json
 import secrets
 import time
+from collections import deque
+from threading import Lock
 from typing import Any
 
 from .config import settings
@@ -50,7 +52,7 @@ def decode_token(token: str) -> dict[str, Any] | None:
 
 
 def generate_invite_code() -> str:
-    return "JX-" + secrets.token_urlsafe(7).replace("_", "-").upper()
+    return "JX-" + "-".join(secrets.token_hex(3).upper() for _ in range(4))
 
 
 def hash_invite_code(code: str) -> str:
@@ -59,3 +61,33 @@ def hash_invite_code(code: str) -> str:
 
 def redact(text: str, max_length: int = 12000) -> str:
     return text[:max_length]
+
+
+class AuthThrottle:
+    """Cap password and invitation checks, including concurrent requests."""
+
+    def __init__(self) -> None:
+        self.lock = Lock()
+        self.global_attempts: deque[float] = deque()
+        self.attempts: dict[str, deque[float]] = {}
+
+    def reserve(self, subject: str) -> bool:
+        now = time.monotonic()
+        with self.lock:
+            while self.global_attempts and self.global_attempts[0] <= now - 60:
+                self.global_attempts.popleft()
+            for key, queue in list(self.attempts.items()):
+                while queue and queue[0] <= now - 300:
+                    queue.popleft()
+                if not queue:
+                    del self.attempts[key]
+            queue = self.attempts.get(subject)
+            if len(self.global_attempts) >= 90 or (queue is not None and len(queue) >= 8):
+                return False
+            self.global_attempts.append(now)
+            self.attempts.setdefault(subject, deque()).append(now)
+            return True
+
+    def clear(self, subject: str) -> None:
+        with self.lock:
+            self.attempts.pop(subject, None)

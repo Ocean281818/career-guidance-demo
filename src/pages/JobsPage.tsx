@@ -1,52 +1,149 @@
-import { useEffect, useState } from 'react'
-import { jobs as mockJobs, type Job } from '../data/mock'
+import { useEffect, useState, type FormEvent } from 'react'
+import { Link, useOutletContext, useSearchParams } from 'react-router-dom'
 import { Icon } from '../components/Icon'
-import { analyzeJob, getJobs, type JobApi } from '../lib/api'
+import { PageState, RequestError } from '../components/PageState'
+import { analyzeJob, type ApiUser } from '../lib/api'
+import { errorMessage, getMatch, listStudentJobs, submitJob, type Match, type StudentJob } from '../lib/student'
+
+const emptyJob = { title: '', company: '', location: '', description: '', source_url: '' }
+const timeStatus = { eligible: '时间符合', ineligible: '时间不符合', unknown: '时间待确认' }
 
 export function JobsPage() {
-  const [jobs, setJobs] = useState<Job[]>(mockJobs)
-  const [selected, setSelected] = useState<Job>(mockJobs[0])
-  const [analyzing, setAnalyzing] = useState(false)
+  const user = useOutletContext<ApiUser>()
+  const [params, setParams] = useSearchParams()
+  const [jobs, setJobs] = useState<StudentJob[]>()
+  const [loadError, setLoadError] = useState('')
+  const [error, setError] = useState('')
+  const [matchError, setMatchError] = useState('')
+  const [match, setMatch] = useState<Match>()
+  const [busy, setBusy] = useState(false)
+  const [adding, setAdding] = useState(false)
+  const [draft, setDraft] = useState(emptyJob)
+  const [attempt, setAttempt] = useState(0)
+  const selected = jobs?.find(job => job.id === Number(params.get('job'))) ?? jobs?.[0]
+
   useEffect(() => {
-    void getJobs().then(apiJobs => {
-      if (!apiJobs.length) return
-      const mapped = apiJobs.map((job: JobApi) => ({
-        id: String(job.id),
-        title: job.title,
-        company: job.company,
-        location: job.location,
-        tags: job.analysis?.required_skills?.slice(0, 3) || [],
-        match: 80,
-        days: job.analysis?.days_per_week ? '每周 ' + job.analysis.days_per_week + ' 天' : '时间待确认',
-        duration: job.analysis?.minimum_months ? '连续 ' + job.analysis.minimum_months + ' 个月' : '周期待确认',
-        skills: job.analysis?.required_skills || [],
-        description: job.description,
-      }))
-      setJobs(mapped)
-      setSelected(mapped[0])
-    }).catch(() => undefined)
-  }, [])
-  const analyze = async () => {
-    setAnalyzing(true)
-    if (/^\d+$/.test(selected.id)) {
-      try {
-        const analysis = await analyzeJob(Number(selected.id))
-        const updated = { ...selected, skills: analysis.required_skills || selected.skills, days: analysis.days_per_week ? '每周 ' + analysis.days_per_week + ' 天' : selected.days, duration: analysis.minimum_months ? '连续 ' + analysis.minimum_months + ' 个月' : selected.duration }
-        setSelected(updated)
-        setJobs(current => current.map(job => job.id === updated.id ? updated : job))
-      } catch {
-        // Keep the local demo state available when the model service is unavailable.
-      }
-    } else {
-      await new Promise(resolve => window.setTimeout(resolve, 500))
+    let active = true
+    listStudentJobs().then(result => { if (active) setJobs(result) })
+      .catch(problem => { if (active) setLoadError(errorMessage(problem)) })
+    return () => { active = false }
+  }, [attempt])
+
+  useEffect(() => {
+    setMatch(undefined)
+    setMatchError('')
+    if (!selected || user.role !== 'student' || !Object.keys(selected.analysis ?? {}).length) return
+    let active = true
+    getMatch(selected.id).then(result => { if (active) setMatch(result) })
+      .catch(problem => { if (active) setMatchError(errorMessage(problem)) })
+    return () => { active = false }
+  }, [selected, user.role])
+
+  const create = async (event: FormEvent) => {
+    event.preventDefault()
+    if (busy) return
+    setBusy(true)
+    setError('')
+    try {
+      const job = await submitJob({ title: draft.title.trim(), company: draft.company.trim(), description: draft.description.trim(), location: draft.location.trim(), source_url: draft.source_url.trim() })
+      setJobs(current => [job, ...(current ?? [])])
+      setParams({ job: String(job.id) }, { replace: true })
+      setDraft(emptyJob)
+      setAdding(false)
+    } catch (problem) {
+      setError(errorMessage(problem))
+    } finally {
+      setBusy(false)
     }
-    setAnalyzing(false)
   }
+
+  const analyze = async () => {
+    if (!selected || busy) return
+    setBusy(true)
+    setError('')
+    try {
+      const analysis = await analyzeJob(selected.id)
+      setJobs(current => current?.map(job => job.id === selected.id ? { ...job, analysis, analysis_error: undefined } : job))
+    } catch (problem) {
+      setError(errorMessage(problem))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const available = selected && Object.keys(selected.analysis ?? {}).length > 0
+  const sourceUrl = selected?.source_url?.startsWith('https://') || selected?.source_url?.startsWith('http://') ? selected.source_url : undefined
+
   return <div className="page">
-    <header className="page-header"><div><span className="eyebrow">OPPORTUNITIES</span><h1>岗位探索</h1><p className="muted">从真实招聘需求中，找到你的下一步。</p></div><button className="primary-button" onClick={analyze}><Icon name="spark" />{analyzing ? '分析中…' : 'AI 分析岗位'}</button></header>
-    <div className="jobs-layout">
-      <section className="panel job-browser"><div className="filter-row"><span className="filter-chip active">为你推荐</span><span className="filter-chip">最近发布</span><span className="filter-chip">已收藏</span></div>{jobs.map(job => <button key={job.id} className={'job-card ' + (selected.id === job.id ? 'selected' : '')} onClick={() => setSelected(job)}><div className="job-card-top"><div className="company-logo">{job.company.slice(0, 1)}</div><span className="match-pill">{job.match}% 匹配</span></div><strong>{job.title}</strong><span className="muted">{job.company} · {job.location}</span><div className="tag-row">{job.tags.map(tag => <span key={tag}>{tag}</span>)}</div></button>)}</section>
-      <section className="panel job-detail"><div className="detail-top"><div><span className="eyebrow">JOB DETAIL</span><h2>{selected.title}</h2><p className="muted">{selected.company} · {selected.location}</p></div><div className="detail-match"><strong>{selected.match}%</strong><span>匹配度</span></div></div><p className="detail-description">{selected.description}</p><div className="detail-meta"><div><span>实习时间</span><strong>{selected.days}</strong></div><div><span>实习周期</span><strong>{selected.duration}</strong></div></div><div className="skill-section"><div className="panel-header"><h3>岗位技能要求</h3><span className="muted">4 / 5 已匹配</span></div>{selected.skills.map((skill, i) => <div className="skill-line" key={skill}><span>{skill}</span><span className={i < 3 ? 'skill-ok' : 'skill-pending'}>{i < 3 ? '已掌握' : '待提升'}</span></div>)}</div><button className="primary-button full">生成岗位定制简历 <Icon name="arrow" /></button></section>
-    </div>
+    <header className="page-header">
+      <div><h1>岗位探索</h1><p className="muted">了解用人要求和你的准备情况。</p></div>
+      <button className="primary-button" disabled={busy} onClick={() => { setAdding(!adding); setError('') }}><Icon name="plus" />{adding ? '收起录入' : '录入岗位'}</button>
+    </header>
+    {adding && <section className="panel create-panel">
+      <h2 className="section-title">新的招聘岗位</h2>
+      <form className="form-stack" onSubmit={create}>
+        <fieldset disabled={busy} className="form-stack unstyled-fieldset">
+          <div className="form-grid">
+            <label>岗位名称<input value={draft.title} onChange={e => setDraft({ ...draft, title: e.target.value })} maxLength={160} required /></label>
+            <label>企业<input value={draft.company} onChange={e => setDraft({ ...draft, company: e.target.value })} maxLength={120} placeholder="选填" /></label>
+            <label>工作地点<input value={draft.location} onChange={e => setDraft({ ...draft, location: e.target.value })} maxLength={100} placeholder="选填" /></label>
+            <label>招聘信息链接<input type="url" value={draft.source_url} onChange={e => setDraft({ ...draft, source_url: e.target.value })} maxLength={500} placeholder="选填" /></label>
+          </div>
+          <label>岗位描述<textarea value={draft.description} onChange={e => setDraft({ ...draft, description: e.target.value })} required minLength={10} maxLength={20000} rows={5} placeholder="请提供岗位职责、技能和实习时间等原始要求。" /></label>
+          <RequestError message={error} />
+          <div><button className="primary-button" disabled={busy} type="submit">{busy ? '正在保存和分析…' : '保存并分析岗位'}</button></div>
+        </fieldset>
+      </form>
+    </section>}
+    {!jobs && <PageState title={loadError ? '未能读取岗位' : '正在读取岗位'} description={loadError || undefined} loading={!loadError}
+      action={loadError && <button className="secondary-button" onClick={() => { setLoadError(''); setAttempt(attempt + 1) }}>重试</button>} />}
+    {jobs?.length === 0 && <PageState title="还没有岗位" description="录入招聘描述后，系统会分析岗位需要的技能和时间。" />}
+    {selected && <div className="jobs-layout">
+      <section className="panel job-browser" aria-label="岗位列表">
+        {jobs?.map(job => <button key={job.id} className={'job-card ' + (selected.id === job.id ? 'selected' : '')} aria-pressed={selected.id === job.id}
+          disabled={busy} onClick={() => { setError(''); setParams({ job: String(job.id) }, { replace: true }) }}>
+          <div className="job-card-top"><div className="company-logo" aria-hidden="true">{job.company.slice(0, 1) || '岗'}</div></div>
+          <strong>{job.title}</strong>
+          {(job.company || job.location) && <span className="muted">{[job.company, job.location].filter(Boolean).join(' · ')}</span>}
+          {!!job.analysis?.required_skills?.length && <div className="tag-row">{job.analysis.required_skills.slice(0, 4).map(skill => <span key={skill}>{skill}</span>)}</div>}
+        </button>)}
+      </section>
+      <section className="panel job-detail">
+        <div className="detail-top">
+          <div><h2>{selected.title}</h2><p className="muted">{[selected.company, selected.location].filter(Boolean).join(' · ')}</p></div>
+          {match?.score != null && <div className="detail-match"><strong>{match.score}%</strong><span>技能匹配度</span></div>}
+        </div>
+        <p className="detail-description readable-text">{selected.description}</p>
+        {sourceUrl && <p><a href={sourceUrl} target="_blank" rel="noreferrer" className="text-button">查看招聘来源 <Icon name="arrow" /></a></p>}
+        <div className="detail-meta">
+          <div><span>每周实习时间</span><strong>{selected.analysis?.days_per_week ? '至少 ' + selected.analysis.days_per_week + ' 天' : '未明确'}</strong></div>
+          <div><span>实习周期</span><strong>{selected.analysis?.minimum_months ? '至少 ' + selected.analysis.minimum_months + ' 个月' : '未明确'}</strong></div>
+        </div>
+        {!available && <p className="muted analysis-message">{selected.analysis_error || '这个岗位尚未分析。'}</p>}
+        {!adding && <RequestError message={error || matchError} />}
+        <div className="skill-section">
+          {available && <>
+            <h3 className="section-title small-title">技能要求</h3>
+            {selected.analysis.summary && <p className="muted">{selected.analysis.summary}</p>}
+            {selected.analysis.required_skills?.length ? selected.analysis.required_skills.map(skill => <div className="skill-line" key={skill}><span>{skill}</span><span className="muted">必备</span></div>) : <p className="muted">未提取到必备技能。</p>}
+            {!!selected.analysis.preferred_skills?.length && <p className="muted">加分项 {selected.analysis.preferred_skills.join('、')}</p>}
+            {match && <div className="match-result">
+              <strong>{timeStatus[match.time_status]}</strong>
+              {!!match.time_reasons.length && <ul>{match.time_reasons.map(reason => <li key={reason}>{reason}</li>)}</ul>}
+              {!!match.matched_skills.length && <p>已匹配 {match.matched_skills.join('、')}</p>}
+              {!!match.missing_skills.length && <p>有待补足 {match.missing_skills.join('、')}</p>}
+              <p className="muted">{match.learning_suggestion}</p>
+              <Link className="text-button" to="/app/profile">更新技能和可实习时间</Link>
+            </div>}
+            {user.role === 'student' && !match && !matchError && <p className="muted" role="status">正在计算匹配结果…</p>}
+          </>}
+        </div>
+        <div className="header-actions wrapping-actions">
+          {!available && <button className="secondary-button" disabled={busy} onClick={analyze}>{busy ? '正在分析…' : '分析岗位'}</button>}
+          {user.role === 'student' && <Link className="primary-button" to={'/app/resume?job=' + selected.id}>制作岗位简历 <Icon name="arrow" /></Link>}
+          {user.role === 'teacher' && <Link className="primary-button" to={'/app/teacher?job=' + selected.id}>查看推荐 <Icon name="arrow" /></Link>}
+        </div>
+      </section>
+    </div>}
   </div>
 }

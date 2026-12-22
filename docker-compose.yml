@@ -1,26 +1,45 @@
 services:
   api:
+    image: career-demo-api:${CAREER_REVISION:-local}
     build:
       context: .
       target: api
     restart: unless-stopped
     env_file:
-      - .env
+      - path: ${CAREER_ENV_FILE:-.env}
+        format: raw
+    environment:
+      DATABASE_PATH: /app/data/career_demo.sqlite3
     volumes:
       - career-data:/app/data
       - career-uploads:/app/uploads
-    expose:
-      - "8000"
+    networks:
+      default:
+        aliases: [career-internal-api]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import json, urllib.request; assert json.load(urllib.request.urlopen('http://127.0.0.1:8000/api/health', timeout=3))['ok'] is True"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 5s
 
   web:
+    image: career-demo-web:${CAREER_REVISION:-local}
     build:
       context: .
       target: web
     restart: unless-stopped
     depends_on:
-      - api
+      api:
+        condition: service_healthy
     ports:
       - "127.0.0.1:18765:80"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-T", "4", "-O", "/dev/null", "http://127.0.0.1/api/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 5s
 
 volumes:
   career-data:

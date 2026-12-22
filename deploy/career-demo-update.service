@@ -1,0 +1,13 @@
+[Unit]
+Description=Update Career Demo from a successful GitHub CI run
+Wants=network-online.target
+After=network-online.target docker.service
+Requires=docker.service
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/career-guidance-demo
+EnvironmentFile=/opt/career-guidance-demo/gateway.env
+ExecStart=/usr/bin/python3 /opt/career-guidance-demo/pull.py
+UMask=0077
+TimeoutStartSec=20min

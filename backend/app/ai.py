@@ -4,7 +4,12 @@ import json
 from typing import Any
 
 from .config import settings
+from .db import get_db
 from .security import redact
+
+
+class AIError(RuntimeError):
+    pass
 
 
 class AIService:
@@ -14,28 +19,59 @@ class AIService:
         self.model = settings.sub2api_model or "qwen-turbo"
         self.enabled = True
 
+    def current_settings(self) -> dict[str, Any]:
+        values: dict[str, str] = {}
+        try:
+            with get_db() as db:
+                values = {row["key"]: row["value"] for row in db.execute("SELECT key, value FROM app_settings")}
+        except Exception:
+            values = {}
+        model = values.get("model") or self.model
+        try:
+            max_output_tokens = max(100, min(16000, int(values.get("max_output_tokens", "2048"))))
+        except ValueError:
+            max_output_tokens = 2048
+        enabled = values.get("enabled", "true").lower() == "true"
+        configured = bool(self.api_key)
+        if not enabled or not configured:
+            mode = "demo" if not configured and settings.app_env.lower() != "production" and enabled else "unavailable"
+        else:
+            mode = "live"
+        return {
+            "base_url": settings.sub2api_base_url,
+            "model": model,
+            "max_output_tokens": max_output_tokens,
+            "enabled": enabled,
+            "configured": configured,
+            "mode": mode,
+        }
+
     async def complete(self, system_prompt: str, user_prompt: str, *, temperature: float = 0.3) -> str:
-        if not self.api_key or not self.enabled:
+        runtime = self.current_settings()
+        if runtime["mode"] == "unavailable":
+            raise AIError("AI 服务当前不可用")
+        if runtime["mode"] == "demo":
             return self._mock(system_prompt, user_prompt)
         try:
             import httpx
 
             payload = {
-                "model": self.model,
+                "model": runtime["model"],
                 "messages": [
                     {"role": "system", "content": redact(system_prompt, 6000)},
                     {"role": "user", "content": redact(user_prompt)},
                 ],
                 "temperature": temperature,
+                "max_tokens": runtime["max_output_tokens"],
             }
             headers = {"Authorization": f"Bearer {self.api_key}", "Content-Type": "application/json"}
             async with httpx.AsyncClient(timeout=45) as client:
-                response = await client.post(f"{self.base_url}/chat/completions", headers=headers, json=payload)
+                response = await client.post(f"{runtime['base_url']}/chat/completions", headers=headers, json=payload)
                 response.raise_for_status()
                 data = response.json()
             return str(data["choices"][0]["message"]["content"])
-        except Exception:
-            return self._mock(system_prompt, user_prompt)
+        except Exception as exc:
+            raise AIError("AI 上游请求失败") from exc
 
     async def analyze_job(self, description: str) -> dict[str, Any]:
         result = await self.complete(
@@ -74,9 +110,13 @@ class AIService:
             if clean.endswith("```"):
                 clean = clean[:-3]
             parsed = json.loads(clean.strip())
-            return parsed if isinstance(parsed, dict) else fallback
-        except (json.JSONDecodeError, TypeError):
-            return fallback
+            if not isinstance(parsed, dict):
+                raise ValueError("AI output is not an object")
+            return parsed
+        except (json.JSONDecodeError, TypeError, ValueError):
+            if settings.app_env.lower() != "production" and not settings.sub2api_api_key:
+                return fallback
+            raise AIError("AI 返回格式有误") from None
 
     @staticmethod
     def _fallback_job(description: str) -> dict[str, Any]:

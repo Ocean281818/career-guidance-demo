@@ -1,13 +1,14 @@
 from __future__ import annotations
 
 import os
+import secrets
 from dataclasses import dataclass
 
 
 @dataclass(frozen=True)
 class Settings:
     app_env: str = os.getenv("APP_ENV", "development")
-    app_secret: str = os.getenv("APP_SECRET", "change-me-in-production")
+    app_secret: str = os.getenv("APP_SECRET") or secrets.token_urlsafe(32)
     admin_username: str = os.getenv("ADMIN_USERNAME", "2818185169")
     admin_password: str = os.getenv("ADMIN_PASSWORD", "")
     database_path: str = os.getenv("DATABASE_PATH", "./data/career_demo.sqlite3")
@@ -22,3 +23,13 @@ class Settings:
 
 
 settings = Settings()
+
+
+def validate_production_settings() -> None:
+    if settings.app_env.lower() != "production":
+        return
+    secret = os.getenv("APP_SECRET", "")
+    if len(secret) < 32 or len(set(secret)) < 12 or secret.startswith(("replace", "change-me")):
+        raise RuntimeError("Production requires a securely generated APP_SECRET of at least 32 characters")
+    if settings.admin_password and (len(settings.admin_password) < 12 or settings.admin_password.startswith("replace-")):
+        raise RuntimeError("Set a private ADMIN_PASSWORD of at least 12 characters, or leave it empty to generate one")

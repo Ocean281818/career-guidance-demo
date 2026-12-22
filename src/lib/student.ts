@@ -1,0 +1,111 @@
+import { apiFetch, getToken, type JobApi } from './api'
+
+export type Skill = { name: string; level: number }
+export type Project = { name: string; detail: string }
+export type Profile = {
+  major: string
+  grade: string
+  phone: string
+  email: string
+  skills: Skill[]
+  projects: Project[]
+  availability: { days_per_week?: number | null; months?: number | null }
+}
+
+export type Match = {
+  score: number | null
+  matched_skills: string[]
+  missing_skills: string[]
+  time_status: 'eligible' | 'ineligible' | 'unknown'
+  time_reasons: string[]
+  learning_suggestion: string
+}
+
+export type StudentJob = JobApi & { source_url?: string; analysis_error?: string }
+
+export type Resume = {
+  id: number
+  job_id: number | null
+  title: string
+  content: Record<string, unknown>
+  version?: number
+  updated_at: string
+}
+
+export type TeacherContact = { id: number; display_name: string }
+export type ResumeShare = { teacher_id: number; display_name: string }
+
+export type Message = {
+  role: 'user' | 'assistant'
+  content: string
+  focus?: string
+}
+
+export type InterviewReport = {
+  score?: number
+  strengths?: string[]
+  weaknesses?: string[]
+  suggestions?: string[]
+}
+
+export type Interview = {
+  id: number
+  job_id: number | null
+  resume_id: number | null
+  status: string
+  messages: Message[]
+  report?: InterviewReport
+  created_at: string
+  updated_at: string
+}
+
+export const skillLevels = ['了解', '入门', '可独立应用', '熟练', '有深入实践']
+
+const write = (method: string, body: unknown): RequestInit => ({ method, body: JSON.stringify(body) })
+
+export const getProfile = () => apiFetch<Profile>('/profile')
+export const saveProfile = (profile: Profile) => apiFetch<Profile>('/profile', write('PUT', profile))
+export const listStudentJobs = () => apiFetch<StudentJob[]>('/jobs')
+export const submitJob = (job: Pick<StudentJob, 'title' | 'company' | 'location' | 'description' | 'source_url'>) => apiFetch<StudentJob>('/jobs', write('POST', job))
+export const getMatch = (jobId: number) => apiFetch<Match>('/jobs/' + jobId + '/match')
+export const listResumes = () => apiFetch<Resume[]>('/resumes')
+export const generateResume = (job_id: number | null, title: string) => apiFetch<Resume>('/resumes/generate', write('POST', { job_id, title }))
+export const saveResume = (id: number, title: string, content: Resume['content'], version?: number) => apiFetch<Resume>('/resumes/' + id, write('PUT', { title, content, version }))
+export const listTeachers = (jobId: number) => apiFetch<TeacherContact[]>('/jobs/' + jobId + '/teachers')
+export const listShares = (resumeId: number) => apiFetch<ResumeShare[]>('/resumes/' + resumeId + '/shares')
+export const shareResume = (resumeId: number, teacher_id: number, version?: number) => apiFetch('/resumes/' + resumeId + '/share', write('POST', { teacher_id, version }))
+export const revokeShare = (resumeId: number, teacherId: number) => apiFetch('/resumes/' + resumeId + '/share/' + teacherId, { method: 'DELETE' })
+
+export const listInterviews = () => apiFetch<Interview[]>('/interviews')
+export const startInterview = (job_id: number | null, resume_id: number) => apiFetch<Interview>('/interviews', write('POST', { job_id, resume_id }))
+export const answerInterview = (id: number, answer: string, round: number) => apiFetch<{ messages: Message[]; status?: string; is_finished: boolean }>('/interviews/' + id + '/turn', write('POST', { answer, round }))
+export const finishInterview = (id: number) => apiFetch<{ report: InterviewReport }>('/interviews/' + id + '/finish', { method: 'POST' })
+
+export async function downloadResume(resume: Resume) {
+  const apiBase = (import.meta.env.VITE_API_BASE_URL || '/api').replace(/\/$/, '')
+  const response = await fetch(apiBase + '/resumes/' + resume.id + '/pdf', {
+    headers: { Authorization: 'Bearer ' + getToken() },
+  })
+  if (!response.ok) {
+    const body = await response.json().catch(() => ({}))
+    throw new Error(typeof body.detail === 'string' ? body.detail : '暂时无法下载简历')
+  }
+  const url = URL.createObjectURL(await response.blob())
+  const link = document.createElement('a')
+  link.href = url
+  link.download = (resume.title.trim() || '求职简历') + '.pdf'
+  document.body.append(link)
+  link.click()
+  link.remove()
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000)
+}
+
+export function errorMessage(error: unknown, fallback = '操作未完成，请重试') {
+  if (error instanceof TypeError) return '网络连接失败，请检查网络后重试'
+  return error instanceof Error ? error.message : fallback
+}
+
+export function dateLabel(value: string) {
+  const date = new Date(value.includes('T') ? value : value.replace(' ', 'T') + 'Z')
+  return Number.isNaN(date.valueOf()) ? value : new Intl.DateTimeFormat('zh-CN', { month: 'short', day: 'numeric' }).format(date)
+}

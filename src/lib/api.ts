@@ -123,14 +123,17 @@ export function analyzeJob(id: number) {
 
 export type Recommendation = {
   id: number
+  student_id: number
   display_name: string
   major?: string
   grade?: string
   skills: Array<{ name?: string; level?: number; label?: string }>
   availability: Record<string, unknown>
   resume_id?: number | null
+  score?: number | null
+  time_reasons?: string[]
 }
 
-export function getTeacherRecommendations() {
-  return apiFetch<Recommendation[]>('/teacher/recommendations')
+export function getTeacherRecommendations(jobId?: number) {
+  return apiFetch<Recommendation[]>('/teacher/recommendations' + (jobId ? '?job_id=' + jobId : ''))
 }

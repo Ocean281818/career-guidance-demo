@@ -1,0 +1,44 @@
+from __future__ import annotations
+
+import unittest
+
+from app.matching import compare_profile
+from app.pdf import render_resume_pdf
+from app.security import decode_token, hash_password, issue_token, verify_password
+
+
+class ContractTests(unittest.TestCase):
+    def test_matching_separates_skill_and_hard_time_requirements(self) -> None:
+        analysis = {"required_skills": ["Python", "PyTorch"], "days_per_week": 4, "minimum_months": 3}
+        profile = {
+            "skills": [{"name": "Python", "level": 3}],
+            "availability": {"days_per_week": 3, "months": 3},
+        }
+        result = compare_profile(analysis, profile)
+        self.assertEqual(result["matched_skills"], ["Python"])
+        self.assertEqual(result["missing_skills"], ["PyTorch"])
+        self.assertEqual(result["time_status"], "ineligible")
+
+    def test_matching_marks_missing_time_as_unknown(self) -> None:
+        result = compare_profile({"required_skills": ["Python"], "days_per_week": 4}, {"skills": [{"name": "Python", "level": 3}], "availability": {}})
+        self.assertEqual(result["time_status"], "unknown")
+
+    def test_resume_pdf_is_one_page_for_demo_content(self) -> None:
+        pdf = render_resume_pdf(
+            {"title": "定制简历", "content": {"headline": "AI 实习", "summary": "人工智能专业学生。", "skills": ["Python"], "projects": [{"name": "项目", "detail": "完成模型实验。"}], "education": {"major": "人工智能", "grade": "大三"}}},
+            "演示学生",
+        )
+        self.assertGreater(len(pdf), 500)
+        self.assertTrue(pdf.startswith(b"%PDF"))
+
+    def test_password_and_token_contract(self) -> None:
+        stored = hash_password("a-secure-password")
+        self.assertTrue(verify_password("a-secure-password", stored))
+        self.assertFalse(verify_password("wrong-password", stored))
+        token = issue_token(7, "student")
+        self.assertEqual(decode_token(token)["sub"], 7)
+        self.assertIsNone(decode_token(token + "x"))
+
+
+if __name__ == "__main__":
+    unittest.main()

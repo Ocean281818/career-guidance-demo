@@ -1,0 +1,12 @@
+# Only the frontend joins the reverse proxy's external network.
+services:
+  web:
+    networks:
+      default: {}
+      proxy:
+        aliases: [career-demo-web]
+
+networks:
+  proxy:
+    external: true
+    name: ${CADDY_NETWORK:?Set CADDY_NETWORK to the existing proxy network}

@@ -8,7 +8,7 @@ from typing import Iterator
 from .config import settings
 
 
-def _database_path() -> Path:
+def database_path() -> Path:
     path = Path(settings.database_path)
     if not path.is_absolute():
         path = Path(__file__).resolve().parents[1] / path
@@ -18,7 +18,7 @@ def _database_path() -> Path:
 
 @contextmanager
 def get_db() -> Iterator[sqlite3.Connection]:
-    connection = sqlite3.connect(_database_path())
+    connection = sqlite3.connect(database_path())
     connection.row_factory = sqlite3.Row
     connection.execute("PRAGMA foreign_keys = ON")
     try:
@@ -128,3 +128,23 @@ def init_db() -> None:
             CREATE INDEX IF NOT EXISTS idx_jobs_created_at ON jobs(created_at DESC);
             CREATE INDEX IF NOT EXISTS idx_logs_created_at ON activity_logs(created_at DESC);
         """)
+        db.execute("BEGIN IMMEDIATE")
+        resume_columns = {row["name"] for row in db.execute("PRAGMA table_info(resumes)")}
+        if "version" not in resume_columns:
+            db.execute("ALTER TABLE resumes ADD COLUMN version INTEGER NOT NULL DEFAULT 1")
+        interview_columns = {row["name"] for row in db.execute("PRAGMA table_info(interviews)")}
+        if "context_json" not in interview_columns:
+            db.execute("ALTER TABLE interviews ADD COLUMN context_json TEXT NOT NULL DEFAULT '{}'")
+        db.execute(
+            """
+            CREATE TABLE IF NOT EXISTS resume_shares (
+                resume_id INTEGER NOT NULL REFERENCES resumes(id) ON DELETE CASCADE,
+                teacher_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                job_id INTEGER NOT NULL REFERENCES jobs(id) ON DELETE CASCADE,
+                resume_version INTEGER NOT NULL,
+                created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                PRIMARY KEY (resume_id, teacher_id, job_id)
+            )
+            """
+        )
+        db.execute("CREATE INDEX IF NOT EXISTS idx_resume_shares_teacher_job ON resume_shares(teacher_id, job_id)")

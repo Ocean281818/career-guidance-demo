@@ -3,4 +3,4 @@ Third-party notices
 本项目当前前端骨架使用 React、React DOM、React Router DOM、Vite 和 TypeScript。
 其许可证以各依赖包的 LICENSE 文件和 npm 元数据为准。
 
-如果后续复制 VueBits 组件到本项目，将在此文件补充具体组件名称、来源和许可证。
+本项目采用 VueBits ShinyText 的 React 适配版本，来源为 https://github.com/DavidHDev/vue-bits，许可证为 MIT + Commons Clause License Condition v1.0。组件源码被改写为本项目的 React 实现，只保留文字光泽过渡效果。

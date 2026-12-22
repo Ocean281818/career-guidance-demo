@@ -1,63 +1,65 @@
-import { NavLink, Outlet, useNavigate } from 'react-router-dom'
+import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom'
 import { Icon } from './Icon'
-import { profile } from '../data/mock'
-import type { SessionUser } from '../types'
-import { clearSession } from '../lib/api'
+import { clearSession, type ApiUser } from '../lib/api'
 
-const studentNav: { to: string; label: string; icon: string; end?: boolean }[] = [
-  { to: '/app', label: '今日概览', icon: 'home', end: true },
-  { to: '/app/jobs', label: '岗位探索', icon: 'jobs' },
-  { to: '/app/resume', label: '我的简历', icon: 'resume' },
-  { to: '/app/interview', label: '模拟面试', icon: 'interview' },
-]
+type NavigationItem = { to: string; label: string; icon: string; end?: boolean }
 
-const teacherNav: { to: string; label: string; icon: string; end?: boolean }[] = [
-  { to: '/app/teacher', label: '人才推荐', icon: 'teacher' },
-  { to: '/app/admin', label: '管理员后台', icon: 'admin' },
-]
+const jobLink = { to: '/app/jobs', label: '岗位探索', icon: 'jobs' }
+const navigation: Record<ApiUser['role'], NavigationItem[]> = {
+  student: [
+    { to: '/app', label: '总览', icon: 'home', end: true },
+    jobLink,
+    { to: '/app/profile', label: '个人资料', icon: 'user' },
+    { to: '/app/resume', label: '我的简历', icon: 'resume' },
+    { to: '/app/interview', label: '模拟面试', icon: 'interview' },
+  ],
+  teacher: [
+    { to: '/app/teacher', label: '人才推荐', icon: 'teacher' },
+    jobLink,
+  ],
+  admin: [{ to: '/app/admin', label: '管理后台', icon: 'admin' }],
+}
 
-export function AppShell({ user }: { user: SessionUser }) {
+const roleLabel = { student: '学生', teacher: '教师', admin: '管理员' }
+
+export function AppShell({ user }: { user: ApiUser }) {
   const navigate = useNavigate()
-  const nav = user.role === 'student' ? studentNav : [...studentNav, ...teacherNav]
+  const avatar = Array.from(user.display_name || user.username)[0]
+  const logout = () => {
+    clearSession()
+    navigate('/login', { replace: true })
+  }
 
-  return (
-    <div className="app-shell">
-      <aside className="sidebar">
-        <div className="brand" onClick={() => navigate('/app')}>
-          <div className="brand-mark"><Icon name="spark" size={17} /></div>
-          <div>
-            <strong>职迹 AI</strong>
-            <span>Career companion</span>
-          </div>
-        </div>
-        <div className="profile-mini">
-          <div className="avatar">{profile.name.slice(0, 1)}</div>
-          <div>
-            <strong>{user.name}</strong>
-            <span>{user.role === 'admin' ? '管理员' : user.role === 'teacher' ? '教师' : profile.major}</span>
-          </div>
-        </div>
-        <nav className="nav-list">
-          <span className="nav-label">工作台</span>
-          {nav.map(item => (
-            <NavLink key={item.to} to={item.to} end={item.end} className={({ isActive }) => 'nav-item ' + (isActive ? 'active' : '')}>
-              <Icon name={item.icon} />
-              <span>{item.label}</span>
-            </NavLink>
-          ))}
-        </nav>
-        <div className="sidebar-bottom">
-          <button className="nav-item subtle" onClick={() => { clearSession(); navigate('/login') }}><Icon name="logout" /><span>退出登录</span></button>
-          <span className="sidebar-note">AI helps you move forward.</span>
-        </div>
-      </aside>
-      <main className="main-content">
-        <header className="mobile-header">
-          <div className="brand"><div className="brand-mark"><Icon name="spark" size={17} /></div><strong>职迹 AI</strong></div>
-          <button className="mobile-avatar">{profile.name.slice(0, 1)}</button>
-        </header>
-        <Outlet />
-      </main>
-    </div>
-  )
+  const brand = <Link className="brand" to="/app">
+    <div className="brand-mark"><Icon name="spark" size={17} /></div><strong>职迹 AI</strong>
+  </Link>
+
+  const menu = (className: string) => <nav className={className} aria-label="工作台">
+    {navigation[user.role].map(item => <NavLink key={item.to} to={item.to} end={item.end}
+      className={({ isActive }) => 'nav-item' + (isActive ? ' active' : '')}>
+      <Icon name={item.icon} /><span>{item.label}</span>
+    </NavLink>)}
+  </nav>
+
+  return <div className="app-shell">
+    <aside className="sidebar">
+      {brand}
+      <div className="profile-mini">
+        <div className="avatar" aria-hidden="true">{avatar}</div>
+        <div><strong>{user.display_name}</strong><span>{roleLabel[user.role]}</span></div>
+      </div>
+      {menu('nav-list')}
+      <div className="sidebar-bottom">
+        <button className="nav-item subtle" onClick={logout}><Icon name="logout" /><span>退出登录</span></button>
+      </div>
+    </aside>
+    <main className="main-content">
+      <header className="mobile-header">
+        {brand}
+        <button className="secondary-button mobile-logout" onClick={logout}><Icon name="logout" />退出</button>
+      </header>
+      {menu('mobile-nav')}
+      <Outlet context={user} />
+    </main>
+  </div>
 }
