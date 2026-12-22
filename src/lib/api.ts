@@ -1,0 +1,136 @@
+export type ApiUser = {
+  id?: number
+  username: string
+  role: 'student' | 'teacher' | 'admin'
+  display_name: string
+}
+
+const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || '/api').replace(/\/$/, '')
+
+export function getToken() {
+  return window.localStorage.getItem('career-demo-token') || ''
+}
+
+export function clearSession() {
+  window.localStorage.removeItem('career-demo-token')
+  window.localStorage.removeItem('career-demo-user')
+}
+
+export async function apiFetch<T>(path: string, options: RequestInit = {}): Promise<T> {
+  const headers = new Headers(options.headers)
+  headers.set('Content-Type', 'application/json')
+  const token = getToken()
+  if (token) headers.set('Authorization', 'Bearer ' + token)
+
+  const response = await fetch(API_BASE_URL + path, { ...options, headers })
+  const data = await response.json().catch(() => ({}))
+  if (!response.ok) {
+    throw new Error(data.detail || '请求失败（' + response.status + '）')
+  }
+  return data as T
+}
+
+export async function login(username: string, password: string) {
+  const result = await apiFetch<{ token: string; user: ApiUser }>('/auth/login', {
+    method: 'POST',
+    body: JSON.stringify({ username, password }),
+  })
+  window.localStorage.setItem('career-demo-token', result.token)
+  window.localStorage.setItem('career-demo-user', JSON.stringify({
+    name: result.user.display_name,
+    role: result.user.role,
+    username: result.user.username,
+  }))
+  return result.user
+}
+
+export async function register(username: string, password: string, displayName: string, inviteCode: string) {
+  const result = await apiFetch<{ token: string; user: ApiUser }>('/auth/register', {
+    method: 'POST',
+    body: JSON.stringify({ username, password, display_name: displayName, invite_code: inviteCode }),
+  })
+  window.localStorage.setItem('career-demo-token', result.token)
+  window.localStorage.setItem('career-demo-user', JSON.stringify({
+    name: result.user.display_name,
+    role: result.user.role,
+    username: result.user.username,
+  }))
+  return result.user
+}
+
+export type Invite = {
+  id: number
+  code_hint: string
+  role: 'student' | 'teacher'
+  status: 'unused' | 'used' | 'disabled'
+  expires_at?: string | null
+  created_at: string
+  used_at?: string | null
+}
+
+export function getInvites() {
+  return apiFetch<Invite[]>('/admin/invites')
+}
+
+export function generateInvites(count: number, role: 'student' | 'teacher') {
+  return apiFetch<{ codes: string[]; count: number; role: string }>('/admin/invites/generate', {
+    method: 'POST',
+    body: JSON.stringify({ count, role }),
+  })
+}
+
+export function disableInvite(id: number) {
+  return apiFetch('/admin/invites/' + id + '/disable', { method: 'POST' })
+}
+
+export function getAdminSettings() {
+  return apiFetch<Record<string, string>>('/admin/settings')
+}
+
+export function updateAdminSettings(input: { base_url?: string; model?: string; max_output_tokens?: number; enabled?: boolean }) {
+  return apiFetch<Record<string, string>>('/admin/settings', {
+    method: 'PUT',
+    body: JSON.stringify(input),
+  })
+}
+
+export type JobApi = {
+  id: number
+  title: string
+  company: string
+  description: string
+  location: string
+  analysis: {
+    required_skills?: string[]
+    preferred_skills?: string[]
+    days_per_week?: number | null
+    minimum_months?: number | null
+    summary?: string
+  }
+}
+
+export function getJobs() {
+  return apiFetch<JobApi[]>('/jobs')
+}
+
+export function createJob(input: { title: string; company: string; description: string; location?: string }) {
+  return apiFetch<JobApi>('/jobs', { method: 'POST', body: JSON.stringify(input) })
+}
+
+export function analyzeJob(id: number) {
+  return apiFetch<JobApi['analysis']>('/jobs/' + id + '/analyze', { method: 'POST' })
+}
+
+export type Recommendation = {
+  id: number
+  display_name: string
+  major?: string
+  grade?: string
+  skills: Array<{ name?: string; level?: number; label?: string }>
+  availability: Record<string, unknown>
+  resume_id?: number | null
+}
+
+export function getTeacherRecommendations() {
+  return apiFetch<Recommendation[]>('/teacher/recommendations')
+}

@@ -1,0 +1,46 @@
+name: Build and deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: package-lock.json
+      - run: npm install
+      - run: npm run lint
+      - run: npm run build
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r backend/requirements.txt
+      - run: python -m compileall backend/app
+
+  deploy:
+    needs: verify
+    runs-on: ubuntu-latest
+    steps:
+      - name: Deploy on CloudCone
+        uses: appleboy/ssh-action@v1.2.0
+        with:
+          host: \${{ secrets.CLOUDCONE_HOST }}
+          username: \${{ secrets.CLOUDCONE_USER }}
+          key: \${{ secrets.CLOUDCONE_SSH_KEY }}
+          script: |
+            set -e
+            cd \${{ secrets.CLOUDCONE_PROJECT_DIR }}
+            git fetch origin main
+            git checkout main
+            git pull --ff-only origin main
+            docker compose build
+            docker compose up -d
+            curl --fail --silent --show-error http://127.0.0.1:18765/api/health

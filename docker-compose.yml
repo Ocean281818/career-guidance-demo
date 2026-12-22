@@ -1,0 +1,27 @@
+services:
+  api:
+    build:
+      context: .
+      target: api
+    restart: unless-stopped
+    env_file:
+      - .env
+    volumes:
+      - career-data:/app/data
+      - career-uploads:/app/uploads
+    expose:
+      - "8000"
+
+  web:
+    build:
+      context: .
+      target: web
+    restart: unless-stopped
+    depends_on:
+      - api
+    ports:
+      - "127.0.0.1:18765:80"
+
+volumes:
+  career-data:
+  career-uploads:

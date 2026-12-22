@@ -1,0 +1,11 @@
+.env
+*.sqlite3
+*.sqlite3-*
+__pycache__/
+.pytest_cache/
+.venv/
+admin-bootstrap.txt
+uploads/*
+!uploads/.gitkeep
+data/*
+!data/.gitkeep

@@ -1,0 +1,6 @@
+Third-party notices
+
+本项目当前前端骨架使用 React、React DOM、React Router DOM、Vite 和 TypeScript。
+其许可证以各依赖包的 LICENSE 文件和 npm 元数据为准。
+
+如果后续复制 VueBits 组件到本项目，将在此文件补充具体组件名称、来源和许可证。
