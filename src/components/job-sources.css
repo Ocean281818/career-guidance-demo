@@ -22,9 +22,7 @@
 .source-summary { grid-column: 1 / -1; overflow-wrap: anywhere; line-height: 1.6; }
 .source-meta { align-self: center; color: var(--muted); font-size: 13px; min-width: 0; }
 .source-empty { padding-block: 12px; }
-.source-more { display: flex; flex-direction: column; align-items: center; gap: 6px; padding-top: 12px; border-top: 1px solid var(--line); }
-.source-more p { margin: 0; }
-.source-more button { min-height: 44px; }
+.source-progress { text-align: center; padding-top: 12px; border-top: 1px solid var(--line); overflow-anchor: none; }
 .source-list strong { overflow-wrap: anywhere; }
 .source-out { display: flex; flex-wrap: wrap; gap: 4px 12px; overflow-wrap: anywhere; white-space: normal; justify-self: end; min-height: 44px; }
 .source-out a { min-height: 44px; white-space: normal; }

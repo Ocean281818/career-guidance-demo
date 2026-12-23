@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useOutletContext } from 'react-router-dom'
 import { apiFetch, type ApiUser } from '../lib/api'
 import { errorMessage } from '../lib/student'
@@ -74,6 +74,7 @@ export function JobSourcesPage() {
   const [keyword, search] = useState('')
   const [city, setCity] = useState('')
   const [visible, setVisible] = useState(pageSize)
+  const listEnd = useRef<HTMLParagraphElement>(null)
   const [sourceId, selectSource] = useState('')
   const [showExpired, setShowExpired] = useState(false)
   const [error, setError] = useState('')
@@ -117,7 +118,20 @@ export function JobSourcesPage() {
     (!sourceFilter || job.source_name === sourceFilter || job.references?.some(ref => ref.source_name === sourceFilter)) &&
     [job.title, job.company, job.location, job.batch, job.summary].some(value => value?.toLowerCase().includes(term)),
   )
-  const newest = jobs.slice(0, visible)
+  const newest = typeof IntersectionObserver === 'undefined' ? jobs : jobs.slice(0, visible)
+  const hasMore = newest.length < jobs.length
+
+  useEffect(() => {
+    const end = listEnd.current
+    if (!hasMore || !end) return
+    const observer = new IntersectionObserver(([entry]) => {
+      if (!entry?.isIntersecting) return
+      observer.disconnect()
+      setVisible(count => count === visible ? count + pageSize : count)
+    }, { rootMargin: '0px 0px 320px 0px' })
+    observer.observe(end)
+    return () => observer.disconnect()
+  }, [hasMore, visible])
 
   function showSource(name: string) {
     search('')
@@ -197,10 +211,9 @@ export function JobSourcesPage() {
             </li>
           })}
         </ul>
-        {jobs.length > visible && <div className="source-more">
-          <p className="muted">已显示 {newest.length} / {jobs.length} 条</p>
-          <button type="button" className="secondary-button" onClick={() => setVisible(count => count + pageSize)}>加载更多</button>
-        </div>}
+        {!!jobs.length && <p ref={listEnd} className="muted source-progress" role="status">
+          {hasMore ? `已显示 ${newest.length} / ${jobs.length} 条` : `已显示全部 ${jobs.length} 条`}
+        </p>}
       </section>
       {!!linkSources.length && <section className="panel source-originals">
         <h2 className="section-title">招聘平台原站</h2>
