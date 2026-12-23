@@ -21,6 +21,7 @@ from pydantic import BaseModel, ValidationError, Field
 
 from .calls import audio_socket
 from . import learning
+from .assessment_bank import FOUNDATION, PUBLIC_BANK
 from .ai import AIError, ai_service, _context
 from .config import settings, validate_production_settings
 from .db import database_path, get_db, init_db
@@ -1403,11 +1404,11 @@ def assessments(user=Depends(student_only)):
         history = [
             dict(r)
             for r in db.execute(
-                "SELECT topic,score,total,updated FROM assessments WHERE student=? ORDER BY id DESC LIMIT 100",
+                "SELECT topic,paper,score,total,updated FROM assessments WHERE student=? ORDER BY id DESC LIMIT 100",
                 (user["id"],),
             )
         ]
-    return {"topics": {k: [q[:2] for q in qs] for k, qs in learning.TOPICS.items()}, "history": history}
+    return {"topics": {k: [q[:2] for q in qs] for k, qs in FOUNDATION.items()}, "bank": PUBLIC_BANK, "history": history}
 
 
 @app.post("/api/assess")

@@ -234,7 +234,10 @@ def init_db() -> None:
             db.execute("ALTER TABLE members ADD COLUMN project_summary TEXT NOT NULL DEFAULT ''")
         db.execute("""CREATE TABLE IF NOT EXISTS assessments(
             id INTEGER PRIMARY KEY, student INTEGER REFERENCES users(id), topic TEXT, score INTEGER, total INTEGER,
-            updated TEXT DEFAULT CURRENT_TIMESTAMP)""")
+            updated TEXT DEFAULT CURRENT_TIMESTAMP,
+            paper TEXT NOT NULL DEFAULT 'foundation')""")
+        if "paper" not in {r["name"] for r in db.execute("PRAGMA table_info(assessments)")}:
+            db.execute("ALTER TABLE assessments ADD COLUMN paper TEXT NOT NULL DEFAULT 'foundation'")
         db.execute("""CREATE TABLE IF NOT EXISTS resume_history(
             resume INTEGER REFERENCES resumes(id), version INTEGER, title TEXT, content TEXT,
             saved TEXT DEFAULT CURRENT_TIMESTAMP, PRIMARY KEY(resume,version))""")
