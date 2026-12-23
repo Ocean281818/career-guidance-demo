@@ -185,42 +185,37 @@
   }
 }
 
-/* A click on a primary action emits a few crisp pixel blocks. */
-@keyframes pixel-button-burst {
-  0% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
-  100% { opacity: 0; transform: translate(-50%, -50%) scale(1); }
+/* Click particles are mounted as real elements so they survive the active state. */
+.pixel-theme :is(button.primary-button, button.send-button, .entry-voice button.primary-button, button.jobs-entry) {
+  position: relative;
+  overflow: visible;
 }
 
-@media (hover: hover) and (pointer: fine) {
-  .pixel-theme :is(.primary-button, .send-button, .entry-voice .primary-button, .jobs-entry):not(:disabled) {
-    position: relative;
-    overflow: visible;
-  }
+.pixel-particle-burst {
+  position: absolute;
+  z-index: 5;
+  inset: 0;
+  pointer-events: none;
+  overflow: visible;
+}
 
-  .pixel-theme :is(.primary-button, .send-button, .entry-voice .primary-button, .jobs-entry):not(:disabled):active::after {
-    content: '';
-    position: absolute;
-    z-index: 2;
-    left: 50%;
-    top: 50%;
-    width: 4px;
-    height: 4px;
-    pointer-events: none;
-    background: #ffe47a;
-    box-shadow:
-      -18px -10px 0 #83cd61,
-      16px -12px 0 #ffcf57,
-      -24px 5px 0 #5ea9dd,
-      23px 8px 0 #83cd61,
-      -10px 18px 0 #ffcf57,
-      12px 20px 0 #5ea9dd;
-    animation: pixel-button-burst 420ms steps(4, end) both;
-  }
+.pixel-particle-burst i {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 4px;
+  height: 4px;
+  background: var(--particle-color, #ffe47a);
+  box-shadow: inset 1px 1px #fff8;
+  transform: translate(-50%, -50%);
+  animation: pixel-particle-flight 520ms steps(5, end) var(--particle-delay, 0ms) both;
+}
+
+@keyframes pixel-particle-flight {
+  0% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+  100% { opacity: 0; transform: translate(calc(-50% + var(--particle-x)), calc(-50% + var(--particle-y))) scale(.55); }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .pixel-theme :is(.primary-button, .send-button, .entry-voice .primary-button, .jobs-entry):active::after {
-    animation: none;
-    opacity: 0;
-  }
+  .pixel-particle-burst i { animation: none; opacity: 0; }
 }

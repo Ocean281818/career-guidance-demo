@@ -18,10 +18,13 @@ import { AdminPage } from './pages/AdminPage'
 import { ProfilePage } from './pages/ProfilePage'
 import { apiFetch, clearSession, getToken, type ApiUser } from './lib/api'
 import { errorMessage } from './lib/student'
+import { installPixelParticles } from './lib/pixelParticles'
 import './styles/app.css'
 import './styles/pixel.css'
 import './styles/hover.css'
 import './styles/interview.css'
+
+installPixelParticles()
 
 function ProtectedApp() {
   const [user, setUser] = useState<ApiUser>()
