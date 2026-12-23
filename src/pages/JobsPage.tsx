@@ -185,7 +185,7 @@ export function JobsPage() {
     <header className="page-header">
       <div className="job-title"><h1>岗位探索</h1>{jobs && <span className="muted" role="status">{results?.length} 个岗位</span>}</div>
       <div className="search-tools">
-        <label className="search"><Icon name="search" /><input type="search" aria-label="搜索岗位、企业、城市或技能" placeholder="岗位、企业、城市或技能" disabled={busy || adding} value={query}
+        <label className="search"><Icon name="search" /><input type="search" aria-label="搜索岗位、企业、城市或技能" placeholder="搜索岗位" disabled={busy || adding} value={query}
           onChange={e => changeFilters('q',e.target.value)} /></label>
         <Link className="secondary-button jobs-sources-link" to="/app/jobs/sources">招聘渠道</Link>
         <button type="button" className="secondary-button jobs-filter-toggle" aria-expanded={showFilters}
@@ -278,7 +278,7 @@ export function JobsPage() {
             </div>
             {match?.score != null && !match.has_profile&&<span className="round-pill">待自评</span>}
             {match?.score != null && match.has_profile && <div className="detail-match">
-              <strong style={{ background: 'conic-gradient(var(--blue) ' + match.score + '%, #e8eff9 0)' }}><span>{match.score}%</span></strong>岗位匹配度
+              <strong>{match.score}%</strong><progress aria-label="岗位匹配度" max={100} value={match.score} />岗位匹配度
             </div>}
           </div>
           <div className="detail-meta">

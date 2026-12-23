@@ -1,6 +1,9 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40">
- <defs><linearGradient id="sea" x2=".5" y2="1"><stop stop-color="#26baff"/><stop offset="1" stop-color="#0659df"/></linearGradient></defs>
- <rect width="40" height="40" rx="12" fill="url(#sea)"/>
- <path fill="white" d="M4 24C13 25 14 7 27 10c-8 1-5 16 9 10-10 10-16-3-24 3-3 2-5 2-8 1Z"/>
- <path fill="white" d="M5 28c10 0 10-7 19-2 4 2 7 1 11-1-12 12-16-4-25 3-1 .5-4 .5-5 0Z"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" shape-rendering="crispEdges">
+  <path fill="#223f5a" d="M0 0h20v20H0z"/>
+  <path fill="#67d6fa" d="M1 1h18v18H1z"/>
+  <path fill="#fff395" d="M3 3h4v4H3z"/>
+  <path fill="#fff" d="M1 13h3v-2h2V9h2V7h2V5h6v2h2v3h-3v-1h-2v3h2v1h4v6H1z"/>
+  <path fill="#088ad1" d="M1 14h4v-2h2v-2h2V8h2V7h5v1h-4v4h1v2h6v5H1z"/>
+  <path fill="#1754a6" d="M1 17h5v-2h3v-2h2v2h3v1h5v3H1z"/>
+  <path fill="#aceeff" d="M2 16h3v1H2zM5 15h2v1H5zM14 16h3v1h-3z"/>
 </svg>

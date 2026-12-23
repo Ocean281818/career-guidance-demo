@@ -7,7 +7,8 @@
 .radar-axis { stroke: #d9e1f1; }
 .radar-axis.active { stroke: #6d54c4; }
 .insight-radar text { fill: #535683; font-size: 12px; }
-.insight-radar circle { fill: #7253c7; }
+.radar-point { fill: #2c82b3; stroke: #173b5e; stroke-width: 1.5; }
+.radar-point.active { fill: #ffca4e; stroke-width: 2; }
 .radar-shape { fill: #8373e524; stroke: #6750bc; stroke-width: 2; pointer-events: none; }
 .insight-tabs { display: flex; flex-wrap: wrap; gap: 7px; }
 .insight-tabs button { padding: 7px 10px; flex-wrap: wrap; min-height: 44px; white-space: normal; text-align: start; }

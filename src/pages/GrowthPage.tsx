@@ -134,7 +134,7 @@ export function GrowthPage(){
     <header className="page-header"><div><h1>职业成长</h1><p className="muted">首月按周练习，之后按阶段积累项目和求职经验。</p></div>
       {tab==="route"&&<button className="primary-button" onClick={()=>setQuiz(!quiz)}><Icon name="spark"/>{quiz?'收起测评':'帮我选方向'}</button>}
     </header>
-    <nav className="switcher" aria-label="成长空间">{[['route','成长路线'],['test','能力测评'],['stories','校友足迹'],['class','我的班级']].map(([key,label])=><button key={key} aria-pressed={tab===key} onClick={()=>route({view:key})}>{label}</button>)}</nav>
+    <nav className="switcher" aria-label="成长空间">{[['route','成长路线','growth'],['test','能力测评','resume'],['stories','校友足迹','teacher'],['class','我的班级','home']].map(([key,label,icon])=><button key={key} aria-pressed={tab===key} onClick={()=>route({view:key})}><Icon name={icon} size={16}/>{label}</button>)}</nav>
     {tab==='test'?<Assessment/>:tab==='stories'?<Stories/>:tab==='class'?<Classroom/>:<>
     {quiz&&<section className="panel quiz"><h2>兴趣与基础测评</h2><p className="muted">答案只用于本次方向建议，不进入教师推荐。</p>
       {questions.map(([q,...options],i)=><fieldset className="unstyled-fieldset" key={q}><legend>{i+1}. {q}</legend>

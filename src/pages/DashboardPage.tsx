@@ -41,18 +41,13 @@ export function DashboardPage({ user }: { user: ApiUser }) {
     : { title: '继续你的职业成长路线', text: '完成本周任务，保存成果，让下一阶段路线越来越具体。', to: '/app/growth', label: '查看路线', icon: 'growth' }
 
   return <div className="page dashboard pixel-dashboard">
-    <section className="hero-card pixel-hero">
+    <section className="pixel-hero">
       <div className="pixel-hero-copy">
         <p className="pixel-kicker">WORLD 01 · 职业冒险地图</p>
         <h1>你好，{user.display_name}</h1>
-        <p>收集技能方块，探索岗位世界，打造属于你的职业路线。</p>
-        <div className="pixel-hud" aria-label="职业状态">
-          <span><i className="pixel-dot pixel-dot-green" />在线学习</span>
-          <span><i className="pixel-dot pixel-dot-blue" />海洋服务器</span>
-        </div>
+        <p>探索感兴趣的岗位，规划下一步练习。</p>
         <Link className="primary-button" to="/app/jobs">探索岗位 <Icon name="arrow" /></Link>
       </div>
-      <div className="pixel-landscape" aria-hidden="true"><span className="pixel-sun" /><span className="pixel-cloud pixel-cloud-one" /><span className="pixel-cloud pixel-cloud-two" /><span className="pixel-island" /><span className="pixel-tree pixel-tree-one" /><span className="pixel-tree pixel-tree-two" /></div>
     </section>
     <RequestError message={error} retry={() => { setError(''); setAttempt(attempt + 1) }} />
     {!overview && !error && <PageState title="正在读取你的进度" loading />}

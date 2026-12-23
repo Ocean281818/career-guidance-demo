@@ -42,7 +42,7 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
   }
 
   return (
-    <main className="auth-page">
+    <main className="pixel-theme auth-page">
       <section className="auth-hero">
         <Brand />
         <div className="auth-copy">
@@ -61,7 +61,9 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
             {mode === 'register' && (
               <label>姓名<input value={displayName} onChange={e => setDisplayName(e.target.value)} maxLength={80} autoComplete="name" required placeholder="请输入真实姓名" /></label>
             )}
-            <label>账号<input value={username} onChange={e => setUsername(e.target.value)} maxLength={64} autoComplete="username" required placeholder="字母、数字或 @._+-，至少 3 位" /></label>
+            <label>账号<input value={username} onChange={e => setUsername(e.target.value)} maxLength={64} autoComplete="username" required placeholder={mode === 'login' ? '请输入账号' : '至少 3 位，例如 ocean01'} />
+              {mode === 'register' && <small>可用字母、数字和 @._+-</small>}
+            </label>
             <div className="password-field"><label>密码<input value={password} onChange={e => setPassword(e.target.value)} type={reveal ? 'text' : 'password'} autoComplete={mode === 'login' ? 'current-password' : 'new-password'} maxLength={128} required placeholder={mode === 'login' ? '请输入密码' : '至少 8 位字符'} /></label>
               <button className="icon-button" aria-label={reveal ? '隐藏密码' : '显示密码'} type="button" onClick={() => setReveal(!reveal)}><Icon name={reveal ? 'hide' : 'eye'} size={20} /></button>
             </div>

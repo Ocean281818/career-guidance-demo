@@ -19,6 +19,7 @@ import { ProfilePage } from './pages/ProfilePage'
 import { apiFetch, clearSession, getToken, type ApiUser } from './lib/api'
 import { errorMessage } from './lib/student'
 import './styles/app.css'
+import './styles/pixel.css'
 
 function ProtectedApp() {
   const [user, setUser] = useState<ApiUser>()
@@ -35,7 +36,7 @@ function ProtectedApp() {
   }, [token, attempt])
 
   if (!token) return <Navigate to="/login" replace />
-  if (!user) return <main className="page">
+  if (!user) return <main className="pixel-theme session-page">
     <PageState title={error ? '暂时无法进入工作台' : '正在检查登录状态'} description={error || undefined} loading={!error}
       action={error && <div className="header-actions">
         <button className="secondary-button" onClick={() => { setError(''); setAttempt(attempt + 1) }}>重试</button>
