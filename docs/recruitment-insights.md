@@ -22,7 +22,7 @@ sudo systemctl start career-demo-job-sync.service
 
 ### 甲辰计划开源实习
 
-[甲辰计划 · We Love Interns](https://weloveinterns.org/positions/) 默认同步，设置 `CAREER_WELOVEINTERNS_FEED=0` 可关闭。只提取开放岗位的标题、编号和原站位置，过滤已满岗位，保留原项目归属。引用标题遵循来源的 [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) 许可。每条线索直达原站对应职位。已同步内容不写入市场统计或主岗位库。
+[甲辰计划 · We Love Interns](https://weloveinterns.org/positions/) 默认同步，设置 `CAREER_WELOVEINTERNS_FEED=0` 可关闭。只提取开放岗位的标题、编号和原站位置，过滤已满岗位，保留原项目归属。市场页将这些记录作为未标发布日期的线索展示。引用标题遵循来源的 [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) 许可。
 
 ### 企业招聘板块
 
@@ -34,7 +34,9 @@ sudo systemctl start career-demo-job-sync.service
 
 ## 市场统计口径
 
-市场洞察仅统计可留存、能追溯原文、已核验的公开校招和实习岗位。样例、职业参考、自录岗位、第三方检索缓存和到期岗位从样本中排除。页面区分岗位数量、薪资披露率和独立的地区报告。趋势由可比周期样本计算，缺少同地区、同职业、同期的人才供给数据时，紧缺或饱和程度显示数据不足。
+市场洞察默认汇总在所选时段发布的已核验岗位和校招宝开放接口的近期快照，标明各自的数量、原文和最后更新时间。可切换至「仅已核验岗位」。样例、职业参考、自录岗位、待核验和到期岗位从时段统计中排除。甲辰计划未提供发布日期的线索单独显示。公开渠道的技能统计取自标题和摘要中的关键词。薪资按照原文单位汇总，`元/月·13薪` 等写法按单月金额统计。
+
+班级 AI 教学建议使用已核验岗位的必备技能。市场页的发布时间图按现有样本汇总，紧缺程度和求人倍率按各地区公开报告的口径解读。
 
 ## 画像与海报
 
