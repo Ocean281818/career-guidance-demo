@@ -1,0 +1,11 @@
+[Unit]
+Description=Refresh Career Guidance recruitment feeds
+Wants=network-online.target
+After=network-online.target docker.service
+Requires=docker.service
+ConditionPathExists=/opt/career-guidance-demo/current/backend/app/job_feeds.py
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/docker exec career-demo-api-1 python -m app.job_feeds
+TimeoutStartSec=120

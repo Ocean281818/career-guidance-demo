@@ -1,0 +1,29 @@
+.profile-insight-slot { margin-bottom: 20px; }
+.profile-insight { background: linear-gradient(138deg, #fff 38%, #f6f4ff); border-color: #dce4f7; }
+.profile-insight .panel-header { margin-bottom: 10px; }
+.insight-layout { display: grid; grid-template-columns: minmax(168px, 238px) minmax(0, 1fr); gap: clamp(12px, 4vw, 32px); align-items: start; }
+.insight-radar { width: min(100%, 238px); min-height: 160px; margin-inline: auto; align-self: center; }
+.radar-ring { stroke: #d9e1f1; fill: none; }
+.radar-axis { stroke: #d9e1f1; }
+.radar-axis.active { stroke: #6d54c4; }
+.insight-radar text { fill: #535683; font-size: 12px; }
+.insight-radar circle { fill: #7253c7; }
+.radar-shape { fill: #8373e524; stroke: #6750bc; stroke-width: 2; pointer-events: none; }
+.insight-tabs { display: flex; flex-wrap: wrap; gap: 7px; }
+.insight-tabs button { padding: 7px 10px; flex-wrap: wrap; min-height: 44px; white-space: normal; text-align: start; }
+.insight-tabs button > span { font-variant-numeric: tabular-nums; color: #58479d; }
+.insight-tabs button[aria-pressed=true] { color: #453483; border-color: #a996e0; background: #f3efff; }
+.insight-tabs small { color: #495578; }
+.insight-evidence, .insight-next { background: #f0f5fe; border-radius: 12px; margin-top: 12px; padding: 11px 14px; overflow-wrap: anywhere; }
+.insight-evidence p, .insight-next p { margin: 4px 0; }
+.insight-projects { margin-top: 12px; }
+.insight-projects summary { color: #174e9d; }
+.insight-projects article { margin-block: 8px; }
+.teacher-insight-panel { padding: 14px; border-radius: 14px; margin-block: 12px; }
+@media (max-width: 580px) {
+  .insight-layout { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .insight-radar { width: min(190px, 100%); }
+}
+@media print {
+  .profile-insight-slot { break-inside: avoid; }
+}

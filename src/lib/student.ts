@@ -14,16 +14,27 @@ export type Profile = {
   availability: { days_per_week?: number | null; months?: number | null }
 }
 
+export type InsightDimension = { key: string; label: string; score: number | null; evidence: string[]; scale: string }
+
 export type ProfileInsight = {
   display_name: string
   generated_at: string
+  profile_updated_at: string | null
   direction: string
-  target: { id: number; title: string; company: string; score: number } | null
-  dimensions: Array<{ key: string; label: string; score: number; evidence: string[] }>
+  target: {
+    id: number
+    title: string
+    company: string
+    score: number | null
+    missing_skills: string[]
+    breakdown: Array<{ skill: string; level: number; target: number; project: boolean; explicit: boolean }>
+  } | null
+  dimensions: InsightDimension[]
   skills: Skill[]
   assessments: Array<{ topic: string; score: number; total: number; updated: string }>
-  growth: { weeks: number; milestones: number }
-  poster: { mode: 'layout'; label: string }
+  projects?: { name: string; detail: string }[]
+  growth: { weeks: number; milestones: number; direction: string }
+  suggestions: string[]
 }
 
 export type Match = {

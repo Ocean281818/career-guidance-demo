@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { PageState, RequestError } from '../components/PageState'
 import { Icon } from '../components/Icon'
+import { InsightPanel } from '../components/InsightPanel'
 import { errorMessage, getProfile, getProfileInsight, saveProfile, sections, skillLevels, type Profile, type ProfileInsight } from '../lib/student'
 
 export function ProfilePage() {
@@ -13,6 +14,7 @@ export function ProfilePage() {
   const [attempt, setAttempt] = useState(0)
   const [insight, setInsight] = useState<ProfileInsight>()
   const [insightError, setInsightError] = useState('')
+  const [insightVersion, refreshInsight] = useState(0)
 
   useEffect(() => {
     let active = true
@@ -23,10 +25,11 @@ export function ProfilePage() {
 
   useEffect(() => {
     let active = true
+    setInsightError('')
     getProfileInsight().then(value => { if (active) setInsight(value) })
       .catch(problem => { if (active) setInsightError(errorMessage(problem)) })
     return () => { active = false }
-  }, [attempt])
+  }, [attempt, insightVersion])
 
   if (!profile) return <div className="page profile-page"><PageState title={error ? '未能读取资料' : '正在读取个人资料'} description={error || undefined} loading={!error}
     action={error && <button className="secondary-button" onClick={() => { setError(''); setAttempt(attempt + 1) }}>重试</button>} /></div>
@@ -60,6 +63,7 @@ export function ProfilePage() {
       const updated = await saveProfile({ ...profile, major: profile.major.trim(), grade: profile.grade.trim(), skills, projects })
       setProfile(updated)
       setDirty(false)
+      refreshInsight(version => version + 1)
       setNotice('个人资料已保存')
     } catch (problem) {
       setError(errorMessage(problem))
@@ -76,6 +80,10 @@ export function ProfilePage() {
         <button className="primary-button" type="submit" form="profile-form" disabled={busy}>{busy?'正在保存…':dirty?'保存修改':'保存资料'}</button>
       </div>
     </header>
+    <div className="profile-insight-slot">
+      {insightError && <RequestError message={insightError} retry={() => refreshInsight(version => version + 1)} />}
+      {insight ? <InsightPanel insight={insight} /> : !insightError && <p className="muted" role="status">正在读取能力画像…</p>}
+    </div>
     <form id="profile-form" onSubmit={submit}>
       <fieldset className="form-stack unstyled-fieldset" disabled={busy}>
         <section className="panel"><h2 className="section-title">基本资料</h2>
@@ -97,16 +105,6 @@ export function ProfilePage() {
           <div><h2 className="section-title">客观能力测评</h2><p className="muted">自评已经可以使用。完成可选题目后，系统会把测评结果和项目证据一起用于成长建议。</p></div>
           <Link className="secondary-button" to="/app/growth?view=test" onClick={event=>{if(dirty&&!window.confirm('个人资料尚未保存，确定离开？'))event.preventDefault()}}>开始测评 <Icon name="arrow" /></Link>
         </section>
-        {insight && <section className="panel profile-insight" aria-label="综合能力画像">
-          <div className="panel-header">
-            <div><h2 className="section-title">综合能力画像</h2><p className="muted">依据个人资料、测评、成长记录和面试复盘生成</p></div>
-            <button type="button" className="secondary-button" onClick={() => window.print()}>下载基础海报</button>
-          </div>
-          <div className="insight-hero"><div><strong>{insight.direction || '探索职业方向'}</strong><p className="muted">{insight.target ? insight.target.title + ' · ' + insight.target.company : '设置目标岗位后会显示岗位匹配度'}</p></div>{insight.target && <span className="round-pill">岗位匹配 {insight.target.score}%</span>}</div>
-          <div className="insight-grid">{insight.dimensions.map(item => <div className="insight-meter" key={item.key}><div><strong>{item.label}</strong><span>{item.score ? item.score + ' 分' : '待补充'}</span></div><progress max={100} value={item.score} /><small>{item.evidence.join(' · ')}</small></div>)}</div>
-          <p className="insight-source">画像更新时间 {new Date(insight.generated_at).toLocaleString('zh-CN', { hour12: false })}。评分只作为成长参考，未填写项目不按零分判定。</p>
-          {insightError && <RequestError message={insightError} />}
-        </section>}
         <section className="panel">
           <div className="panel-header"><h2 className="section-title">技能自评</h2><button type="button" className="secondary-button" disabled={profile.skills.length>=30} onClick={() => edit({ skills: [...profile.skills, { name: '', level: 2 }] })}><Icon name="plus" />添加技能</button></div>
           <p className="muted">{profile.skills.length?'请根据实际使用经验选择等级，项目经历可作为能力依据。':'添加你学过的工具、编程语言或专业知识。'}</p>

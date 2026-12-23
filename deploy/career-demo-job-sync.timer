@@ -1,0 +1,10 @@
+[Unit]
+Description=Schedule Career Guidance recruitment feed refreshes
+
+[Timer]
+OnCalendar=hourly
+Persistent=true
+Unit=career-demo-job-sync.service
+
+[Install]
+WantedBy=timers.target
