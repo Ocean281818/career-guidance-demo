@@ -300,9 +300,8 @@ html:has(.app-shell) { scrollbar-width: thin; }
   }
 }
 
-/* Give the career-growth workspace a deliberate two-column rhythm on wide
-   screens. The roadmap stays primary while the skill-gap summary balances its
-   right side, instead of leaving a large unused area below the timeline. */
+/* Keep the career-growth workspace in a calm vertical reading order. The task
+   comes first, followed by the full-width skill-gap section and its row cards. */
 @media (min-width: 761px) {
   .pixel-theme .growth-page > .switcher {
     display: grid;
@@ -314,46 +313,55 @@ html:has(.app-shell) { scrollbar-width: thin; }
   .pixel-theme .growth-page > .switcher button { width: 100%; }
 
   .pixel-theme .growth-page :is(.target, .direction-plan) {
-    display: grid;
-    grid-template-columns: minmax(0, 1.28fr) minmax(280px, .72fr);
-    column-gap: var(--layout-gap);
-    row-gap: var(--layout-section);
-    align-items: start;
-  }
-
-  .pixel-theme .growth-page :is(.target, .direction-plan) > :is(.panel-header, h2, .job-horizon, .year-line) {
-    grid-column: 1 / -1;
+    display: block;
   }
 
   .pixel-theme .growth-page :is(.target, .direction-plan) > .roadmap-task {
-    grid-column: 1;
     min-width: 0;
-    margin-top: 0;
+    margin-top: var(--layout-section);
   }
 
   .pixel-theme .growth-page :is(.target, .direction-plan) > .roadmap-skills {
-    grid-column: 2;
-    align-self: stretch;
     min-width: 0;
-    margin-top: 0;
-    padding-top: 0;
-    padding-left: var(--layout-pad);
-    border-top: 0;
-    border-left: 2px solid var(--line);
+    margin-top: var(--layout-section);
+    padding-top: var(--layout-section);
+    padding-left: 0;
+    border-top: 2px solid var(--line);
+    border-left: 0;
   }
 
   .pixel-theme .growth-page :is(.target, .direction-plan) > .roadmap-skills .panel-header {
-    display: block;
+    display: flex;
     margin-bottom: var(--layout-gap);
   }
 
   .pixel-theme .growth-page :is(.target, .direction-plan) > .roadmap-skills .header-actions {
-    justify-content: flex-start;
-    margin-top: var(--layout-tools-gap);
+    justify-content: flex-end;
+    margin-top: 0;
   }
 
   .pixel-theme .growth-page :is(.target, .direction-plan) > .roadmap-skills .roadmap-skill-grid {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  .pixel-theme .growth-page .roadmap-skill-grid .skill-meter {
+    display: grid;
+    grid-template-columns: minmax(140px, .32fr) minmax(0, 1fr) minmax(180px, .48fr);
+    align-items: center;
+    column-gap: var(--layout-gap);
+    padding: 14px var(--layout-pad);
+  }
+
+  .pixel-theme .growth-page .roadmap-skill-grid .skill-meter span {
+    text-align: right;
+  }
+
+  .pixel-theme .growth-page .guide-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .pixel-theme .growth-page .guide-grid .guide-steps {
+    grid-column: auto;
   }
 }
 
@@ -366,5 +374,18 @@ html:has(.app-shell) { scrollbar-width: thin; }
   .pixel-theme .growth-page :is(.target, .direction-plan) > .roadmap-skills {
     padding-top: var(--layout-section);
     border-top: 2px solid var(--line);
+  }
+
+  .pixel-theme .growth-page .roadmap-skill-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .pixel-theme .growth-page .roadmap-skill-grid .skill-meter {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+  }
+
+  .pixel-theme .growth-page .roadmap-skill-grid .skill-meter span {
+    text-align: left;
   }
 }
