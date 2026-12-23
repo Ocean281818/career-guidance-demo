@@ -4,6 +4,7 @@ import { Assessment, Stories, Target } from '../components/Learning'
 import { Classroom } from '../components/Classroom'
 import { Link,useSearchParams } from 'react-router-dom'
 import { Icon } from '../components/Icon'
+import { RoadmapSkills } from '../components/RoadmapSkills'
 import { PageState, RequestError } from '../components/PageState'
 import { apiFetch } from '../lib/api'
 import { errorMessage, getProfile, saveProfile, skillLevels, type Profile } from '../lib/student'
@@ -93,7 +94,6 @@ export function GrowthPage(){
   const draftKey=direction+'-'+selected+'-'+(phase?0:view)
   const proof=drafts[draftKey]||''
   const canSave=phase?selected===active:view===done
-  const level=(name:string)=>profile.skills.find(s=>s.name.toLowerCase()===name.toLowerCase())?.level||0
   const act=async(name:string,fn:()=>Promise<void>)=>{
     if(busy)return
     setBusy(name);setFailure('');setNote('')
@@ -155,29 +155,49 @@ export function GrowthPage(){
       <div className="panel-header"><div><h2>{direction} · 年度路线</h2><p className="muted">可提前查看各阶段建议，切换方向会保留进度。</p></div>
       <span className="round-pill">{active===4?'年度实践已完成':active?'已完成首月 · '+milestones.length+' 项阶段成果':'首月已完成 '+done+' / 4 周'}</span></div>
       <Timeline active={active} selected={selected} disabled={!!busy} onSelect={i=>{setPeriod(i);setNote('');setFailure('')}}/>
-      <div className="growth-columns">
-      <div className="practice">
-        {!phase&&<>
+      <div className="roadmap-task">
+        {!phase && <>
           <div className="panel-header"><h3>首月实践</h3>
-          {!done&&!state.routes[direction]&&<button className="text-button" disabled={!!busy} onClick={()=>act('路线',async()=>{
-            const plan=await apiFetch<Plan>('/growth/plan',{method:'POST',body:JSON.stringify({direction,skills:track.slice(2,6),preferences:answers.filter(Boolean)})})
-            await save({...state,routes:{...state.routes,[direction]:plan}})
-          })}><Icon name="spark"/>{busy==='路线'?'正在生成…':'AI 定制年度路线'}</button>}</div>
-          <p className="muted">{state.routes[direction]?'个性化任务':'本月目标 · '+track[6]}</p>
-          <div className="weeks">{weeks.map((w,i)=><button className="secondary-button" key={i} aria-pressed={view===i} disabled={!!busy} onClick={()=>{setView(i);setNote('')}}>{progress[i]&&<Icon name="check" size={14}/>}第 {i+1} 周</button>)}</div>
+            {!done && !state.routes[direction] && <button className="text-button" disabled={!!busy} onClick={() => act('路线', async () => {
+              const plan = await apiFetch<Plan>('/growth/plan', { method: 'POST', body: JSON.stringify({ direction, skills: track.slice(2, 6), preferences: answers.filter(Boolean) }) })
+              await save({ ...state, routes: { ...state.routes, [direction]: plan } })
+            })}><Icon name="spark" />{busy === '路线' ? '正在生成…' : 'AI 定制年度路线'}</button>}
+          </div>
+          <p className="muted">{state.routes[direction] ? '个性化任务' : '本月目标 · ' + track[6]}</p>
+          <div className="weeks" aria-label="本月任务">{weeks.map((_, i) =>
+            <button className="secondary-button" key={i} aria-pressed={view === i} disabled={!!busy} onClick={() => { setView(i); setNote('') }}>
+              {progress[i] && <Icon name="check" size={14} />}第 {i + 1} 周
+            </button>)}</div>
         </>}
-        <h3>{step.title}</h3><p>{step.task}</p><p className="muted">{phase?'建议成果':'完成标准'} · {step.result}</p>
-        <DetailedGuide direction={direction} phase={phase ? selected : 0} step={step} skills={track.slice(2,6)}/>
-        {recorded?<><p className="notice">{recorded}</p><button className="text-button" disabled={!!busy} onClick={()=>addProject(recorded)}>将成果加入项目经历 <Icon name="plus"/></button></>:canSave?<><label>{phase?'阶段回顾':'我的实践成果'} <small>还可填 {800-proof.length} 字</small>
-        <textarea rows={3} maxLength={800} disabled={!!busy} value={proof} placeholder="记录具体做了什么、学到了什么，或粘贴作品链接" onChange={e=>setDrafts({...drafts,[draftKey]:e.target.value})}/></label>
-        <button className="primary-button" disabled={!!busy||!proof.trim()} onClick={finish}>{busy==='完成'?'正在保存…':phase?'保存阶段成果':'保存成果并完成本周'}</button></>:<button className="text-button" onClick={()=>{setPeriod(active);setView(Math.min(done,3))}}>返回当前任务 <Icon name="arrow"/></button>}
-        {phase&&<p><Link className="text-button" to={selected===3?'/app/interview':'/app/jobs'}>{selected===3?'练习模拟面试':'对照企业岗位'} <Icon name="arrow"/></Link></p>}
+        {phase ? <h3>{step.title}</h3> : <h4 className="roadmap-task-title">{step.title}</h4>}
+        <p>{step.task}</p><p className="muted">{phase ? '建议成果' : '完成标准'} · {step.result}</p>
+        <DetailedGuide direction={direction} phase={phase ? selected : 0} step={step} skills={track.slice(2, 6)} />
+        {recorded ? <>
+          <p className="notice">{recorded}</p>
+          <button className="text-button" disabled={!!busy} onClick={() => addProject(recorded)}>将成果加入项目经历 <Icon name="plus" /></button>
+        </> : canSave ? <div className="roadmap-proof">
+          <label>{phase ? '阶段回顾' : '我的实践成果'} <small>还可填 {800 - proof.length} 字</small>
+            <textarea rows={3} maxLength={800} disabled={!!busy} value={proof} placeholder="记录具体做了什么、学到了什么，或粘贴作品链接"
+              onChange={e => setDrafts({ ...drafts, [draftKey]: e.target.value })} />
+          </label>
+          <button className="primary-button" disabled={!!busy || !proof.trim()} onClick={finish}>
+            {busy === '完成' ? '正在保存…' : phase ? '保存阶段成果' : '保存成果并完成本周'}
+          </button>
+        </div> : <button className="text-button" onClick={() => { setPeriod(active); setView(Math.min(done, 3)) }}>返回当前任务 <Icon name="arrow" /></button>}
+        {phase && <p><Link className="text-button" to={selected === 3 ? '/app/interview' : '/app/jobs'}>
+          {selected === 3 ? '练习模拟面试' : '对照企业岗位'} <Icon name="arrow" />
+        </Link></p>}
       </div>
-      <div className="gap-side"><h3>能力差距</h3><p className="muted">以可独立应用为阶段目标，对照个人资料中的自评。</p>
-        {track.slice(2,6).map(name=><div className="skill-meter" key={name}><strong>{name}</strong><progress max={5} value={level(name)}/><span>{skillLevels[level(name)-1]||'未填写'} · {level(name)>=3?'已达阶段目标':'待练习'}</span></div>)}
-        <Link className="text-button" to="/app/profile">更新技能自评 <Icon name="arrow"/></Link>
-      </div>
-    </div></section>}
+      <RoadmapSkills
+        title="能力差距"
+        description="以可独立应用为阶段目标，对照个人资料中的自评。"
+        skills={track.slice(2, 6).map(name => {
+          const level = profile.skills.find(s => s.name.toLowerCase() === name.toLowerCase())?.level ?? 0
+          return { name, level, max: 5, detail: (skillLevels[level - 1] || '未填写') + (level >= 3 ? ' · 已达阶段目标' : ' · 待练习') }
+        })}
+        actions={<Link className="text-button" to="/app/profile">更新技能自评 <Icon name="arrow" /></Link>}
+      />
+    </section>}
     </>}
   </div>
 }

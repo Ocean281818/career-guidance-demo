@@ -578,7 +578,7 @@ input:not([type=checkbox], [type=radio]):read-only { background: #f6f7f9; color:
 /* Growth, coaching and invitations */
 .compact-nav { display: none; }
 label small, .track small, .answer-limit, .voice-call small { color: var(--muted); font-size: 13px; font-weight: 400; }
-.track-grid, .growth-columns, .weeks { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 14px; }
+.track-grid, .weeks { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 14px; }
 .track, .voice-call, .voice-state { display: flex; align-items: center; gap: 14px; }
 .track { padding: 22px; text-align: left; }
 .track > span:nth-child(2), .voice-call small { flex: 1; min-width: 0; }
@@ -589,9 +589,7 @@ label small, .track small, .answer-limit, .voice-call small { color: var(--muted
 .quiz fieldset { margin: 18px 0; }
 .quiz legend { font-weight: 600; }
 .quiz fieldset button { margin: 7px 8px 0 0; }
-.growth-columns { grid-template-columns: minmax(0,1.5fr) minmax(0,1fr); margin-top: 20px; align-items: start; }
-.growth-columns p, .review p, .candidate p, .explain p { margin: 8px 0; }
-.growth-columns label { margin: 18px 0; }
+.review p, .candidate p, .explain p { margin: 8px 0; }
 .weeks { grid-template-columns: repeat(4,1fr); margin: 18px 0; gap: 6px; }
 .weeks button { padding: 0 5px; gap: 2px; }
 .skill-meter { display: grid; gap: 6px; margin: 16px 0; }
@@ -636,7 +634,6 @@ label small, .track small, .answer-limit, .voice-call small { color: var(--muted
 }
 @media(max-width:970px) {
   .track-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
-  .growth-columns { grid-template-columns: minmax(0,1fr); }
   .account summary strong { display: none; }
 }
 @media(max-width:760px) {
@@ -755,16 +752,36 @@ label small, .track small, .answer-limit, .voice-call small { color: var(--muted
 .year-line button[aria-pressed=true] span { background:var(--blue);color:white; }
 .year-line button.reached span { color:#107351; background:#d8f3e9; }
 .year-line small { color:#596980; font-size:13px; }
-.growth-columns { gap:30px; margin-top:26px; }
-.practice .panel-header { margin-bottom:0; }
-.practice .weeks { margin-block:16px 22px; }
-.practice .notice { white-space:pre-wrap; }
-.gap-side { padding-left:26px; border-left:1px solid var(--line); }
+.roadmap-task, .roadmap-skills { min-width:0; margin-top:var(--layout-section); }
+.roadmap-task .panel-header { margin-bottom:0; }
+.roadmap-task > p { margin-block:8px; }
+.roadmap-task-title { margin:0; font-size:17px; line-height:1.4; }
+.roadmap-task .weeks { margin-block:16px 20px; }
+.roadmap-task .notice { white-space:pre-wrap; }
+.roadmap-proof { display:grid; justify-items:start; gap:10px; margin-top:16px; }
+.roadmap-proof label { width:100%; }
+.roadmap-task .roadmap-proof textarea { margin-block:6px 0; }
+.roadmap-skills { padding-top:var(--layout-section); border-top:2px solid var(--line); }
+.roadmap-skills .panel-header { margin-bottom:12px; }
+.roadmap-skills .panel-header h3 { margin:0; }
+.roadmap-skills .panel-header p { margin:4px 0 0; }
+.roadmap-skills .header-actions .text-button, .roadmap-skills-more { min-height:44px; }
+.roadmap-skill-grid {
+  display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:var(--layout-gap);
+  list-style:none; padding:0; margin:0;
+}
+.roadmap-skill-grid .skill-meter {
+  grid-template-rows:1fr auto auto; margin:0; padding:12px 14px;
+  background:#edf6fa; border:1px solid var(--line); min-width:0;
+}
+.roadmap-skills-more { margin-top:6px; }
+@media(max-width:580px) {
+  .roadmap-skill-grid { grid-template-columns:minmax(0,1fr); gap:8px; }
+}
 .job-horizon { margin:18px 0; }
 .job-horizon .year-line { margin-bottom:12px; }
 .job-horizon p { color:#465771; font-size:14px; }
 @media(max-width:970px) {
- .gap-side { padding:20px 0 0; border:0; border-top:1px solid var(--line); }
  .year-line button { padding:10px; gap:3px 8px; }
 }
 @media(max-width:760px) {
@@ -772,7 +789,6 @@ label small, .track small, .answer-limit, .voice-call small { color: var(--muted
  .year-line button { grid-template-columns:1fr; justify-items:center; text-align:center; padding:10px 1px; font-size:12px; border-radius:11px; }
  .year-line button span { width:23px;height:23px;font-size:12px; margin-bottom:4px; }
  .year-line small { font-size:11px; }
- .growth-columns { margin-top:18px; gap:18px; }
  .direction-plan h2 { font-size:19px; }
  .growth-page .page-header .muted { font-size:14px; }
  .growth-page .page-header { flex-direction:row; align-items:center; }
@@ -871,9 +887,12 @@ label small, .track small, .answer-limit, .voice-call small { color: var(--muted
 .guide-objective { padding-bottom:14px; border-bottom:1px solid #e3edf7; }
 .guide-objective strong { color:#135eaf; font-size:15px; }
 .guide-objective p { margin:6px 0 0; color:#344a66; line-height:1.7; }
-.guide-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:18px 26px; margin-top:16px; }
+.guide-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px; }
+.guide-objective + .guide-grid { margin-top:16px; }
+.guide-steps { grid-column:1/-1; }
+.guide-grid > div:not(.guide-steps) { padding:12px; background:#eff5f9; border-top:2px solid var(--line); }
 .guide-grid h4 { margin:0 0 7px; color:#243b59; font-size:14px; }
-.guide-grid ol,.guide-grid ul,.guide-pitfalls ul { margin:0; padding-left:20px; color:#536780; font-size:13px; line-height:1.75; }
+.guide-grid ol,.guide-grid ul,.guide-pitfalls ul { margin:0; padding-left:20px; color:#455d74; font-size:14px; line-height:1.7; }
 .guide-grid li+li,.guide-pitfalls li+li { margin-top:4px; }
 .guide-pitfalls { margin-top:16px; padding-top:12px; border-top:1px solid #e3edf7; }
 .guide-pitfalls summary { color:#6b4e1b; font-size:13px; cursor:pointer; }
@@ -900,5 +919,4 @@ label small, .track small, .answer-limit, .voice-call small { color: var(--muted
 @media(max-width:760px) {
  .detailed-guide { padding:14px; margin-top:16px; }
  .guide-grid { grid-template-columns:minmax(0,1fr); gap:14px; }
- .guide-grid ol,.guide-grid ul,.guide-pitfalls ul { font-size:13px; line-height:1.7; }
 }
