@@ -211,7 +211,7 @@
   box-shadow: inset 1px 1px #fff8, 2px 2px 0 #0002;
   image-rendering: pixelated;
   transform: translate(-50%, -50%) scale(.6);
-  animation: pixel-particle-flight 560ms steps(6, end) var(--particle-delay, 0ms) both;
+  animation: pixel-particle-flight 200ms steps(6, end) var(--particle-delay, 0ms) both;
 }
 
 @keyframes pixel-particle-flight {
