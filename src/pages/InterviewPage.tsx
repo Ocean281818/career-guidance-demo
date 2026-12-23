@@ -42,6 +42,7 @@ export function InterviewPage() {
   const [attempt, setAttempt] = useState(0)
   const [historyOpen, setHistoryOpen] = useState(false)
   const [connected,setConnected]=useState(false)
+  const [pendingAnswer, setPendingAnswer] = useState('')
   const [pause,setPause]=useState(45)
   const launch=useRef<AbortController|null>(null)
   const device=useRef<VoiceDevice|undefined>(undefined)
@@ -175,24 +176,30 @@ export function InterviewPage() {
 
   const pending=useRef<{key:string;id:string}|null>(null)
   const respond=async(answer:string)=>{
-    if(!canAnswer||!active||busy||!answer.trim())return false
-    const key=JSON.stringify([active.id,active.version,answer])
+    const clean = answer.trim()
+    if(!canAnswer||!active||busy||!clean)return false
+    const key=JSON.stringify([active.id,active.version,clean])
     if(pending.current?.key!==key)pending.current={key,id:crypto.randomUUID()}
+    setPendingAnswer(clean)
     setBusy('answer');setError('')
     try{
-      const result=await answerInterview(active.id,answer,answers+1,active.version,pending.current.id)
+      const result=await answerInterview(active.id,clean,answers+1,active.version,pending.current.id)
       setInterviews(current=>current?.map(item=>item.id===active.id?result:item))
       pending.current=null
+      setPendingAnswer('')
       return result.status==='active'
     }catch(problem){
+      setPendingAnswer('')
       setError(errorMessage(problem))
       throw problem
     }finally{setBusy('')}
   }
   const submit=async(event:FormEvent)=>{
     event.preventDefault()
-    if(!active||!input.trim()||busy||input.length>1800)return
-    try{await respond(input.trim());setInput('')}catch{/* Keep the draft for retry. */}
+    const answer = input.trim()
+    if(!active||!answer||busy||answer.length>1800)return
+    setInput('')
+    try{await respond(answer)}catch{setInput(answer)}
   }
 
   const finish = async () => {
@@ -316,7 +323,8 @@ export function InterviewPage() {
           {selected.messages.map((message, index) => <div key={index} className={'message-row ' + (message.role === 'user' ? 'me' : 'ai')}>
             <div className="message-bubble">{message.content}</div>
           </div>)}
-          {busy === 'answer' && <div className="message-row"><div className="message-bubble">面试官正在思考…</div></div>}
+          {pendingAnswer && busy === 'answer' && <div className="message-row me is-pending"><div className="message-bubble">{pendingAnswer}</div></div>}
+          {busy === 'answer' && <div className="message-row ai is-thinking" aria-live="polite"><div className="message-bubble">面试官正在思考…</div></div>}
         </div>
         {canAnswer&&active&&<VoiceCall takeDevice={takeDevice} pause={pause} setPause={setPause} key={active.id} id={active.id} onConnection={setConnected} question={active.messages[active.messages.length-1]?.content||''}
           disabled={!!busy||!!input.trim()||historyOpen} draft={text=>setInput(text)} onAnswer={respond}/>}
