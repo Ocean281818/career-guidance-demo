@@ -22,6 +22,9 @@ import './styles/app.css'
 import './styles/pixel.css'
 import './styles/hover.css'
 import './styles/interview.css'
+import { installPixelParticles } from './lib/pixelParticles'
+
+installPixelParticles()
 
 function ProtectedApp() {
   const [user, setUser] = useState<ApiUser>()
