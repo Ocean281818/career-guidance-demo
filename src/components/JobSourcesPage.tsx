@@ -16,6 +16,8 @@ type Source = {
   status: string
   cached_jobs: number
   market_eligible?: boolean
+  license_name?: string
+  license_url?: string
 }
 type FeedJob = {
   id: string
@@ -45,9 +47,10 @@ const stateLabels: Record<string, string> = {
   link_only: '原站入口',
 }
 
-const modeLabels: Record<string, string> = {
-  automatic: '自动同步',
-  link_only: '原站入口',
+const pageSize = 16
+
+function locations(value: string) {
+  return value.split(/[,，、;；／/\n]+/).map(part => part.trim().replace(/^(北京|上海|天津|重庆)市$/, '$1')).filter(Boolean)
 }
 
 function webUrl(value: string) {
@@ -70,6 +73,7 @@ export function JobSourcesPage() {
   const [feed, setFeed] = useState<Feed>()
   const [keyword, search] = useState('')
   const [city, setCity] = useState('')
+  const [visible, setVisible] = useState(pageSize)
   const [sourceId, selectSource] = useState('')
   const [showExpired, setShowExpired] = useState(false)
   const [error, setError] = useState('')
@@ -100,16 +104,32 @@ export function JobSourcesPage() {
     }
   }
 
-  const cities = [...new Set(feed?.jobs.map(job => job.location).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'zh'))
   const term = keyword.trim().toLowerCase()
-  const sourceNames = [...new Set(feed?.jobs.flatMap(job => [job.source_name, ...(job.references ?? []).map(ref => ref.source_name)]))]
   const automaticSources = feed?.sources.filter(source => source.mode === 'automatic') ?? []
   const linkSources = feed?.sources.filter(source => source.mode === 'link_only') ?? []
-  const jobs = feed?.jobs.filter(job =>
-    (showExpired || job.status !== 'expired') && (!city || job.location === city) &&
-    (!sourceId || job.source_name === sourceId || job.references?.some(ref => ref.source_name === sourceId)) &&
+  const active = feed?.jobs.filter(job => showExpired || job.status !== 'expired') ?? []
+  const cities = [...new Set(active.flatMap(job => locations(job.location)))].sort((a, b) => a.localeCompare(b, 'zh'))
+  const sourceNames = [...new Set(active.flatMap(job => [job.source_name, ...(job.references ?? []).map(ref => ref.source_name)]))]
+  const cityFilter = cities.includes(city) ? city : ''
+  const sourceFilter = sourceNames.includes(sourceId) ? sourceId : ''
+  const jobs = active.filter(job =>
+    (!cityFilter || locations(job.location).includes(cityFilter)) &&
+    (!sourceFilter || job.source_name === sourceFilter || job.references?.some(ref => ref.source_name === sourceFilter)) &&
     [job.title, job.company, job.location, job.batch, job.summary].some(value => value?.toLowerCase().includes(term)),
-  ) ?? []
+  )
+  const newest = jobs.slice(0, visible)
+
+  function showSource(name: string) {
+    search('')
+    setCity('')
+    setShowExpired(false)
+    selectSource(name)
+    setVisible(pageSize)
+    const results = document.getElementById('synced-leads')
+    results?.focus({ preventScroll: true })
+    results?.scrollIntoView({ block: 'start' })
+  }
+
   return <div className="page job-sources-page">
     <header className="page-header">
       <div><p className="source-kicker">岗位探索</p><h1>招聘渠道</h1><p className="muted">查看国内实习与校招线索，前往原站确认投递。</p></div>
@@ -125,63 +145,71 @@ export function JobSourcesPage() {
     {status && <p className="notice" role="status">{status}</p>}
     {!feed && !error && <PageState title="正在读取招聘渠道" loading />}
     {feed && <>
-      <div className="sources-panels">
-        <section className="panel source-directory">
-          <div className="panel-header source-directory-header">
-            <div><h2 className="section-title">来源总览</h2><p className="muted">已接入 {feed.sources.length} 个国内招聘渠道，自动同步与原站入口分开标注。</p></div>
-            <div className="source-counts"><span>{automaticSources.length} 个自动同步</span><span>{linkSources.length} 个原站入口</span></div>
-          </div>
-          <div className="source-directory-grid">
-            {feed.sources.map(source => <article key={source.id} className={'source-card ' + (source.mode === 'automatic' ? 'source-card-auto' : 'source-card-link')}>
-              <div className="source-card-top"><div><strong>{source.name}</strong><span className="source-mode">{modeLabels[source.mode] || source.mode}</span></div>
-                <span className="source-chip">{stateLabels[source.status] || source.status}</span></div>
-              {source.mode === 'automatic' ? <>
-                <p className="muted source-card-detail">缓存 {source.cached_jobs} 条 · 最近成功 {timeText(source.last_success_at)}</p>
-                {source.next_retry_at && <p className="source-card-retry">预计重试 · {timeText(source.next_retry_at)}</p>}
-              </> : <p className="muted source-card-detail">打开平台后搜索岗位，投递前请以原站状态为准。</p>}
-              <a className="text-button source-card-link-button" href={webUrl(source.url)} target="_blank" rel="noreferrer">{source.mode === 'automatic' ? '打开来源 ↗' : '前往平台 ↗'}</a>
-            </article>)}
-          </div>
-        </section>
-        <section className="panel">
-          <h2 className="section-title">使用说明</h2>
-          <div className="source-guide">
-            <p><strong>自动同步</strong>来源会把公开岗位线索带入下方列表，并保留原文链接。</p>
-            <p><strong>原站入口</strong>用于需要登录、授权或受平台规则限制的招聘网站。我们不绕过登录和反爬。</p>
-            <p className="muted">岗位状态、薪资和截止日期请以招聘平台原文为准。</p>
-          </div>
-        </section>
-      </div>
-      <section className="panel source-results">
-        <div className="panel-header"><div><h2 className="section-title">同步岗位线索</h2>
+      {!!automaticSources.length && <section className="panel source-directory" aria-label="自动同步的招聘来源">
+        <div className="panel-header source-directory-header">
+          <div><h2 className="section-title">自动同步</h2><p className="muted">{automaticSources.length} 个来源 · 保留每条线索的原文链接</p></div>
+        </div>
+        <div className="source-directory-grid">
+          {automaticSources.map(source => <article key={source.id} className="source-card">
+            <div className="source-card-top"><strong>{source.name}</strong>
+              <span className="source-chip">{stateLabels[source.status] || source.status}</span></div>
+            <p className="source-card-detail">当前 {source.cached_jobs} 条 · 最近成功 {timeText(source.last_success_at)}</p>
+            {source.next_retry_at && <p className="source-card-retry">退避至 {timeText(source.next_retry_at)}</p>}
+            <div className="source-card-links">
+              {active.some(job => job.source_name === source.name || job.references?.some(ref => ref.source_name === source.name)) &&
+                <button type="button" className="text-button" onClick={() => showSource(source.name)}>筛选此来源</button>}
+              <a className="text-button" href={webUrl(source.url)} target="_blank" rel="noreferrer">查看来源 ↗</a>
+              {source.license_url && source.license_name && <a className="text-button" href={webUrl(source.license_url)} target="_blank" rel="noreferrer">{source.license_name} ↗</a>}
+            </div>
+          </article>)}
+        </div>
+      </section>}
+      <section id="synced-leads" className="panel source-results" aria-labelledby="synced-leads-title" tabIndex={-1}>
+        <div className="panel-header"><div><h2 className="section-title" id="synced-leads-title">同步岗位线索</h2>
           <p className="muted">以原站招聘状态为准。最近更新 · {timeText(feed.refreshed_at)}</p></div>
           <span className="round-pill" role="status">{jobs.length} 条</span>
         </div>
         <div className="source-filters">
-          <label>搜索岗位<input type="search" placeholder="岗位、企业、技能" value={keyword} onChange={event => search(event.target.value)} /></label>
-          <label>城市<select value={city} onChange={event => setCity(event.target.value)}><option value="">所有城市</option>
+          <label>搜索岗位<input type="search" aria-label="搜索岗位" placeholder="岗位、企业、技能" value={keyword} onChange={event => { search(event.target.value); setVisible(pageSize) }} /></label>
+          <label>城市<select aria-label="城市" value={cityFilter} onChange={event => { setCity(event.target.value); setVisible(pageSize) }}><option value="">所有城市</option>
             {cities.map(value => <option key={value}>{value}</option>)}</select></label>
-          <label>来源<select value={sourceId} onChange={event => selectSource(event.target.value)}><option value="">全部来源</option>
+          <label>来源<select aria-label="来源" value={sourceFilter} onChange={event => { selectSource(event.target.value); setVisible(pageSize) }}><option value="">全部来源</option>
             {sourceNames.map(value => <option key={value}>{value}</option>)}</select></label>
-          <label className="checkbox-label"><input type="checkbox" checked={showExpired} onChange={event => setShowExpired(event.target.checked)} />含已过期</label>
+          <label className="checkbox-label"><input type="checkbox" checked={showExpired} onChange={event => { setShowExpired(event.target.checked); setVisible(pageSize) }} />含已过期</label>
         </div>
-        {!jobs.length && <p className="muted source-empty">{feed.jobs.length ? '没有符合筛选条件的线索。' : '当前没有可用线索，可以从上方进入原站。'}</p>}
+        {!jobs.length && <div className="source-empty">
+          <p className="muted">{feed.jobs.length ? '没有符合筛选条件的线索。' : '当前没有可用线索，可以前往下方招聘原站。'}</p>
+          {(term || cityFilter || sourceFilter || showExpired) && <button type="button" className="secondary-button" onClick={() => {
+            search(''); setCity(''); selectSource(''); setShowExpired(false); setVisible(pageSize)
+          }}>清除筛选</button>}
+        </div>}
         <ul className="source-list">
-          {jobs.map(job => {
+          {newest.map(job => {
             const references = job.references?.length ? job.references : [{ source_name: job.source_name, source_url: job.source_url }]
             const links = references.map(ref => ({ ...ref, href: webUrl(ref.source_url) })).filter(ref => ref.href)
             return <li key={job.source_name + job.id}>
-              <div><strong>{job.title}</strong><p className="muted">{[job.company, job.location, job.batch].filter(Boolean).join(' · ')}</p></div>
+              <div><strong>{job.title}</strong><p className="muted">{[job.company, locations(job.location).join('、'), job.batch].filter(Boolean).join(' · ')}</p></div>
               <span className="source-chip">{job.status === 'expired' ? '已过期' : '来源发布'}</span>
               {job.summary && <p className="source-summary">{job.summary}</p>}
-              <p className="source-meta">{[job.salary, job.education, job.deadline && '截止 ' + job.deadline].filter(Boolean).join(' · ')}</p>
+              <p className="source-meta">{[job.published_at && '发布 ' + job.published_at, job.salary, job.education, job.deadline && '截止 ' + job.deadline].filter(Boolean).join(' · ')}</p>
               <div className="source-out">{links.map(ref => <a key={ref.href} className="text-button" href={ref.href} target="_blank" rel="noreferrer">
                 数据来源 · {ref.source_name} ↗
               </a>)}</div>
             </li>
           })}
         </ul>
+        {jobs.length > visible && <div className="source-more">
+          <p className="muted">已显示 {newest.length} / {jobs.length} 条</p>
+          <button type="button" className="secondary-button" onClick={() => setVisible(count => count + pageSize)}>加载更多</button>
+        </div>}
       </section>
+      {!!linkSources.length && <section className="panel source-originals">
+        <h2 className="section-title">招聘平台原站</h2>
+        <p className="muted">以下 {linkSources.length} 个渠道提供跳转。可到原站继续搜索与投递。</p>
+        <div className="source-links">
+          {linkSources.map(source => <a key={source.id} className="secondary-button" href={webUrl(source.url)} target="_blank" rel="noreferrer">{source.name} ↗</a>)}
+        </div>
+      </section>}
     </>}
   </div>
 }

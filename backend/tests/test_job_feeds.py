@@ -1,12 +1,14 @@
 from __future__ import annotations
 
 import asyncio
+import json
 from dataclasses import replace
 from datetime import date, datetime, timezone
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest import TestCase
 from unittest.mock import patch
+from urllib.parse import parse_qs
 
 import httpx
 from fastapi.testclient import TestClient
@@ -56,7 +58,9 @@ class JobFeedTests(TestCase):
             settings, app_env="development", admin_username="feed-test-admin", admin_password="local-feed-password"
         )))
         self.enterContext(patch("app.job_feeds.settings", replace(
-            settings, xiaozhaobao_feed_enabled=True, greenhouse_boards="", greenhouse_publish_boards=""
+            settings, xiaozhaobao_feed_enabled=True, zju_feed_enabled=False, pku_feed_enabled=False,
+            we_love_interns_enabled=False,
+            greenhouse_boards="", greenhouse_publish_boards=""
         )))
         self.enterContext(patch("app.main.auth_throttle", AuthThrottle()))
         self.client = self.enterContext(TestClient(main.app))
@@ -72,6 +76,7 @@ class JobFeedTests(TestCase):
 
     def board_refresh(self, handler, hours=0, *, boards="valid-board=同步测试企业", publish="valid-board"):
         configured = replace(settings, xiaozhaobao_feed_enabled=False,
+                             zju_feed_enabled=False, pku_feed_enabled=False, we_love_interns_enabled=False,
                              greenhouse_boards=boards, greenhouse_publish_boards=publish)
         with patch("app.job_feeds.settings", configured), patch("app.job_feeds._timestamp", return_value=self.now + hours * 3600):
             return self.refresh(handler)
@@ -94,7 +99,9 @@ class JobFeedTests(TestCase):
     def test_authenticated_lookup_uses_bounded_attributed_cache(self):
         def job_response(request):
             self.assertEqual(request.url.host, "xiaozhaobao.com.cn")
-            self.assertEqual(request.url.params.get("size"), "12")
+            self.assertEqual(request.url.params.get("size"), "50")
+            self.assertEqual(request.url.params.get("sort"), "latest")
+            self.assertIsNone(request.url.params.get("q"))
             self.assertIsNone(request.url.params.get("page"))
             return httpx.Response(200, json={"results": [
                 _job(1), _job(2), _job(3, city="北京"),
@@ -120,6 +127,22 @@ class JobFeedTests(TestCase):
         with get_db() as db:
             self.assertIsNone(db.execute("SELECT 1 FROM jobs WHERE company=?", ("测试招聘企业",)).fetchone())
         self.assertEqual(self.client.get("/api/jobs/sources").status_code, 401)
+
+    def test_single_public_query_caches_up_to_fifty_leads(self):
+        requests = []
+
+        def response(request):
+            requests.append(request)
+            return httpx.Response(200, json={"results": [
+                _job(i, position=f"岗位 {i}") for i in range(1, 56)
+            ]})
+
+        with patch("app.job_feeds._timestamp", return_value=self.now):
+            state = self.refresh(response)
+        self.assertEqual(len(requests), 1)
+        self.assertEqual(state["sources"][0]["cached_jobs"], 50)
+        self.assertEqual(len(state["jobs"]), 50)
+        self.assertNotIn("xiaozhaobao:51", {job["id"] for job in state["jobs"]})
 
     def test_rate_limit_retains_last_success_and_honors_retry_after(self):
         with patch("app.job_feeds._timestamp", return_value=self.now):
@@ -150,6 +173,7 @@ class JobFeedTests(TestCase):
         self.assertEqual(self.client.get("/api/jobs/sources", headers=teacher).status_code, 200)
 
         configured = replace(settings, xiaozhaobao_feed_enabled=False,
+                             zju_feed_enabled=False, pku_feed_enabled=False, we_love_interns_enabled=False,
                              greenhouse_boards="valid-board=已授权示例企业,https://invalid.example=示例")
         def company_payload(request):
             self.assertEqual(request.url.host, "boards-api.greenhouse.io")
@@ -160,6 +184,92 @@ class JobFeedTests(TestCase):
             result = self.refresh(company_payload)
         self.assertEqual(result["sources"][0]["status"], "link_only")
         self.assertEqual(result["jobs"][0]["source_url"], "https://job-boards.greenhouse.io/valid-board/jobs/10")
+
+    def test_campus_feeds_require_opt_in_and_only_cache_attributed_leads(self):
+        settings_without_sources = replace(settings, xiaozhaobao_feed_enabled=False,
+                                           zju_feed_enabled=False, pku_feed_enabled=False, we_love_interns_enabled=False,
+                                           greenhouse_boards="")
+        with patch("app.job_feeds.settings", settings_without_sources):
+            result = self.refresh(lambda _: self.fail("Disabled sources must not make requests"))
+        self.assertEqual(result["jobs"], [])
+        ids = {"university", "pku"}
+        self.assertEqual({s["id"] for s in result["sources"] if s["mode"] == "link_only"} & ids, ids)
+
+        calls = []
+        def campus_payload(request):
+            self.assertEqual(request.method, "POST")
+            if request.url.host == "www.career.zju.edu.cn":
+                self.assertEqual(str(request.url), job_feeds.ZJU_API)
+                body = json.loads(request.content)
+                self.assertEqual((body["current"], body["size"]), (1, 48))
+                calls.append("university")
+                row = {"zpxxbh": "1" * 32, "zwmc": "工程师", "dwmc": "示例研究所",
+                       "fbsj": "2027-04-10 08:42:09", "zpxlmc": "本科及以上",
+                       "gzddmc": "浙江省杭州市", "nrbqmc": "招聘邮箱 contact@example.org"}
+                return httpx.Response(200, json={"code": 0, "result": {"records": [row, {**row, "zpxxbh": "bad&url=evil"}]}})
+            self.assertEqual(str(request.url), job_feeds.PKU_API)
+            params = parse_qs(request.content.decode())
+            self.assertEqual((params["pageNo"], params["pageSize"]), (["1"], ["24"]))
+            kind = params["positionType"][0]
+            calls.append(kind)
+            return httpx.Response(200, json={"state": 1, "object": {"list": [
+                {"id": kind * 32, "title": "招聘公告 " + kind, "corporationName": "示例企业",
+                 "startTime": "2027-04-09 08:30:54", "endTime": "2027-04-09 00:00:00",
+                 "url": "https://invalid.example/not-a-job"}
+            ]}})
+        configured = replace(settings_without_sources, zju_feed_enabled=True, pku_feed_enabled=True)
+        with patch("app.job_feeds.settings", configured), patch("app.job_feeds._timestamp", return_value=self.now):
+            result = self.refresh(campus_payload)
+        self.assertCountEqual(calls, ["university", "1", "2"])
+        jobs = {item["id"]: item for item in result["jobs"]}
+        self.assertEqual(len(jobs), 3)
+        self.assertEqual(jobs["zju:" + "1" * 32]["education"], "本科及以上")
+        self.assertEqual(jobs["zju:" + "1" * 32]["published_at"], "2027-04-10")
+        self.assertEqual(jobs["zju:" + "1" * 32]["deadline"], "")
+        self.assertEqual(jobs["pku:" + "1" * 32]["batch"], "校招")
+        self.assertEqual(jobs["pku:" + "2" * 32]["batch"], "实习")
+        self.assertEqual(jobs["pku:" + "2" * 32]["status"], "expired")
+        self.assertNotIn("invalid.example", str(jobs))
+        self.assertNotIn("contact@example.org", str(jobs))
+        self.assertTrue(all(not s["market_eligible"] for s in result["sources"] if s["id"] in ids))
+        with get_db() as db:
+            self.assertFalse(db.execute("SELECT 1 FROM job_feed_imports").fetchone())
+
+    def test_we_love_interns_filters_closed_cards_and_attributes_open_titles(self):
+        configured = replace(settings, xiaozhaobao_feed_enabled=False, we_love_interns_enabled=True,
+                             zju_feed_enabled=False, pku_feed_enabled=False, greenhouse_boards="")
+        body = """
+            <span class=tally-open>在招 1 个岗位</span>
+            <article class=pos id=K183><h3>RT-Thread &amp; <strong>嵌入式实习</strong></h3>
+            <p>正文和联系方式不应展示。contact@example.org</p></article>
+            <article class=pos id=BJ18><h3>已满职位</h3><span class="pos-flag pos-flag-full">已满</span></article>
+            <article class=pos id=K180><h3>示例岗位（暂停招聘）</h3></article>
+            <article class=pos id=bad><h3>错误编号</h3></article>
+        """
+        def position_index(request):
+            self.assertEqual(request.method, "GET")
+            self.assertEqual(str(request.url), job_feeds.we_love_interns.INDEX_URL)
+            return httpx.Response(200, text=body)
+
+        with patch("app.job_feeds.settings", configured):
+            with patch("app.job_feeds._timestamp", return_value=self.now):
+                result = self.refresh(position_index)
+            with patch("app.job_feeds._timestamp", return_value=self.now + job_feeds.CHECK_INTERVAL + 1):
+                unavailable = self.refresh(lambda _: httpx.Response(200, text="<title>error page</title>"))
+        self.assertEqual(len(result["jobs"]), 1)
+        listing = result["jobs"][0]
+        self.assertEqual(listing["id"], "weloveinterns:K183")
+        self.assertEqual(listing["title"], "RT-Thread & 嵌入式实习")
+        self.assertEqual(listing["source_url"], "https://weloveinterns.org/positions/#K183")
+        self.assertEqual(listing["summary"], "")
+        self.assertEqual(listing["published_at"], "")
+        source = next(s for s in result["sources"] if s["id"] == "weloveinterns")
+        self.assertEqual(source["license_name"], "CC BY-SA 4.0")
+        self.assertEqual(source["license_url"], "https://creativecommons.org/licenses/by-sa/4.0/")
+        self.assertEqual(source["status"], "ok")
+        self.assertFalse(source["market_eligible"])
+        self.assertEqual(unavailable["jobs"], result["jobs"])
+        self.assertEqual(next(s for s in unavailable["sources"] if s["id"] == "weloveinterns")["status"], "unavailable")
 
     def test_only_two_explicit_permissions_publish_and_do_not_invent_publication_date(self):
         def listing_only(request):
