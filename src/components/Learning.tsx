@@ -426,6 +426,9 @@ export function Stories({ editor = false }: { editor?: boolean }) {
   }, [])
   return (
     <div className={editor ? 'page learning' : 'learning'}>
+      {editor && <header className="page-header">
+        <div><h1>校友足迹</h1><p className="muted">分享自己的毕业去向、实践经历和建议。</p></div>
+      </header>}
       {editor && (
         <form
           className="panel form-stack"
@@ -500,7 +503,7 @@ export function Stories({ editor = false }: { editor?: boolean }) {
       )}
       <RequestError message={err} />
       <section className="panel">
-        <h2>校友足迹</h2>
+        <h2>{editor ? '校友分享' : '校友足迹'}</h2>
         {stories?.map((s, i) => (
           <article className="learning-line" key={i}>
             <span className="round-pill">
