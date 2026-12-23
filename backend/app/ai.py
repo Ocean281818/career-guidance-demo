@@ -145,10 +145,11 @@ class AIService:
             raise
         except httpx.HTTPStatusError as exc:
             status = exc.response.status_code
-            logger.warning("Sub2API request failed status=%s", status)
+            detail = exc.response.text[:500].replace("\n", " ")
+            logger.warning("Sub2API request failed status=%s detail=%s", status, detail)
             raise AIError(f"AI 上游请求失败（HTTP {status}）") from exc
         except Exception as exc:
-            logger.warning("Sub2API request failed type=%s", type(exc).__name__)
+            logger.exception("Sub2API request failed")
             raise AIError("AI 上游请求失败") from exc
         finally:
             self.limiter.release()
