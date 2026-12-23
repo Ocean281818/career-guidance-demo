@@ -1,0 +1,226 @@
+/*
+ * Pixel Art Hover Feedback
+ * Cards rise toward the pointer, their hard-edged shadow grows down-right,
+ * and the actionable label/arrow shifts to the site blue.
+ */
+.pixel-theme {
+  --pixel-hover-blue: #0b67b7;
+  --pixel-hover-shadow: 6px 7px 0 #8da8bb;
+  --pixel-hover-button-shadow: 5px 6px 0 #728fa6;
+}
+
+/* Interactive surfaces. Keep static panels and dense data rows steady. */
+@media (hover: hover) and (pointer: fine) {
+  .pixel-theme :is(
+    a.pixel-card,
+    .overview-link,
+    .dashboard-next,
+    .first-step,
+    .job-card,
+    .track,
+    .topic,
+    .history-card,
+    .continue-session,
+    .source-card,
+    .entry-options > div,
+    .roadmap-skill-grid .skill-meter,
+    .class-interest-editor,
+    .assessment-option
+  ):is(:hover, :focus-visible):not([aria-pressed='true']):not(.selected) {
+    transform: translate(-2px, -2px);
+    box-shadow: var(--pixel-hover-shadow);
+  }
+
+  .pixel-theme :is(
+    .overview-link,
+    .dashboard-next,
+    .first-step,
+    .job-card,
+    .track,
+    .topic,
+    .history-card,
+    .continue-session,
+    .source-card,
+    .entry-options > div,
+    .roadmap-skill-grid .skill-meter,
+    .class-interest-editor,
+    .assessment-option
+  ):is(:hover, :focus-visible):not([aria-pressed='true']):not(.selected) {
+    border-color: #4b87b4;
+  }
+
+  .pixel-theme :is(
+    .overview-link,
+    .dashboard-next,
+    .first-step,
+    .job-card,
+    .track,
+    .topic,
+    .history-card,
+    .continue-session,
+    .source-card,
+    .entry-options > div,
+    .roadmap-skill-grid .skill-meter,
+    .class-interest-editor,
+    .assessment-option
+  ):is(:hover, :focus-visible):not([aria-pressed='true']):not(.selected)
+    :is(h2, h3, h4, strong, .stat-action, .icon) {
+    color: var(--pixel-hover-blue);
+  }
+
+  /* Buttons rise as a unit. Selected tabs stay planted so their state remains obvious. */
+  .pixel-theme :is(
+    .primary-button,
+    .secondary-button,
+    .outline-button,
+    .icon-button,
+    .send-button,
+    .switcher button,
+    .admin-tabs button,
+    .weeks button,
+    .year-line button,
+    .preview-toggle button,
+    .assessment-groups button,
+    .assessment-papers button,
+    .assessment-question-index button,
+    .assessment-actions button,
+    .class-actions button
+  ):not(:disabled):not([aria-pressed='true']):not(.tab-active):hover {
+    transform: translate(-2px, -2px);
+    box-shadow: var(--raised), var(--pixel-hover-button-shadow);
+    border-color: #4b87b4;
+  }
+
+  .pixel-theme :is(
+    .secondary-button,
+    .outline-button,
+    .icon-button,
+    .switcher button,
+    .admin-tabs button,
+    .weeks button,
+    .year-line button,
+    .preview-toggle button,
+    .assessment-groups button,
+    .assessment-papers button,
+    .assessment-question-index button,
+    .assessment-actions .secondary-button,
+    .class-actions .secondary-button
+  ):not(:disabled):not([aria-pressed='true']):not(.tab-active):hover {
+    color: var(--pixel-hover-blue);
+    background: #e8f5ff;
+  }
+
+  .pixel-theme :is(.primary-button, .send-button):not(:disabled):hover {
+    color: #fff;
+    background: #1d76bd;
+    box-shadow: inset 0 3px #73b9e8, inset 0 -4px #14568f, 5px 6px 0 #66869b;
+  }
+
+  /* Text actions retain their compact hit area but get a clear blue affordance. */
+  .pixel-theme :is(.text-button, .source-card-links a, .source-out a, .market-actions a):hover {
+    color: var(--pixel-hover-blue);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  .pixel-theme :is(.text-button, .source-card-links a, .source-out a, .market-actions a):hover .icon {
+    color: var(--pixel-hover-blue);
+    transform: translate(2px, -1px);
+  }
+}
+
+/* A keyboard focus ring gets the same visual affordance without needing a mouse. */
+.pixel-theme :is(a.pixel-card, .pixel-card, .job-card, .track, .topic, .history-card, .continue-session):focus-visible {
+  outline: 3px solid #4594f7;
+  outline-offset: 3px;
+}
+
+/* Do not turn the compact bottom navigation into a moving target. */
+@media (hover: hover) and (pointer: fine) {
+  .pixel-theme .nav-item:not(.active):hover {
+    color: var(--pixel-hover-blue);
+    background: #d6f1e0;
+    border-color: #65a968;
+  }
+
+  .pixel-theme .account summary:hover {
+    color: var(--pixel-hover-blue);
+  }
+}
+
+@media (hover: hover) and (pointer: fine) and (min-width: 761px) {
+  .pixel-theme .nav-item:not(.active):hover {
+    transform: translate(-1px, -1px);
+    box-shadow: 3px 3px 0 #9fb9cb;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pixel-theme :is(
+    a.pixel-card,
+    .overview-link,
+    .dashboard-next,
+    .first-step,
+    .job-card,
+    .track,
+    .topic,
+    .history-card,
+    .continue-session,
+    .source-card,
+    .entry-options > div,
+    .roadmap-skill-grid .skill-meter,
+    .class-interest-editor,
+    .assessment-option,
+    .primary-button,
+    .secondary-button,
+    .outline-button,
+    .icon-button,
+    .send-button,
+    .switcher button,
+    .admin-tabs button,
+    .weeks button,
+    .year-line button
+  ) {
+    transition: none;
+  }
+}
+
+/* A click on a primary action emits a few crisp pixel blocks. */
+@keyframes pixel-button-burst {
+  0% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+  100% { opacity: 0; transform: translate(-50%, -50%) scale(1); }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .pixel-theme :is(.primary-button, .send-button, .entry-voice .primary-button, .jobs-entry):not(:disabled) {
+    position: relative;
+    overflow: visible;
+  }
+
+  .pixel-theme :is(.primary-button, .send-button, .entry-voice .primary-button, .jobs-entry):not(:disabled):active::after {
+    content: '';
+    position: absolute;
+    z-index: 2;
+    left: 50%;
+    top: 50%;
+    width: 4px;
+    height: 4px;
+    pointer-events: none;
+    background: #ffe47a;
+    box-shadow:
+      -18px -10px 0 #83cd61,
+      16px -12px 0 #ffcf57,
+      -24px 5px 0 #5ea9dd,
+      23px 8px 0 #83cd61,
+      -10px 18px 0 #ffcf57,
+      12px 20px 0 #5ea9dd;
+    animation: pixel-button-burst 420ms steps(4, end) both;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pixel-theme :is(.primary-button, .send-button, .entry-voice .primary-button, .jobs-entry):active::after {
+    animation: none;
+    opacity: 0;
+  }
+}

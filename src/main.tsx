@@ -20,6 +20,7 @@ import { apiFetch, clearSession, getToken, type ApiUser } from './lib/api'
 import { errorMessage } from './lib/student'
 import './styles/app.css'
 import './styles/pixel.css'
+import './styles/hover.css'
 import './styles/interview.css'
 
 function ProtectedApp() {
