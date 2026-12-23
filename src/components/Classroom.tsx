@@ -4,10 +4,11 @@ import { errorMessage, type Skill } from '../lib/student'
 import { RequestError } from './PageState'
 type Group = { id: number; name: string; teacher?: string; code?: string; note?: string }
 type Stats = {
-  students: { id: number; name: string; skills: Skill[]; target: string; note: string; missing: string[] }[]
+  students: { id: number; name: string; skills: Skill[]; target: string; note: string; missing: string[]; projects?: {name:string;detail:string}[]; assessments?: {topic:string;score:number;total:number;updated:string}[]; growth_progress?:number; growth_milestones?:number }[]
   gaps: { name: string; missing: number; total: number }[]
   targets: Record<string, number>
 }
+type Market = { sample_count:number; salary_disclosed:number; salary_disclosure_rate:number|null; signal:string; skills:{name:string;count:number;rate:number}[]; cities:{name:string;count:number}[]; months:{month:string;count:number}[]; sources:string[] }
 
 export function Classroom({ teacher = false }: { teacher?: boolean }) {
   const [groups, set] = useState<Group[]>()
@@ -113,10 +114,14 @@ function Report({ id }: { id: number }) {
   const [advice, tell] = useState('')
   const [busy, wait] = useState(false)
   const [saved, done] = useState(0)
+  const [market, setMarket] = useState<Market>()
   const path = '/classes/' + id
   useEffect(() => {
     apiFetch<Stats>(path)
       .then(set)
+      .catch((e) => error(errorMessage(e)))
+    apiFetch<Market>(path + '/market')
+      .then(setMarket)
       .catch((e) => error(errorMessage(e)))
   }, [path])
   async function submit(sid?: number, note?: string) {
@@ -169,6 +174,15 @@ function Report({ id }: { id: number }) {
             </div>
           </div>
           {advice && <p className="notice">{advice}</p>}
+          {market && <section className="class-market learning-line">
+            <div className="panel-header"><div><h3>公开就业市场</h3><p className="muted">只统计公开岗位样本，不使用学生收藏、意向或测评推断供需。</p></div><span className="round-pill">{market.sample_count} 个样本</span></div>
+            <p className="muted">{market.signal}</p>
+            <div className="market-grid">
+              <div><strong>热门技能</strong>{market.skills.slice(0, 6).map(item => <p key={item.name}>{item.name}　{item.count} 个岗位 · {item.rate}%</p>)}</div>
+              <div><strong>城市分布</strong>{market.cities.slice(0, 6).map(item => <p key={item.name}>{item.name}　{item.count} 个岗位</p>)}</div>
+            </div>
+            <p className="muted">薪资披露率：{market.salary_disclosure_rate == null ? '暂无样本' : market.salary_disclosure_rate + '%'}</p>
+          </section>}
           {stats.students.map((s) => (
             <details key={s.id} className="learning-line explain">
               <summary>
@@ -176,6 +190,9 @@ function Report({ id }: { id: number }) {
               </summary>
               <p>技能自评　{s.skills.map((v) => v.name + ' ' + v.level + ' 级').join('、') || '暂无'}</p>
               <p>待提升或待确认　{s.missing.join('、') || '暂无记录'}</p>
+              <p>成长进度　{s.growth_progress || 0} 周 · {s.growth_milestones || 0} 项阶段成果</p>
+              <p>项目证据　{s.projects?.map(project => project.name).join('、') || '暂无项目记录'}</p>
+              <p>测评汇总　{s.assessments?.length ? s.assessments.slice(0, 4).map(item => item.topic + ' ' + item.score + '/' + item.total).join('、') : '暂无测评记录'}</p>
               <form
                 onSubmit={(e) => {
                   e.preventDefault()

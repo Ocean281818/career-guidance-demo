@@ -257,7 +257,7 @@ def classroom(db, class_id, owner):
     if not db.execute("SELECT 1 FROM classes WHERE id=? AND owner=?", (class_id, owner)).fetchone():
         raise HTTPException(404, "班级不存在")
     rows = db.execute(
-        """SELECT u.display_name,m.student,m.note,p.skills_json,p.extra_json,g.state_json,j.title,j.analysis_json
+        """SELECT u.display_name,m.student,m.note,p.skills_json,p.projects_json,p.extra_json,g.state_json,j.title,j.analysis_json
         FROM members m JOIN users u ON m.student=u.id
         LEFT JOIN student_profiles p ON p.user_id=m.student LEFT JOIN growth g ON g.student_id=m.student
         LEFT JOIN targets t ON t.student=m.student LEFT JOIN jobs j ON j.id=t.job
@@ -283,6 +283,22 @@ def classroom(db, class_id, owner):
                 target=remove_contacts(target),
                 skills=remove_contacts(skills),
                 missing=missing,
+                project_count=len(json.loads(r["projects_json"] or "[]")),
+                assessments=[
+                    dict(a)
+                    for a in db.execute(
+                        "SELECT topic,score,total,updated FROM assessments WHERE student=? ORDER BY id DESC LIMIT 8",
+                        (r["student"],),
+                    )
+                ],
+                growth_progress=sum(
+                    len(values) for values in (growth.get("progress") or {}).values()
+                    if isinstance(values, dict)
+                ),
+                growth_milestones=sum(
+                    len(values) for values in (growth.get("milestones") or {}).values()
+                    if isinstance(values, list)
+                ),
                 note=r["note"],
             )
         )

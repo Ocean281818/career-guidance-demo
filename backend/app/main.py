@@ -447,6 +447,68 @@ def get_profile(user: dict[str, Any] = Depends(student_only)) -> dict[str, Any]:
         return _profile(db, user["id"])
 
 
+@app.get("/api/profile/insight")
+def profile_insight(user: dict[str, Any] = Depends(student_only)) -> dict[str, Any]:
+    """Return a privacy-safe, evidence-backed career profile for the student dashboard."""
+    with get_db() as db:
+        profile = _profile(db, user["id"])
+        target_row = db.execute(
+            "SELECT job FROM targets WHERE student=?", (user["id"],)
+        ).fetchone()
+        target = _job(db, target_row[0]) if target_row else None
+        assessments = [dict(row) for row in db.execute(
+            "SELECT topic,score,total,updated FROM assessments WHERE student=? ORDER BY updated DESC,id DESC LIMIT 12",
+            (user["id"],),
+        )]
+        interview_rows = db.execute(
+            "SELECT report_json FROM interviews WHERE student_id=? AND status='finished' ORDER BY updated_at DESC,id DESC LIMIT 5",
+            (user["id"],),
+        ).fetchall()
+        growth_row = db.execute(
+            "SELECT state_json FROM growth WHERE student_id=?", (user["id"],)
+        ).fetchone()
+
+    skill_score = round(sum(skill["level"] for skill in profile["skills"]) / max(1, len(profile["skills"])) / 5 * 100)
+    project_score = min(100, len(profile["projects"]) * 25)
+    assessment_ratios = [item["score"] / item["total"] for item in assessments if item["total"]]
+    assessment_score = round(sum(assessment_ratios) / len(assessment_ratios) * 100) if assessment_ratios else 0
+    growth = json.loads(growth_row[0]) if growth_row else {}
+    direction = growth.get("direction", "")
+    progress = growth.get("progress", {}).get(direction, {}) if direction else {}
+    milestones = growth.get("milestones", {}).get(direction, []) if direction else []
+    growth_score = min(100, len(progress) * 25 + len(milestones) * 10)
+    reports = []
+    for row in interview_rows:
+        try:
+            report = json.loads(row[0])
+            if isinstance(report.get("score"), (int, float)):
+                reports.append(float(report["score"]))
+        except (TypeError, json.JSONDecodeError):
+            continue
+    interview_score = round(sum(reports) / len(reports)) if reports else 0
+    match = compare_profile(target["analysis"], profile) if target else None
+    match_score = match["score"] if match and match["score"] is not None else 0
+    dimensions = [
+        {"key": "skills", "label": "技能基础", "score": skill_score, "evidence": [f"已填写 {len(profile['skills'])} 项技能"]},
+        {"key": "projects", "label": "项目实践", "score": project_score, "evidence": [f"已记录 {len(profile['projects'])} 个项目"]},
+        {"key": "assessment", "label": "能力测评", "score": assessment_score, "evidence": [f"已完成 {len(assessments)} 次测评" if assessments else "尚未完成可选测评"]},
+        {"key": "growth", "label": "成长执行", "score": growth_score, "evidence": [f"首月完成 {len(progress)} / 4 周", f"阶段成果 {len(milestones)} 项"]},
+        {"key": "interview", "label": "面试准备", "score": interview_score, "evidence": [f"已有 {len(reports)} 份面试复盘" if reports else "尚未完成面试复盘"]},
+        {"key": "match", "label": "岗位匹配", "score": match_score, "evidence": ["已设置目标岗位" if target else "尚未设置目标岗位"]},
+    ]
+    return {
+        "display_name": user["display_name"],
+        "generated_at": datetime.now(timezone(timedelta(hours=8))).isoformat(),
+        "direction": direction,
+        "target": ({"id": target["id"], "title": target["title"], "company": target["company"], "score": match_score} if target else None),
+        "dimensions": dimensions,
+        "skills": [{"name": skill["name"], "level": skill["level"]} for skill in profile["skills"]],
+        "assessments": assessments,
+        "growth": {"weeks": len(progress), "milestones": len(milestones)},
+        "poster": {"mode": "layout", "label": "职业成长画像"},
+    }
+
+
 @app.put("/api/profile")
 def update_profile(request: ProfileUpdate, user: dict[str, Any] = Depends(student_only)) -> dict[str, Any]:
     profile = request.model_dump()
@@ -1449,6 +1511,48 @@ def leave_class(cid: int, user=Depends(student_only)):
 def classroom(cid: int, user=Depends(teacher_only)):
     with get_db() as db:
         return learning.classroom(db, cid, user["id"])
+
+
+@app.get("/api/classes/{cid}/market")
+def class_market(cid: int, user=Depends(teacher_only)):
+    """Return public job demand signals for a teacher-owned class."""
+    with get_db() as db:
+        if not db.execute("SELECT 1 FROM classes WHERE id=? AND owner=?", (cid, user["id"])).fetchone():
+            raise HTTPException(404, "班级不存在")
+        rows = db.execute(
+            """
+            SELECT id,title,company,location,source_name,source_date,analysis_json,verification_status
+            FROM jobs
+            WHERE archived=0 AND data_kind='public'
+              AND verification_status IN ('open','unverified')
+            ORDER BY source_date DESC, id DESC
+            """
+        ).fetchall()
+    skill_counts: Counter[str] = Counter()
+    city_counts: Counter[str] = Counter()
+    month_counts: Counter[str] = Counter()
+    for row in rows:
+        analysis = json.loads(row["analysis_json"] or "{}")
+        for name in analysis.get("required_skills") or []:
+            if isinstance(name, str) and name.strip():
+                skill_counts[name.strip()] += 1
+        city_counts[(row["location"] or "待确认").strip() or "待确认"] += 1
+        if len(row["source_date"] or "") >= 7:
+            month_counts[row["source_date"][:7]] += 1
+    sample_count = len(rows)
+    return {
+        "sample_count": sample_count,
+        "salary_disclosed": 0,
+        "salary_disclosure_rate": 0 if sample_count else None,
+        "signal": "公开岗位需求样本趋势，缺少同口径求职人数时不判断紧缺或饱和。",
+        "skills": [
+            {"name": name, "count": count, "rate": round(count / sample_count * 100) if sample_count else 0}
+            for name, count in skill_counts.most_common(10)
+        ],
+        "cities": [{"name": name, "count": count} for name, count in city_counts.most_common(8)],
+        "months": [{"month": month, "count": count} for month, count in sorted(month_counts.items())[-6:]],
+        "sources": sorted({row["source_name"] for row in rows if row["source_name"]}),
+    }
 
 
 @app.put("/api/classes/{cid}/notes/{sid}")

@@ -14,6 +14,18 @@ export type Profile = {
   availability: { days_per_week?: number | null; months?: number | null }
 }
 
+export type ProfileInsight = {
+  display_name: string
+  generated_at: string
+  direction: string
+  target: { id: number; title: string; company: string; score: number } | null
+  dimensions: Array<{ key: string; label: string; score: number; evidence: string[] }>
+  skills: Skill[]
+  assessments: Array<{ topic: string; score: number; total: number; updated: string }>
+  growth: { weeks: number; milestones: number }
+  poster: { mode: 'layout'; label: string }
+}
+
 export type Match = {
   has_profile?:boolean; preferences?:string[];unreported?:string[]
   score: number | null
@@ -72,6 +84,7 @@ export const skillLevels = ['了解', '入门', '可独立应用', '熟练', '�
 const write = (method: string, body: unknown): RequestInit => ({ method, body: JSON.stringify(body) })
 
 export const getProfile = () => apiFetch<Profile>('/profile')
+export const getProfileInsight = () => apiFetch<ProfileInsight>('/profile/insight')
 export const saveProfile = (profile: Profile) => apiFetch<Profile>('/profile', write('PUT', profile))
 export const listStudentJobs = () => apiFetch<StudentJob[]>('/jobs')
 export const submitJob = (job: Pick<StudentJob, 'title' | 'company' | 'location' | 'description' | 'source_url'|'salary'|'deadline'>) => apiFetch<StudentJob>('/jobs', write('POST', job))
