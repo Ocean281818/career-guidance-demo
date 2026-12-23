@@ -113,7 +113,7 @@ def public_market(db, *, days: int = 30, city: str = "", recruitment: str = "", 
         """SELECT title, company, location, source_url, source_name, source_date,
                   analysis_json, salary, verification_status, verified_at
            FROM jobs
-           WHERE data_kind='public' AND archived=0
+           WHERE data_kind='public' AND archived=0 AND source_closed=0
              AND verification_status IN ('open', 'unverified')
              AND NOT (verified_at='' AND source_name LIKE '%职业参考')
              AND (deadline='' OR deadline>=?)

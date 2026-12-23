@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import math
 from datetime import datetime, timezone
 
 from .matching import compare_profile
@@ -68,7 +69,7 @@ def build_profile_insight(db, student_id, *, teacher=False):
         score = report.get("score")
         suggestions = report.get("suggestions") or []
         is_demo = any(isinstance(s, str) and "本地演示模式" in s for s in suggestions)
-        valid = isinstance(score, (float, int)) and not isinstance(score, bool) and 0 <= score <= 100 and not is_demo
+        valid = isinstance(score, (float, int)) and not isinstance(score, bool) and math.isfinite(score) and 0 <= score <= 100 and not is_demo
         evidence = f"最近一次面试复盘 · {interview['updated_at'][:10]}" if valid else "完成面试后可查看反馈"
         dimensions.append(_dimension("interview", "面试反馈", score if valid else None, evidence, scale="分"))
     suggestion = (
@@ -77,16 +78,16 @@ def build_profile_insight(db, student_id, *, teacher=False):
         else "选择一个职业目标，填写技能自评或完成一组可选测评，核对下一步练习。"
     )
     public_target = None if job is None else {
-        "id": job["id"], "title": job["title"], "company": job["company"], "score": match_score,
-        "missing_skills": match["missing_skills"], "breakdown": match["breakdown"],
+        "id": job["id"], "title": remove_contacts(job["title"]), "company": remove_contacts(job["company"]), "score": match_score,
+        "missing_skills": remove_contacts(match["missing_skills"]), "breakdown": remove_contacts(match["breakdown"]),
     }
     insight = dict(
-        display_name=person["display_name"], direction=direction, target=public_target,
+        display_name=remove_contacts(person["display_name"]), direction=remove_contacts(direction), target=public_target,
         generated_at=datetime.now(timezone.utc).isoformat(), profile_updated_at=row["updated_at"] if row else None,
-        dimensions=dimensions, skills=skills, assessments=assessments,
-        growth={"weeks": len(progress), "milestones": len(milestones), "direction": direction},
-        suggestions=[suggestion],
+        dimensions=dimensions, skills=remove_contacts(skills), assessments=assessments,
+        growth={"weeks": len(progress), "milestones": len(milestones), "direction": remove_contacts(direction)},
+        suggestions=[remove_contacts(suggestion)],
     )
     if not teacher:
-        insight["projects"] = projects
-    return remove_contacts(insight)
+        insight["projects"] = remove_contacts(projects)
+    return insight

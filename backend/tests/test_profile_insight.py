@@ -51,6 +51,7 @@ class ProfileInsightTests(unittest.TestCase):
         self.assertEqual(dims["assessment"], 0)
         self.assertIsNone(dims["skills"])
         self.assertEqual(len(report["assessments"]), 1)
+        self.assertRegex(report["assessments"][0]["updated"], r"^\d{4}-\d{2}-\d{2}")
 
     def test_teacher_projection_excludes_raw_projects_and_interviews(self):
         student_id, token = self.new_student()
@@ -66,3 +67,17 @@ class ProfileInsightTests(unittest.TestCase):
         self.assertNotIn("interview", {d["key"] for d in insight["dimensions"]})
         self.assertNotIn("secret@example.com", str(insight))
         self.assertNotIn("研究原文", str(insight))
+
+    def test_structured_profile_timestamp_is_not_sanitized_as_phone(self):
+        student_id, token = self.new_student()
+        self.client.put("/api/profile", headers=token, json={
+            "skills": [{"name": "Python", "level": 4}],
+            "projects": [],
+        }).raise_for_status()
+        with get_db() as db:
+            db.execute(
+                "UPDATE student_profiles SET updated_at=? WHERE user_id=?",
+                ("2026-12-23 17:16:00", student_id),
+            )
+            insight = main.build_profile_insight(db, student_id)
+        self.assertEqual(insight["profile_updated_at"], "2026-12-23 17:16:00")

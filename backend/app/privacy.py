@@ -5,7 +5,13 @@ from typing import Any
 
 
 EMAIL = re.compile(r"\b[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}\b")
-PHONE = re.compile(r"(?<!\w)(?:\+?\d{1,3}[- ]*)?(?:\(\d{2,4}\)[- ]*)?(?:\d[- ()]*?){8,13}\d(?!\w)")
+# Keep ISO-like dates/timestamps intact. The old expression treated the year,
+# month, day and hour in ``YYYY-MM-DD HH`` as a phone number, which corrupted
+# structured profile timestamps when a nested response was sanitized.
+PHONE = re.compile(
+    r"(?<!\w)(?!\d{4}[-/])(?:\+?\d{1,3}[- ]*)?"
+    r"(?:\(\d{2,4}\)[- ]*)?(?:\d[- ()]*?){8,13}\d(?!\w)"
+)
 
 
 def remove_contacts(value: Any) -> Any:

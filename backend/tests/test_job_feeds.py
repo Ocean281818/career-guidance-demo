@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import asyncio
 from dataclasses import replace
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest import TestCase
@@ -14,6 +14,7 @@ from fastapi.testclient import TestClient
 from app import job_feeds, main
 from app.config import settings
 from app.db import get_db
+from app.market import public_market
 from app.security import AuthThrottle, issue_token
 
 
@@ -33,6 +34,18 @@ def _job(identifier, **overrides):
     }
 
 
+def _board_job(identifier=10, **overrides):
+    return {
+        "id": identifier,
+        "title": "AI 技术实习",
+        "location": {"name": "北京"},
+        "absolute_url": f"https://job-boards.greenhouse.io/valid-board/jobs/{identifier}",
+        "updated_at": "2027-04-09T23:45:00Z",
+        "content": "&lt;p&gt;负责招聘样本分析，需要 Python。&lt;/p&gt;&lt;style&gt;隐藏样式&lt;/style&gt;联系 recruiter@example.org",
+        **overrides,
+    }
+
+
 class JobFeedTests(TestCase):
     def setUp(self):
         directory = Path(self.enterContext(TemporaryDirectory()))
@@ -42,7 +55,9 @@ class JobFeedTests(TestCase):
         self.enterContext(patch("app.main.settings", replace(
             settings, app_env="development", admin_username="feed-test-admin", admin_password="local-feed-password"
         )))
-        self.enterContext(patch("app.job_feeds.settings", replace(settings, xiaozhaobao_feed_enabled=True, greenhouse_boards="")))
+        self.enterContext(patch("app.job_feeds.settings", replace(
+            settings, xiaozhaobao_feed_enabled=True, greenhouse_boards="", greenhouse_publish_boards=""
+        )))
         self.enterContext(patch("app.main.auth_throttle", AuthThrottle()))
         self.client = self.enterContext(TestClient(main.app))
         auth = self.client.post("/api/auth/login", json={"username": "feed-test-admin", "password": "local-feed-password"})
@@ -54,6 +69,27 @@ class JobFeedTests(TestCase):
         options = {"transport": httpx.MockTransport(handler)}
         with patch("app.job_feeds.httpx.AsyncClient", side_effect=lambda **kw: async_client(**options, **kw)):
             return asyncio.run(job_feeds.refresh_job_feeds(force=force))
+
+    def board_refresh(self, handler, hours=0, *, boards="valid-board=同步测试企业", publish="valid-board"):
+        configured = replace(settings, xiaozhaobao_feed_enabled=False,
+                             greenhouse_boards=boards, greenhouse_publish_boards=publish)
+        with patch("app.job_feeds.settings", configured), patch("app.job_feeds._timestamp", return_value=self.now + hours * 3600):
+            return self.refresh(handler)
+
+    def board_payload(self, request, *, job=None, listing=None, total=None, detail_status=200):
+        self.assertEqual(request.url.host, "boards-api.greenhouse.io")
+        job = _board_job() if job is None else job
+        if request.url.path == "/v1/boards/valid-board/jobs":
+            listing = [job] if listing is None else listing
+            self.assertEqual(request.url.params.get("content"), "false")
+            return httpx.Response(200, json={"jobs": listing, "meta": {"total": len(listing) if total is None else total}})
+        self.assertEqual(request.url.path, f"/v1/boards/valid-board/jobs/{job['id']}")
+        return httpx.Response(detail_status, json=job)
+
+    def imported_job(self):
+        with get_db() as db:
+            record = db.execute("SELECT j.* FROM jobs j JOIN job_feed_imports i ON i.job_id=j.id").fetchone()
+            return dict(record) if record else None
 
     def test_authenticated_lookup_uses_bounded_attributed_cache(self):
         def job_response(request):
@@ -124,3 +160,120 @@ class JobFeedTests(TestCase):
             result = self.refresh(company_payload)
         self.assertEqual(result["sources"][0]["status"], "link_only")
         self.assertEqual(result["jobs"][0]["source_url"], "https://job-boards.greenhouse.io/valid-board/jobs/10")
+
+    def test_only_two_explicit_permissions_publish_and_do_not_invent_publication_date(self):
+        def listing_only(request):
+            self.assertTrue(request.url.path.endswith("/jobs"))
+            return self.board_payload(request)
+
+        links = self.board_refresh(lambda _: self.fail("Publish permission alone cannot enable a source"), boards="")
+        self.assertEqual(links["jobs"], [])
+        cached = self.board_refresh(listing_only, publish="another-board")
+        self.assertEqual(len(cached["jobs"]), 1)
+        self.assertFalse(next(s for s in cached["sources"] if s["id"].startswith("greenhouse"))["market_eligible"])
+        self.assertIsNone(self.imported_job())
+        result = self.board_refresh(self.board_payload, hours=6)
+        self.assertTrue(next(s for s in result["sources"] if s["id"].startswith("greenhouse"))["market_eligible"])
+        job = self.imported_job()
+        self.assertEqual(job["data_kind"], "public")
+        self.assertEqual(job["source_date"], "")
+        self.assertEqual(job["verification_status"], "unverified")
+        self.assertEqual(job["description"], "负责招聘样本分析，需要 Python。\n联系 [联系方式]")
+        self.assertNotIn("description", result["jobs"][0])
+
+    def test_incremental_update_reuses_origin_link_and_preserves_references_and_archive(self):
+        details = _board_job(first_published="2027-04-06T23:30:00Z")
+        with get_db() as db:
+            admin_id = db.execute("SELECT id FROM users WHERE role='admin'").fetchone()[0]
+            existing_id = db.execute(
+                """INSERT INTO jobs(title,company,description,source_url,created_by,data_kind,archived,analysis_json)
+                   VALUES(?,?,?,?,?,'public',1,'{"required_skills":["SQL"]}')""",
+                ("旧岗位", "同步测试企业", "手工登记的岗位内容。", details["absolute_url"], admin_id),
+            ).lastrowid
+            student_id = db.execute(
+                "INSERT INTO users(username,password_hash,display_name,role) VALUES('feeds-linked','test','学生','student')"
+            ).lastrowid
+            db.execute("INSERT INTO targets VALUES(?,?)", (student_id, existing_id))
+            db.execute("INSERT INTO bookmarks VALUES(?,?)", (student_id, existing_id))
+            db.execute("INSERT INTO resumes(student_id,job_id,title) VALUES(?,?,'岗位简历')", (student_id, existing_id))
+
+        self.board_refresh(lambda request: self.board_payload(request, job=details))
+        imported = self.imported_job()
+        self.assertEqual(imported["id"], existing_id)
+        self.assertEqual(imported["source_date"], "2027-04-07")
+        self.assertEqual(imported["archived"], 1)
+        self.assertEqual(imported["analysis_json"], "{}")
+        with get_db() as db:
+            db.execute("UPDATE jobs SET analysis_json=?,verification_status='open',verified_at='2027-04-10' WHERE id=?",
+                       ('{"required_skills":["Python"]}', existing_id))
+        checked = self.imported_job()
+        self.board_refresh(lambda request: self.board_payload(request, job={**details, "updated_at": "2027-04-10T11:00:00Z"}), hours=6)
+        self.assertEqual(self.imported_job(), checked)
+
+        details["title"] = "岗位标题已更新 · 实习"
+        self.board_refresh(lambda request: self.board_payload(request, job=details), hours=12)
+        rewritten = self.imported_job()
+        self.assertEqual(rewritten["id"], existing_id)
+        self.assertEqual(rewritten["revision"], checked["revision"] + 1)
+        self.assertEqual(rewritten["verification_status"], "unverified")
+        self.assertEqual(rewritten["verified_at"], "")
+        self.assertEqual(rewritten["archived"], 1)
+        self.assertEqual(rewritten["analysis_json"], "{}")
+        with get_db() as db:
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM jobs WHERE source_url=?", (details["absolute_url"],)).fetchone()[0], 1)
+            for table, field in (("targets", "job"), ("bookmarks", "job"), ("resumes", "job_id")):
+                self.assertEqual(db.execute(f"SELECT {field} FROM {table}").fetchone()[0], existing_id)
+
+    def test_only_confirmed_detail_close_blocks_recommendations_and_market_without_deleting(self):
+        job = _board_job(first_published="2027-04-09")
+        self.board_refresh(lambda request: self.board_payload(request, job=job))
+        job_id = self.imported_job()["id"]
+        with get_db() as db:
+            teacher_id = db.execute(
+                "INSERT INTO users(username,password_hash,display_name,role) VALUES('feeds-mentor','test','教师','teacher')"
+            ).lastrowid
+            student_id = db.execute(
+                "INSERT INTO users(username,password_hash,display_name,role) VALUES('feeds-candidate','test','学生','student')"
+            ).lastrowid
+            db.execute("UPDATE jobs SET analysis_json=?,verification_status='open',verified_at='2027-04-10' WHERE id=?",
+                       ('{"required_skills":["Python"]}', job_id))
+            db.execute("INSERT INTO student_profiles(user_id, skills_json, extra_json) VALUES(?,?,?)",
+                       (student_id, '[{"name":"Python","level":4}]', '{"discoverable":true}'))
+            db.execute("INSERT INTO nominations(teacher_id,student_id,job_id) VALUES(?,?,?)", (teacher_id, student_id, job_id))
+            resume_id = db.execute("INSERT INTO resumes(student_id,job_id,title) VALUES(?,?,'已授权简历')", (student_id, job_id)).lastrowid
+            db.execute("INSERT INTO resume_shares(resume_id,teacher_id,job_id,resume_version) VALUES(?,?,?,1)",
+                       (resume_id, teacher_id, job_id))
+
+        teacher = {"Authorization": "Bearer " + issue_token(teacher_id, "teacher")}
+        student = {"Authorization": "Bearer " + issue_token(student_id, "student")}
+        recommendation = f"/api/teacher/recommendations?job_id={job_id}"
+        self.assertEqual(len(self.client.get(recommendation, headers=teacher).json()), 1)
+        self.assertEqual(len(self.client.get("/api/invitations", headers=student).json()), 1)
+
+        self.board_refresh(lambda _: httpx.Response(503), hours=6)
+        self.board_refresh(lambda r: self.board_payload(r, job=job, listing=[], total=1) if r.url.path.endswith("/jobs")
+                           else self.fail("A truncated board index cannot trigger closure probes"), hours=12)
+        self.board_refresh(lambda r: self.board_payload(r, job=job, listing=[], detail_status=503), hours=18)
+        self.assertEqual(self.imported_job()["source_closed"], 0)
+        self.board_refresh(lambda r: self.board_payload(r, job=job, listing=[]), hours=24)
+        self.assertEqual(self.imported_job()["source_closed"], 0)
+        self.board_refresh(lambda r: self.board_payload(r, job=job, listing=[], detail_status=410), hours=30)
+        self.assertEqual(self.imported_job()["source_closed"], 1)
+        self.assertEqual(self.imported_job()["verification_status"], "open")
+        self.assertEqual(self.client.get(recommendation, headers=teacher).json(), [])
+        self.assertEqual(self.client.get("/api/invitations", headers=student).json(), [])
+        self.assertEqual(self.client.post("/api/teacher/resumes/zip", headers=teacher,
+                                         json={"job_id": job_id, "resume_ids": [resume_id]}).status_code, 403)
+        with get_db() as db:
+            self.assertEqual(db.execute("SELECT job_id FROM resumes WHERE id=?", (resume_id,)).fetchone()[0], job_id)
+            sample = public_market(db, today=date(2027, 4, 10))
+            self.assertNotIn("同步测试企业招聘官网", [source["name"] for source in sample["sources"]])
+
+        self.board_refresh(lambda r: self.board_payload(r, job=job), hours=36)
+        self.assertEqual(self.imported_job()["id"], job_id)
+        self.assertEqual(self.imported_job()["source_closed"], 0)
+        self.assertEqual(self.imported_job()["verification_status"], "open")
+        self.assertEqual(len(self.client.get(recommendation, headers=teacher).json()), 1)
+        with get_db() as db:
+            sample = public_market(db, today=date(2027, 4, 10))
+            self.assertIn("同步测试企业招聘官网", [source["name"] for source in sample["sources"]])

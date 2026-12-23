@@ -3,7 +3,7 @@ import { apiFetch } from '../lib/api'
 import { Icon } from './Icon'
 import '../styles/poster.css'
 
-type PosterDimension = { key: string; label: string; score: number | null }
+type PosterDimension = { key: string; label: string; score: number | null; scale?: string }
 type Props = {
   direction: string
   dimensions: ReadonlyArray<PosterDimension>
@@ -27,6 +27,18 @@ function fitText(ctx: CanvasRenderingContext2D, text: string, width: number) {
   const chars = Array.from(text)
   while (chars.length && ctx.measureText(chars.join('') + '…').width > width) chars.pop()
   return chars.join('') + '…'
+}
+
+function roundedRect(ctx: CanvasRenderingContext2D, x: number, y: number, width: number, height: number, radius: number) {
+  const right = x + width
+  const bottom = y + height
+  ctx.beginPath()
+  ctx.moveTo(x + radius, y)
+  ctx.arcTo(right, y, right, bottom, radius)
+  ctx.arcTo(right, bottom, x, bottom, radius)
+  ctx.arcTo(x, bottom, x, y, radius)
+  ctx.arcTo(x, y, right, y, radius)
+  ctx.closePath()
 }
 
 function drawPoster(canvas: HTMLCanvasElement, props: Props, style: PosterStyle, image?: HTMLImageElement) {
@@ -61,8 +73,7 @@ function drawPoster(canvas: HTMLCanvasElement, props: Props, style: PosterStyle,
   }
 
   ctx.save()
-  ctx.beginPath()
-  ctx.roundRect(64, 260, 832, 388, 32)
+  roundedRect(ctx, 64, 260, 832, 388, 32)
   ctx.clip()
   if (image) {
     const scale = Math.max(832 / image.naturalWidth, 388 / image.naturalHeight)
@@ -89,8 +100,7 @@ function drawPoster(canvas: HTMLCanvasElement, props: Props, style: PosterStyle,
   ctx.restore()
 
   ctx.fillStyle = '#fff'
-  ctx.beginPath()
-  ctx.roundRect(64, 686, 832, 414, 32)
+  roundedRect(ctx, 64, 686, 832, 414, 32)
   ctx.fill()
   ctx.fillStyle = palette.deep
   ctx.font = '650 26px ' + posterFont
@@ -158,7 +168,7 @@ function drawPoster(canvas: HTMLCanvasElement, props: Props, style: PosterStyle,
     ctx.fillText(fitText(ctx, dimension.label, 290), 432, y)
     ctx.textAlign = 'right'
     ctx.fillStyle = dimension.score == null ? '#526780' : palette.accent
-    ctx.fillText(dimension.score == null ? '待补充' : dimension.score + ' 分', 864, y)
+    ctx.fillText(dimension.score == null ? '待补充' : dimension.score + (dimension.scale ?? ' 分'), 864, y)
     ctx.textAlign = 'left'
   })
   ctx.fillStyle = '#526780'
