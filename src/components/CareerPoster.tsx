@@ -10,7 +10,16 @@ type Props = {
   matchScore?: number | null
 }
 type PosterResult = { mode: 'image'; image: string } | { mode: 'layout'; reason: string }
+type SavedPoster = Extract<PosterResult, { mode: 'image' }> | { mode: 'empty' }
 type PosterStyle = keyof typeof styles
+
+async function decodeIllustration(src: string) {
+  if (!src.startsWith('data:image/png;base64,')) throw new Error('Unexpected image')
+  const image = new Image()
+  image.src = src
+  await image.decode()
+  return image
+}
 
 const styles = {
   ocean: { label: '海岸航线', light: '#e4f3ff', accent: '#125fc2', deep: '#16335a' },
@@ -189,6 +198,18 @@ export function CareerPoster({ direction, dimensions, matchScore }: Props) {
     if (canvasRef.current) drawPoster(canvasRef.current, { direction, dimensions, matchScore }, style, preview)
   }, [direction, dimensions, matchScore, style, preview])
 
+  useEffect(() => {
+    const controller = new AbortController()
+    apiFetch<SavedPoster>('/profile/poster?style=' + style, { signal: controller.signal })
+      .then(async result => {
+        if (result.mode !== 'image' || controller.signal.aborted) return
+        const image = await decodeIllustration(result.image)
+        if (!controller.signal.aborted) setPicture({ direction, style, image })
+      })
+      .catch(() => { /* The local layout stays available when a saved image cannot be loaded. */ })
+    return () => controller.abort()
+  }, [direction, style])
+
   useEffect(() => () => requestRef.current?.abort(), [])
 
   async function generate() {
@@ -200,7 +221,7 @@ export function CareerPoster({ direction, dimensions, matchScore }: Props) {
     try {
       const result = await apiFetch<PosterResult>('/profile/poster', {
         method: 'POST',
-        body: JSON.stringify({ direction, style }),
+        body: JSON.stringify({ style }),
         signal: controller.signal,
       })
       if (controller.signal.aborted) return
@@ -208,10 +229,7 @@ export function CareerPoster({ direction, dimensions, matchScore }: Props) {
         setMessage(result.reason)
         return
       }
-      if (!result.image.startsWith('data:image/png;base64,')) throw new Error('Unexpected image')
-      const image = new Image()
-      image.src = result.image
-      await image.decode()
+      const image = await decodeIllustration(result.image)
       if (controller.signal.aborted) return
       setPicture({ direction, style, image })
       setMessage('GPT 插画已就绪，可下载海报。')
@@ -244,7 +262,7 @@ export function CareerPoster({ direction, dimensions, matchScore }: Props) {
     <section className="career-poster" aria-label="职业成长海报">
       <div className="career-poster-content">
         <h3>职业成长海报</h3>
-        <p className="muted">用 GPT 绘制职业插画，并下载含当前画像数据的 PNG。海报仅本人可见，由你决定是否分享。</p>
+        <p className="muted">海报使用当前能力数据，GPT 只绘制插画。下载的 PNG 由你决定是否分享。</p>
         <label className="career-poster-field">
           <span>插画风格</span>
           <select value={style} disabled={generating} onChange={(event) => { setStyle(event.target.value as PosterStyle); setMessage('') }}>
@@ -259,7 +277,9 @@ export function CareerPoster({ direction, dimensions, matchScore }: Props) {
             <Icon name="download" />{preview ? '下载 PNG 海报' : '下载基础海报'}
           </button>
         </div>
-        {message && <p className="career-poster-status" role="status">{message}</p>}
+        <p className="career-poster-status" role="status">
+          {message || (preview ? '已载入你上次生成的 GPT 插画。' : '当前预览为基础海报，可以直接下载。')}
+        </p>
       </div>
       <figure className="career-poster-preview">
         <canvas ref={canvasRef} width={posterWidth} height={posterHeight} role="img" aria-label="职业成长画像海报预览" />

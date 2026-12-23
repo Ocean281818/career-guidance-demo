@@ -1,10 +1,11 @@
 from __future__ import annotations
 
+import json
 import unittest
 from dataclasses import replace
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from unittest.mock import patch
+from unittest.mock import AsyncMock, patch
 
 from fastapi.testclient import TestClient
 
@@ -64,6 +65,8 @@ class ProfileInsightTests(unittest.TestCase):
             insight = main.build_profile_insight(db, student_id, teacher=True)
         self.assertEqual(insight["skills"][0]["name"], "Python")
         self.assertNotIn("projects", insight)
+        self.assertNotIn("actions", insight)
+        self.assertNotIn("evidence_overview", insight)
         self.assertNotIn("interview", {d["key"] for d in insight["dimensions"]})
         self.assertNotIn("secret@example.com", str(insight))
         self.assertNotIn("研究原文", str(insight))
@@ -81,3 +84,45 @@ class ProfileInsightTests(unittest.TestCase):
             )
             insight = main.build_profile_insight(db, student_id)
         self.assertEqual(insight["profile_updated_at"], "2026-12-23 17:16:00")
+
+
+    def test_student_actions_are_grounded_and_ranking_only_sends_codes(self):
+        student_id, student = self.new_student()
+        self.client.put("/api/profile", headers=student, json={
+            "skills": [{"name": "Python", "level": 2}],
+            "projects": [{"name": "私人项目", "detail": "private-material@example.com"}],
+            "email": "secret@example.com",
+        }).raise_for_status()
+        with get_db() as db:
+            db.execute("INSERT INTO assessments(student,topic,score,total) VALUES (?, 'Python', 2, 4)", (student_id,))
+        report = self.client.get("/api/profile/insight", headers=student).json()
+        self.assertEqual(report["evidence_overview"], {
+            "self_rated": 1, "self_rated_independent": 0, "foundation_topics": 1,
+            "application_topics": 0, "project_count": 1,
+        })
+        self.assertEqual(report["actions"][0]["id"], "review_quiz")
+        self.assertIn("2/4", report["actions"][0]["evidence"])
+        ids = [row["id"] for row in report["actions"]]
+        path = "/api/profile/insight/priorities"
+        self.assertEqual(self.client.post(path, headers=self.admin).status_code, 403)
+        with patch.object(main.ai_service, "complete", AsyncMock(return_value=json.dumps({"order": ids[::-1]}))) as model:
+            rank = self.client.post(path, headers=student).json()
+            self.assertEqual(rank, {"mode": "ai", "order": ids[::-1]})
+            payload = json.loads(model.await_args.args[1])
+            self.assertEqual(payload, {"actions": ids})
+        with patch.object(main.ai_service, "complete", AsyncMock(return_value='{"order":["invented_label"]}')):
+            rank = self.client.post(path, headers=student).json()
+            self.assertEqual(rank, {"mode": "rules", "order": ids})
+
+    def test_application_results_do_not_change_foundation_average(self):
+        student_id, student = self.new_student()
+        with get_db() as db:
+            if "paper" not in [row["name"] for row in db.execute("PRAGMA table_info(assessments)")]:
+                db.execute("ALTER TABLE assessments ADD COLUMN paper TEXT NOT NULL DEFAULT 'foundation'")
+            db.execute("""INSERT INTO assessments(student,topic,score,total,paper)
+                       VALUES (?, 'SQL', 4, 4, 'foundation'), (?, 'SQL', 1, 4, 'application')""", (student_id, student_id))
+        data = self.client.get("/api/profile/insight", headers=student).json()
+        dimension = next(row for row in data["dimensions"] if row["key"] == "assessment")
+        self.assertEqual(dimension["score"], 100)
+        self.assertEqual(data["evidence_overview"]["application_topics"], 1)
+        self.assertEqual(len(data["assessments"]), 2)

@@ -44,10 +44,13 @@ DIRECTION_PRESETS = {
 DEFAULT_DIRECTION = "career exploration and learning"
 PROVIDER_URL = "https://sub2api.haiiocean.site/v1"
 POSTER_TIMEOUT_SECONDS = 120
-MAX_RESPONSE_BYTES = 5 * 1024 * 1024
-MAX_PNG_BYTES = 3 * 1024 * 1024
-ALLOWED_DIMENSIONS = {(1024, 1024), (1536, 1024), (1024, 1536)}
-PNG_PREFIX = b"\x89PNG\r\n\x1a\n"
+# Allow for the gateway's base64 JSON envelope and PNG fallback. The browser only gets a normalized PNG.
+MAX_RESPONSE_BYTES = 16 * 1024 * 1024
+MAX_SOURCE_BYTES = 8 * 1024 * 1024
+MAX_PNG_BYTES = 4 * 1024 * 1024
+MIN_EDGE = 512
+MAX_EDGE = 4096
+MAX_SOURCE_PIXELS = 8 * 1024 * 1024
 CHINA_TZ = timezone(timedelta(hours=8))
 
 
@@ -78,6 +81,24 @@ def _with_image(image: bytes) -> dict[str, str]:
     }
 
 
+def _direction(direction: str) -> str:
+    return direction if direction in DIRECTION_PRESETS else ""
+
+
+def _cached_image(db: sqlite3.Connection, student_id: int, direction: str, style: str) -> bytes | None:
+    row = db.execute(
+        "SELECT image FROM career_posters WHERE student_id=? AND direction=? AND style=?",
+        (student_id, direction, style),
+    ).fetchone()
+    return bytes(row["image"]) if row else None
+
+
+def saved_poster(student_id: int, direction: str, style: str) -> dict[str, str]:
+    with get_db() as db:
+        image = _cached_image(db, student_id, _direction(direction), style)
+    return _with_image(image) if image is not None else {"mode": "empty"}
+
+
 def _daily_limit() -> int:
     try:
         return max(0, min(30, int(os.getenv("POSTER_DAILY_LIMIT", "6"))))
@@ -91,7 +112,7 @@ async def _request_illustration(direction: str, style: str, model: str) -> bytes
     prompt = (
         f"Create an editorial illustration about {selected_direction}. "
         f"Art direction: {selected_style}. "
-        "Use crisp natural light, a quiet composition, and a clear point of focus. "
+        "Use crisp natural light and keep the subject centered in the middle horizontal band for a wide banner crop. "
         "Image only. No text, numbers, lettering, logo or watermark."
     )
     async with httpx.AsyncClient(
@@ -104,7 +125,10 @@ async def _request_illustration(direction: str, style: str, model: str) -> bytes
         async with client.stream(
             "POST",
             "images/generations",
-            json={"model": model, "prompt": prompt, "size": "1024x1024", "quality": "medium", "output_format": "png", "n": 1},
+            json={
+                "model": model, "prompt": prompt, "size": "1024x1024", "quality": "medium",
+                "output_format": "jpeg", "output_compression": 85, "n": 1,
+            },
         ) as response:
             response.raise_for_status()
             payload = bytearray()
@@ -113,19 +137,20 @@ async def _request_illustration(direction: str, style: str, model: str) -> bytes
                     raise ValueError("image response exceeds size limit")
                 payload.extend(chunk)
     encoded = json.loads(payload)["data"][0]["b64_json"]
-    if not isinstance(encoded, str) or len(encoded) > ((MAX_PNG_BYTES + 2) // 3) * 4:
+    if not isinstance(encoded, str) or len(encoded) > ((MAX_SOURCE_BYTES + 2) // 3) * 4:
         raise ValueError("invalid image field")
     original = base64.b64decode(encoded, validate=True)
-    if len(original) > MAX_PNG_BYTES or not original.startswith(PNG_PREFIX):
-        raise ValueError("invalid PNG")
-    with Image.open(BytesIO(original), formats=["PNG"]) as image:
-        if image.size not in ALLOWED_DIMENSIONS or getattr(image, "is_animated", False):
-            raise ValueError("unexpected PNG dimensions or frames")
-        with BytesIO() as clean:
-            # Browser downloads use our clean PNG without provider-supplied metadata.
-            with image.convert("RGB") as rgb:
-                rgb.info.clear()
-                rgb.save(clean, format="PNG")
+    if len(original) > MAX_SOURCE_BYTES:
+        raise ValueError("image exceeds size limit")
+    with Image.open(BytesIO(original), formats=["JPEG", "PNG"]) as image:
+        width, height = image.size
+        if (min(width, height) < MIN_EDGE or max(width, height) > MAX_EDGE
+                or width * height > MAX_SOURCE_PIXELS or getattr(image, "is_animated", False)):
+            raise ValueError("unexpected image dimensions or frames")
+        with BytesIO() as clean, image.convert("RGB") as rgb:
+            rgb.thumbnail((1024, 1024), Image.Resampling.LANCZOS)
+            rgb.info.clear()
+            rgb.save(clean, format="PNG")
             image_data = clean.getvalue()
     if len(image_data) > MAX_PNG_BYTES:
         raise ValueError("normalized PNG exceeds size limit")
@@ -133,17 +158,14 @@ async def _request_illustration(direction: str, style: str, model: str) -> bytes
 
 
 async def generate_poster(student_id: int, direction: str, style: str) -> dict[str, str]:
-    direction = direction if direction in DIRECTION_PRESETS else ""
+    direction = _direction(direction)
     if style not in STYLE_PRESETS:
         return _layout("请选择支持的海报风格。")
 
     with get_db() as db:
-        cached = db.execute(
-            "SELECT image FROM career_posters WHERE student_id=? AND direction=? AND style=?",
-            (student_id, direction, style),
-        ).fetchone()
-        if cached:
-            return _with_image(cached["image"])
+        cached = _cached_image(db, student_id, direction, style)
+        if cached is not None:
+            return _with_image(cached)
 
     model = os.getenv("SUB2API_IMAGE_MODEL", "gpt-image-2").strip()
     daily_limit = _daily_limit()
@@ -159,12 +181,9 @@ async def generate_poster(student_id: int, direction: str, style: str) -> dict[s
     day_start = int(datetime.fromtimestamp(now, CHINA_TZ).replace(hour=0, minute=0, second=0, microsecond=0).timestamp())
     with get_db() as db:
         db.execute("BEGIN IMMEDIATE")
-        cached = db.execute(
-            "SELECT image FROM career_posters WHERE student_id=? AND direction=? AND style=?",
-            (student_id, direction, style),
-        ).fetchone()
-        if cached:
-            return _with_image(cached["image"])
+        cached = _cached_image(db, student_id, direction, style)
+        if cached is not None:
+            return _with_image(cached)
         db.execute("DELETE FROM poster_generations WHERE started_at < ?", (day_start - 86400,))
         if db.execute(
             "SELECT 1 FROM poster_generations WHERE finished=0 AND started_at>=?",
@@ -203,8 +222,8 @@ async def generate_poster(student_id: int, direction: str, style: str) -> dict[s
         logger.warning("Poster provider returned HTTP %s", problem.response.status_code)
         return _layout("生图服务暂不可用，可以下载基础海报。")
     except (httpx.RequestError, KeyError, IndexError, TypeError, ValueError,
-            Image.DecompressionBombError, OSError):
-        logger.warning("Poster provider request or image validation failed")
+            Image.DecompressionBombError, OSError) as problem:
+        logger.warning("Poster provider request or image validation failed (%s)", type(problem).__name__)
         return _layout("暂未取得可用插画，可以下载基础海报。")
     finally:
         with get_db() as db:

@@ -8,7 +8,7 @@ import { disableInvite, generateInvites, getAdminSettings, getAdminUsers, getAdm
 const roleLabel = { student: '学生', alumni: '校友', teacher: '教师', admin: '管理员' }
 const statusLabel = { unused: '未使用', used: '已使用', disabled: '已停用', expired: '已过期' }
 const actions: Record<string, string> = {
-  edit_job:'修改岗位',verify_job:'核验岗位',archive_job:'更新上下架',guidance:'教师指导',assessment:'能力测评',join_class:'加入班级',set_goal:'选择岗位目标',plan_stage:'制定阶段计划',stage_proof:'提交实践',story:'分享校友经历',
+  edit_job:'修改岗位',verify_job:'核验岗位',archive_job:'更新上下架',guidance:'教师指导',assessment:'能力测评',join_class:'加入班级',class_learning_skills:'更新班级想学技能',set_goal:'选择岗位目标',plan_stage:'制定阶段计划',stage_proof:'提交实践',story:'分享校友经历',
   growth_progress:'更新成长路线', nominate:'邀请投递', interview_dialogue:'面试补充与澄清', register: '注册', login: '登录', create_job: '录入岗位', analyze_job: '分析岗位',
   update_profile: '更新资料', match_job: '匹配岗位', generate_resume: '生成简历',
   update_resume: '编辑简历', share_resume: '授权简历', revoke_resume: '撤销授权',
