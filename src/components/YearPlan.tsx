@@ -124,9 +124,9 @@ function phaseGuide(direction: string, phase: number, skills: string[] = [], ste
 export function DetailedGuide({ direction, phase, step, skills = [] }: { direction: string; phase: number; step?: Step; skills?: string[] }) {
   const guide = phaseGuide(direction, phase, skills, step)
   return <section className="detailed-guide" aria-label="阶段详细指导">
-    <div className="guide-objective"><strong>阶段目标</strong><p>{guide.objective}</p></div>
+    {(phase > 0 || !step?.task.trim()) && <div className="guide-objective"><strong>阶段目标</strong><p>{guide.objective}</p></div>}
     <div className="guide-grid">
-      <div><h4>具体执行步骤</h4><ol>{guide.guidance?.map((item, i) => <li key={i}>{item}</li>)}</ol></div>
+      <div className="guide-steps"><h4>具体执行步骤</h4><ol>{guide.guidance?.map((item, i) => <li key={i}>{item}</li>)}</ol></div>
       <div><h4>推荐资源与工具</h4><ul>{guide.resources?.map((item, i) => <li key={i}>{item}</li>)}</ul></div>
       <div><h4>阶段产出</h4><ul>{guide.deliverables?.map((item, i) => <li key={i}>{item}</li>)}</ul></div>
       <div><h4>验收方式</h4><ul>{guide.acceptance?.map((item, i) => <li key={i}>{item}</li>)}</ul></div>

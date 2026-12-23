@@ -6,6 +6,7 @@ import { errorMessage, dateLabel, getProfile, saveProfile, type Match, type Stud
 import { jobTitle, companyName } from '../lib/jobDisplay'
 import { RequestError } from './PageState'
 import { Icon } from './Icon'
+import { RoadmapSkills } from './RoadmapSkills'
 
 type Stage = {
   id: number
@@ -21,7 +22,6 @@ export function Target({ compact = false }: { compact?: boolean }) {
   const [preview,viewWeek]=useState<number>()
   const [proof, write] = useState('')
   const [busy, working] = useState(false)
-  const [all, expand] = useState(false)
   const [message, tell] = useState('')
   useEffect(() => {
     apiFetch<Goal | null>('/target')
@@ -99,28 +99,32 @@ export function Target({ compact = false }: { compact?: boolean }) {
       </div>
       <h2>{title}</h2>
       <JobOutlook key={stage?.id} direction={job.title} stage={(stage?.stage??1)+(week===4?1:0)} plan={stages[stages.length-1]?.plan} skills={match.missing_skills.length?match.missing_skills:job.analysis.required_skills??[]}/>
-      <div className="learning-split">
-        <div>
-          <h3>{task?'第 '+stage.stage+' 月 · 每周任务':status}</h3>
-          {task&&<div className="weeks" aria-label="本月任务">{stage.plan.weeks.map((w,i)=>
-          <button type="button" key={i} className="secondary-button" disabled={busy} aria-pressed={i===shown} onClick={()=>viewWeek(i)}>
-            {i<week&&<Icon name="check" size={14}/>}第 {i+1} 周</button>)}</div>}
-          {task ? (
-            <>
-              <strong>{shownTask.title}</strong>
-              <p>{shownTask.task}</p>
-              <p className="muted">验收标准 · {shownTask.result}</p>
-              <DetailedGuide direction={job.title} phase={0} step={shownTask} skills={match.missing_skills.length?match.missing_skills:job.analysis.required_skills??[]}/>
-              {shown!==week?<>{stage.proof[shown]&&<p className="notice">{stage.proof[shown]}</p>}<button className="text-button" onClick={()=>viewWeek(undefined)}>返回第 {week+1} 周</button></>:<>
-              <textarea
-                aria-label="本周项目成果"
-                rows={3}
-                maxLength={800}
-                value={proof}
-                onChange={(e) => write(e.target.value)}
-                placeholder="我的实践、结果或作品链接"
-                disabled={busy}
-              />
+      <div className="roadmap-task">
+        <h3>{task ? '第 ' + stage.stage + ' 月 · 每周任务' : status}</h3>
+        {task && <div className="weeks" aria-label="本月任务">{stage.plan.weeks.map((_, i) =>
+          <button type="button" key={i} className="secondary-button" disabled={busy} aria-pressed={i === shown} onClick={() => viewWeek(i)}>
+            {i < week && <Icon name="check" size={14} />}第 {i + 1} 周
+          </button>)}</div>}
+        {task ? (
+          <>
+            <h4 className="roadmap-task-title">{shownTask.title}</h4>
+            <p>{shownTask.task}</p>
+            <p className="muted">验收标准 · {shownTask.result}</p>
+            <DetailedGuide direction={job.title} phase={0} step={shownTask} skills={match.missing_skills.length ? match.missing_skills : job.analysis.required_skills ?? []} />
+            {shown !== week ? <>
+              {stage.proof[shown] && <p className="notice">{stage.proof[shown]}</p>}
+              <button className="text-button" onClick={() => viewWeek(undefined)}>返回第 {week + 1} 周</button>
+            </> : <div className="roadmap-proof">
+              <label>本周项目成果
+                <textarea
+                  rows={3}
+                  maxLength={800}
+                  value={proof}
+                  onChange={(e) => write(e.target.value)}
+                  placeholder="我的实践、结果或作品链接"
+                  disabled={busy}
+                />
+              </label>
               <button
                 className="primary-button"
                 disabled={busy || proof.trim().length < 3}
@@ -132,90 +136,76 @@ export function Target({ compact = false }: { compact?: boolean }) {
                         body: JSON.stringify({ week, text: proof }),
                       }),
                     )
-                    viewWeek(undefined);write('')
+                    viewWeek(undefined); write('')
                   })
                 }
               >
                 保存本周成果
-              </button></>}
-            </>
-          ) : (
-            <>
-              <p>结合自评、近期测评和面试反馈，只把接下来一个月的任务细化到每周。</p>
-              <button
-                className="primary-button"
-                disabled={busy}
-                onClick={() =>
-                  act(async () => set(await apiFetch<Goal>('/target/' + job.id + '/stage', { method: 'POST' })))
-                }
-              >
-                <Icon name="spark" />
-                {busy ? '正在制定计划…' : stage ? '细化第 ' + (stage.stage+1) + ' 月任务' : '生成年度计划'}
               </button>
-            </>
-          )}
-        </div>
-        <div>
-          <h3>岗位技能差距</h3>
-          {match.breakdown?.slice(0, all ? undefined : 4).map((s) => (
-            <div className="skill-meter" key={s.skill}>
-              <strong>{s.skill}</strong>
-              <progress value={Math.min(s.level, s.target)} max={s.target} />
-              <small>
-                {s.level ? '自评 ' + s.level + ' 级' : '未自评'} · {s.explicit ? '要求' : '参考'} {s.target} 级
-              </small>
-            </div>
+            </div>}
+          </>
+        ) : (
+          <>
+            <p>结合自评、近期测评和面试反馈，只把接下来一个月的任务细化到每周。</p>
+            <button
+              className="primary-button"
+              disabled={busy}
+              onClick={() =>
+                act(async () => set(await apiFetch<Goal>('/target/' + job.id + '/stage', { method: 'POST' })))
+              }
+            >
+              <Icon name="spark" />
+              {busy ? '正在制定计划…' : stage ? '细化第 ' + (stage.stage + 1) + ' 月任务' : '生成年度计划'}
+            </button>
+          </>
+        )}
+        {stages
+          .filter((s) => s.proof.length)
+          .map((s) => (
+            <details key={s.id} className="explain">
+              <summary>
+                第 {s.stage} 月 · 已保存 {s.proof.length} 项成果 · {dateLabel(s.updated)}
+              </summary>
+              {s.proof.map((detail, i) => (
+                <div key={i} className="learning-line">
+                  <strong>{s.plan.weeks[i].title}</strong>
+                  <p>{detail}</p>
+                  <button
+                    className="text-button"
+                    disabled={busy}
+                    onClick={() =>
+                      act(async () => {
+                        const profile = await getProfile()
+                        const name = ('阶段 ' + s.stage + ' · ' + s.plan.weeks[i].title).slice(0, 80)
+                        if (profile.projects.some((p) => p.name === name && p.detail === detail))
+                          throw Error('已添加过这项成果')
+                        if (profile.projects.length >= 12) throw Error('项目已满，请先整理个人资料')
+                        await saveProfile({ ...profile, projects: [...profile.projects, { name, detail }] })
+                        tell('已加入个人资料，可用于制作简历。')
+                      })
+                    }
+                  >
+                    加入项目经历
+                  </button>
+                </div>
+              ))}
+            </details>
           ))}
-          {(match.breakdown?.length ?? 0) > 4 && (
-            <p>
-              <button className="text-button" onClick={() => expand(!all)}>
-                {all ? '收起技能' : '查看全部 ' + match.breakdown?.length + ' 项技能'}
-              </button>
-            </p>
-          )}
-          <div className="header-actions"><Link className="text-button" to="/app/profile">
-            更新自评
-          </Link>
-
-          <Link className="text-button" to={'/app/jobs?job=' + job.id}>
-            岗位详情
-          </Link></div>
-        </div>
+        <RequestError message={err} />
+        {message && <p role="status">{message}</p>}
       </div>
-      {stages
-        .filter((s) => s.proof.length)
-        .map((s) => (
-          <details key={s.id} className="explain">
-            <summary>
-              第 {s.stage} 月 · 已保存 {s.proof.length} 项成果 · {dateLabel(s.updated)}
-            </summary>
-            {s.proof.map((detail, i) => (
-              <div key={i} className="learning-line">
-                <strong>{s.plan.weeks[i].title}</strong>
-                <p>{detail}</p>
-                <button
-                  className="text-button"
-                  disabled={busy}
-                  onClick={() =>
-                    act(async () => {
-                      const profile = await getProfile()
-                      const name = ('阶段 ' + s.stage + ' · ' + s.plan.weeks[i].title).slice(0, 80)
-                      if (profile.projects.some((p) => p.name === name && p.detail === detail))
-                        throw Error('已添加过这项成果')
-                      if (profile.projects.length >= 12) throw Error('项目已满，请先整理个人资料')
-                      await saveProfile({ ...profile, projects: [...profile.projects, { name, detail }] })
-                      tell('已加入个人资料，可用于制作简历。')
-                    })
-                  }
-                >
-                  加入项目经历
-                </button>
-              </div>
-            ))}
-          </details>
-        ))}
-      <RequestError message={err} />
-      {message && <p role="status">{message}</p>}
+      <RoadmapSkills
+        title="岗位技能差距"
+        description="对照个人自评与岗位技能等级。"
+        skills={(match.breakdown ?? []).map(s => ({
+          name: s.skill, level: s.level, max: s.target,
+          detail: (s.level ? '自评 ' + s.level + ' 级' : '未自评') + ' · ' + (s.explicit ? '要求' : '参考') + ' ' + s.target + ' 级',
+        }))}
+        actions={<>
+          <Link className="text-button" to="/app/profile">更新自评</Link>
+          <Link className="text-button" to={'/app/jobs?job=' + job.id}>岗位详情</Link>
+        </>}
+      />
     </section>
   )
 }

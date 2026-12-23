@@ -116,7 +116,6 @@ html:has(.app-shell) { scrollbar-width: thin; }
 }
 .pixel-theme .year-line button span { grid-row: 1 / span 2; align-self: center; }
 .pixel-theme .switcher { margin-bottom: var(--layout-section); }
-.pixel-theme .practice > label { display: block; }
 
 /* Keep the job workspace within the viewport. Its two panes retain independent scrolling. */
 .pixel-theme .jobs-page { padding-block: var(--layout-gap); }
