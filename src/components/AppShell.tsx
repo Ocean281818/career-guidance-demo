@@ -55,7 +55,7 @@ export function AppShell({ user }: { user: ApiUser }) {
     return () => document.removeEventListener('pointerdown', close)
   }, [])
 
-  return <div className={'app-shell' + (jobsWorkspace ? ' jobs-shell' : '') + (user.role === 'admin' ? ' admin-shell' : '')}>
+  return <div className={'app-shell pixel-theme' + (jobsWorkspace ? ' jobs-shell' : '') + (user.role === 'admin' ? ' admin-shell' : '')}>
     <header className="topbar">
       <div className="topbar-inner">
         <Link to="/app"><Brand /></Link>
