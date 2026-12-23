@@ -1,4 +1,4 @@
-# 大海大海浪浪浪 Demo 后端
+# 大海大海浪浪浪后端
 
 后端使用 FastAPI 和 SQLite，提供邀请码注册、学生档案、岗位分析、简历、文字模拟面试、教师推荐和管理员配置接口。
 
@@ -13,16 +13,14 @@ set -a && source .env && set +a
 .venv/bin/uvicorn app.main:app --reload --port 8000
 ```
 
-首次启动会创建管理员账号。账号默认是 `2818185169`。请通过 `ADMIN_PASSWORD` 提供密码。没有提供时，系统会生成随机密码并写入本地的 `admin-bootstrap.txt`，该文件已被 Git 忽略。
+首次启动会创建管理员账号。请通过环境变量设置管理员密码，敏感配置不要提交到 Git。
 
 ## 重要配置
 
-- `SUB2API_BASE_URL` 指向现有 Sub2API 的 OpenAI 兼容接口。
-- `SUB2API_API_KEY` 只放在服务器环境变量或私有 `.env` 文件中。
-- `SUB2API_MODEL` 是当前使用的模型名称。
-- `DATABASE_PATH` 指向持久化 SQLite 文件。
-
-未配置 API Key 时，AI 接口使用本地 mock fallback，便于页面开发和测试。
+- 应用密钥和管理员密码只放在本地环境变量或私有配置文件中
+- AI 服务通过后端环境变量配置，可以使用兼容 OpenAI API 的服务
+- `DATABASE_PATH` 指向持久化 SQLite 文件
+- 未配置 AI 服务时，开发环境可以使用本地 mock fallback
 
 ## 主要接口
 
@@ -37,4 +35,4 @@ set -a && source .env && set +a
 - `POST /api/interviews/{id}/turn` 提交回答并获得追问
 - `POST /api/interviews/{id}/finish` 生成面试报告
 
-完整接口可通过 `/docs` 查看。
+完整接口可以通过 `/docs` 查看。
