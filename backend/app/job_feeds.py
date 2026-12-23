@@ -12,7 +12,7 @@ from email.utils import parsedate_to_datetime
 from hashlib import sha256
 from html import unescape
 from html.parser import HTMLParser
-from urllib.parse import parse_qs, urlsplit
+from urllib.parse import parse_qs, urlencode, urlsplit
 from uuid import uuid4
 
 import httpx
@@ -20,10 +20,16 @@ import httpx
 from .config import settings
 from .db import get_db
 from .privacy import remove_contacts
+from . import we_love_interns
 
 
 XIAOZHAOBAO = "https://xiaozhaobao.com.cn"
 XIAOZHAOBAO_API = XIAOZHAOBAO + "/api/open/v1/jobs"
+ZJU = "https://www.career.zju.edu.cn"
+PKU = "https://scc.pku.edu.cn"
+ZJU_API = ZJU + "/jyxt/wzsy/getZpztzwList.zf"
+PKU_API = PKU + "/f/recruitmentinfo/ajax_frontRecruitinfo"
+ZJU_JOB_SECTION = "2B2921EE10ED2DE8E0653A68DD0E9B18"
 GREENHOUSE_API = "https://boards-api.greenhouse.io/v1/boards"
 CHECK_INTERVAL = 6 * 60 * 60
 MANUAL_INTERVAL = 10 * 60
@@ -36,10 +42,9 @@ MAX_CLOSURE_CHECKS = 4
 BOARD_DETAIL_BATCH = 4
 UTC = timezone.utc
 CHINA = timezone(timedelta(hours=8))
-XIAOZHAOBAO_QUERIES = ({"q": "人工智能"}, {"q": "算法", "batch": "实习"}, {"q": "机器学习"})
+XIAOZHAOBAO_PAGE_SIZE = 50
 BOARD_TOKEN = re.compile(r"[a-zA-Z0-9_-]{1,60}")
 CHANNELS = (
-    ("university", "高校就业网 · 浙江大学", "https://www.career.zju.edu.cn/"),
     ("ncss", "国家大学生就业服务平台（24365）", "https://www.ncss.cn/"),
     ("jobonline", "人社部就业在线", "https://www.jobonline.cn/"),
     ("guopin", "国聘校招", "https://xiaoyuan.iguopin.com/"),
@@ -62,10 +67,19 @@ class Feed:
     mode: str
     company: str = ""
     publish: bool = False
+    license_name: str = ""
+    license_url: str = ""
 
 
 def sources() -> list[Feed]:
     feeds = [Feed("xiaozhaobao", "校招宝", XIAOZHAOBAO, "automatic" if settings.xiaozhaobao_feed_enabled else "link_only")]
+    feeds.append(Feed("weloveinterns", "甲辰计划 · We Love Interns", we_love_interns.INDEX_URL,
+                      "automatic" if settings.we_love_interns_enabled else "link_only",
+                      license_name=we_love_interns.LICENSE_NAME, license_url=we_love_interns.LICENSE_URL))
+    feeds.extend((
+        Feed("university", "高校就业网 · 浙江大学", ZJU + "/", "automatic" if settings.zju_feed_enabled else "link_only"),
+        Feed("pku", "高校就业网 · 北京大学", PKU + "/", "automatic" if settings.pku_feed_enabled else "link_only"),
+    ))
     approved_boards: dict[str, str] = {}
     for item in settings.greenhouse_boards.split(","):
         token, separator, company = item.strip().partition("=")
@@ -164,6 +178,7 @@ def job_feed_status() -> dict:
             "cached_jobs": len(jobs),
             "market_eligible": source.publish,
             "refreshing": bool(record and record["attempt_id"] and now - record["last_checked_at"] < REFRESH_LEASE),
+            **({"license_name": source.license_name, "license_url": source.license_url} if source.license_url else {}),
         })
     deduped = _combine(sorted(all_jobs, key=lambda job: (job["published_at"], job["observed"]), reverse=True))
     return {"sources": entries, "refreshed_at": _iso(refreshed_at), "jobs": [_expose(job, now) for job in deduped]}
@@ -217,9 +232,11 @@ def _retry_after(header: str, now: int) -> int:
         return 15 * 60
 
 
-async def _read(client: httpx.AsyncClient, url: str, params: dict, *, detail: bool = False) -> dict:
+async def _read_body(client: httpx.AsyncClient, url: str, params: dict, *, detail: bool = False, encoding: str = "query") -> bytearray:
+    method = "GET" if encoding == "query" else "POST"
+    request_options = {"params": params} if encoding == "query" else {encoding: params}
     try:
-        async with client.stream("GET", url, params=params) as response:
+        async with client.stream(method, url, **request_options) as response:
             if response.status_code == 429:
                 raise FeedError("rate_limited", _retry_after(response.headers.get("retry-after", ""), _timestamp()))
             if detail and response.status_code in (404, 410):
@@ -230,10 +247,18 @@ async def _read(client: httpx.AsyncClient, url: str, params: dict, *, detail: bo
                 raw.extend(chunk)
                 if len(raw) > MAX_RESPONSE_BYTES:
                     raise FeedError("unavailable")
+        return raw
+    except httpx.HTTPError as exc:
+        raise FeedError("unavailable") from exc
+
+
+async def _read(client: httpx.AsyncClient, url: str, params: dict, *, detail: bool = False, encoding: str = "query") -> dict:
+    raw = await _read_body(client, url, params, detail=detail, encoding=encoding)
+    try:
         payload = json.loads(raw)
         if isinstance(payload, dict):
             return payload
-    except (httpx.HTTPError, ValueError):
+    except ValueError:
         pass
     raise FeedError("unavailable")
 
@@ -271,6 +296,93 @@ def _xiaozhaobao_job(item: dict, now: int) -> dict | None:
         "education": _text(item.get("education"), 80),
         "observed": now,
     }
+
+
+def _source_date(value: object) -> str:
+    if not isinstance(value, str) or len(value) > 48:
+        return ""
+    value = value.strip()
+    try:
+        moment = datetime.fromisoformat(value.replace("Z", "+00:00"))
+        return (moment.astimezone(CHINA) if moment.tzinfo else moment).date().isoformat()
+    except (ValueError, OverflowError):
+        return ""
+
+
+def _zju_job(item: dict, source: Feed, now: int) -> dict | None:
+    identifier = item.get("zpxxbh")
+    title = _text(item.get("zwmc"), 160)
+    company = _text(item.get("dwmc"), 160)
+    if not isinstance(identifier, str) or not re.fullmatch(r"[0-9A-Fa-f]{32}", identifier) or not title or not company:
+        return None
+    link = ZJU + "/recruitment/jobDetails?" + urlencode({"zpxxbh": identifier, "lmid": ZJU_JOB_SECTION})
+    return {"id": f"zju:{identifier}", "title": remove_contacts(title), "company": remove_contacts(company),
+            "location": _text(item.get("gzddmc") or item.get("dwszdmc"), 160),
+            "summary": remove_contacts(_text(item.get("nrbqmc") or item.get("dwhymc"), 240)), "salary": "",
+            "deadline": "",
+            "published_at": _source_date(item.get("fbsj")), "source_name": source.name,
+            "source_url": link, "batch": "",
+            "education": _text(item.get("zpxlmc"), 80), "observed": now}
+
+
+def _pku_job(item: dict, source: Feed, now: int, *, batch: str) -> dict | None:
+    identifier = item.get("id")
+    title = _text(item.get("title"), 160)
+    company = _text(item.get("corporationName"), 160)
+    if not isinstance(identifier, str) or not re.fullmatch(r"[0-9A-Fa-f]{32}", identifier) or not title or not company:
+        return None
+    link = PKU + "/f/recruitmentinfo/show?" + urlencode({"recruitmentId": identifier})
+    return {"id": f"pku:{identifier}", "title": remove_contacts(title), "company": remove_contacts(company),
+            "location": "", "summary": remove_contacts(_text(item.get("majorName"), 240)), "salary": "",
+            "deadline": _source_date(item.get("endTime")), "published_at": _source_date(item.get("startTime")),
+            "source_name": source.name, "source_url": link, "batch": batch, "education": _text(item.get("education"), 80), "observed": now}
+
+
+async def _collect_campus(source: Feed, client: httpx.AsyncClient, now: int) -> Collection:
+    if source.id == "university":
+        request = {"current": 1, "size": MAX_RESULTS, "xxdm": "00000", "lmid": ZJU_JOB_SECTION,
+                   "keyword": "", "byzd4": "", "dwxzdm": "", "zpdxdm": "", "zpxldm": "", "nrbq": ""}
+        calls = [(ZJU_API, request, "json", "code", 0, "result", "records", _zju_job)]
+    else:
+        calls = [
+            (PKU_API, {"pageNo": 1, "pageSize": MAX_RESULTS // 2, "positionType": position_type}, "data",
+             "state", 1, "object", "list", functools.partial(_pku_job, batch=batch))
+            for position_type, batch in ((1, "校招"), (2, "实习"))
+        ]
+    collection = Collection()
+    for url, params, encoding, status_field, expected, envelope, key, parse in calls:
+        try:
+            payload = await _read(client, url, params, encoding=encoding)
+            parent = payload.get(envelope)
+            items = parent.get(key) if isinstance(parent, dict) else None
+            if payload.get(status_field) != expected or not isinstance(items, list):
+                raise FeedError("unavailable")
+            for item in items[:MAX_RESULTS]:
+                if isinstance(item, dict) and (job := parse(item, source=source, now=now)):
+                    collection.jobs.append(job)
+            collection.successful += 1
+        except FeedError as exc:
+            collection.failure = exc
+            if exc.status == "rate_limited":
+                break
+    return collection
+
+
+async def _collect_we_love_interns(source: Feed, client: httpx.AsyncClient, now: int) -> Collection:
+    try:
+        raw = await _read_body(client, we_love_interns.INDEX_URL, {})
+        positions = we_love_interns.read_positions(raw.decode("utf-8"))
+    except FeedError as exc:
+        return Collection(failure=exc)
+    except ValueError:
+        return Collection(failure=FeedError("unavailable"))
+    jobs = []
+    for identifier, title in list(positions.items())[:MAX_RESULTS]:
+        jobs.append({"id": f"weloveinterns:{identifier}", "title": title, "company": "",
+                     "location": "", "summary": "", "salary": "", "deadline": "",
+                     "published_at": "", "source_name": source.name, "source_url": source.url + "#" + identifier,
+                     "batch": "开源实习", "education": "", "observed": now})
+    return Collection(jobs, 1)
 
 
 def _greenhouse_links(source: Feed, job_id: int) -> tuple[str, str]:
@@ -370,8 +482,12 @@ def _greenhouse_job(item: dict, source: Feed, now: int) -> dict | None:
 async def _collect(source: Feed, client: httpx.AsyncClient, now: int) -> Collection:
     if source.publish:
         return await _collect_published_board(source, client, now)
+    if source.id in ("university", "pku"):
+        return await _collect_campus(source, client, now)
+    if source.id == "weloveinterns":
+        return await _collect_we_love_interns(source, client, now)
     if source.id == "xiaozhaobao":
-        calls = [(XIAOZHAOBAO_API, {**q, "size": 12, "sort": "latest"}, "results") for q in XIAOZHAOBAO_QUERIES]
+        calls = [(XIAOZHAOBAO_API, {"size": XIAOZHAOBAO_PAGE_SIZE, "sort": "latest"}, "results")]
         parse = _xiaozhaobao_job
     else:
         token = source.id.split(":")[1]
@@ -380,13 +496,14 @@ async def _collect(source: Feed, client: httpx.AsyncClient, now: int) -> Collect
     successful = 0
     failure = None
     jobs = []
+    limit = XIAOZHAOBAO_PAGE_SIZE if source.id == "xiaozhaobao" else MAX_RESULTS
     for url, params, key in calls:
         try:
             payload = await _read(client, url, params)
             items = payload.get(key)
             if not isinstance(items, list):
                 raise FeedError("unavailable")
-            for item in items[:MAX_RESULTS]:
+            for item in items[:limit]:
                 if isinstance(item, dict) and (job := parse(item, now=now)):
                     jobs.append(job)
             successful += 1
@@ -533,6 +650,7 @@ def _publish(db: sqlite3.Connection, source: Feed, batch: Collection, now: int) 
 
 def _complete(source: Feed, attempt_id: str, batch: Collection, now: int) -> None:
     jobs, successful, failure = batch.jobs, batch.successful, batch.failure
+    limit = XIAOZHAOBAO_PAGE_SIZE if source.id == "xiaozhaobao" else MAX_RESULTS
     with get_db() as db:
         db.execute("BEGIN IMMEDIATE")
         record = db.execute("SELECT * FROM job_feed_cache WHERE source=? AND attempt_id=?", (source.id, attempt_id)).fetchone()
@@ -556,7 +674,7 @@ def _complete(source: Feed, attempt_id: str, batch: Collection, now: int) -> Non
             """UPDATE job_feed_cache SET jobs_json=?,last_success_at=?,status=?,next_retry_at=?,attempt_id=NULL
                WHERE source=? AND attempt_id=?""",
             (
-                json.dumps(list(deduped.values())[:MAX_RESULTS], ensure_ascii=False),
+                json.dumps(list(deduped.values())[:limit], ensure_ascii=False),
                 now if successful else record["last_success_at"], status,
                 now + failure.retry_after if failure else None, source.id, attempt_id,
             ),

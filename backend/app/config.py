@@ -18,6 +18,9 @@ class Settings:
     sub2api_reasoning_effort: str = os.getenv("SUB2API_REASONING_EFFORT", "xhigh")
     sub2api_context_window_tokens: int = int(os.getenv("SUB2API_CONTEXT_WINDOW_TOKENS", "900000"))
     xiaozhaobao_feed_enabled: bool = os.getenv("CAREER_XIAOZHAOBAO_FEED", "1") == "1"
+    we_love_interns_enabled: bool = os.getenv("CAREER_WELOVEINTERNS_FEED", "1") == "1"
+    zju_feed_enabled: bool = os.getenv("CAREER_ZJU_FEED", "0") == "1"
+    pku_feed_enabled: bool = os.getenv("CAREER_PKU_FEED", "0") == "1"
     greenhouse_boards: str = os.getenv("CAREER_GREENHOUSE_BOARDS", "")
     greenhouse_publish_boards: str = os.getenv("CAREER_GREENHOUSE_PUBLISH_BOARDS", "")
     cors_origins: tuple[str, ...] = tuple(
