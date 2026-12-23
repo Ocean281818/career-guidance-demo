@@ -1073,3 +1073,78 @@ label small, .track small, .answer-limit, .voice-call small { color: var(--muted
  .guide-grid { grid-template-columns:minmax(0,1fr); gap:14px; }
  .guide-grid ol,.guide-grid ul,.guide-pitfalls ul { font-size:13px; line-height:1.7; }
 }
+
+/* Stronger pixel treatment for every inner product module. */
+.pixel-theme .direction-plan,
+.pixel-theme .job-horizon,
+.pixel-theme .detailed-guide,
+.pixel-theme .market-sample,
+.pixel-theme .profile-insight,
+.pixel-theme .interview-setup,
+.pixel-theme .conversation-panel,
+.pixel-theme .continue-session {
+  background-color: #f8fdff;
+  background-image: repeating-linear-gradient(0deg, #ffffff2e 0 2px, transparent 2px 14px), repeating-linear-gradient(90deg, #ffffff26 0 2px, transparent 2px 14px);
+}
+.pixel-theme .track-picker { border: 3px solid #29486c; background: #d7e7ee; box-shadow: 4px 4px 0 #b3c5d4; }
+.pixel-theme .track-picker > summary { padding: 11px 14px; color: #173b5e; font-weight: 700; list-style: "▸  "; }
+.pixel-theme .track-picker[open] > summary { list-style: "▾  "; border-bottom: 3px solid #29486c; background: #8ed477; }
+.pixel-theme .track-grid { padding: 14px; gap: 10px; background: #e8f3f6; }
+.pixel-theme .track { border: 3px solid #29486c; box-shadow: 3px 3px 0 #a9becd; background: #f8fdff; border-radius: 2px; }
+.pixel-theme .track:hover, .pixel-theme .track[aria-pressed=true] { border-color: #326b4d; background: #d6f1e0; box-shadow: 4px 4px 0 #7e9eae; }
+.pixel-theme .track .tile { border: 2px solid currentColor; border-radius: 2px; }
+.pixel-theme .direction-plan { border-color: #29486c; }
+.pixel-theme .direction-plan > .panel-header { padding-bottom: 12px; border-bottom: 3px solid #29486c; }
+.pixel-theme .direction-plan .round-pill { background: #8ed477; border-color: #326b4d; color: #173b5e; }
+.pixel-theme .year-line { padding: 3px; gap: 5px; background: #29486c; }
+.pixel-theme .year-line button { border: 0; border-right: 2px solid #91aabd; border-radius: 0; background: #e5eef2; box-shadow: none; }
+.pixel-theme .year-line button:last-child { border-right: 0; }
+.pixel-theme .year-line button:hover { background: #c8e9d1; }
+.pixel-theme .year-line button[aria-pressed=true] { background: #8ed477; color: #173b5e; }
+.pixel-theme .year-line button span { border: 2px solid #29486c; border-radius: 0; background: #d8e5ec; }
+.pixel-theme .year-line button[aria-pressed=true] span { background: #2679c2; color: #fff; }
+.pixel-theme .growth-columns { gap: 16px; }
+.pixel-theme .practice, .pixel-theme .gap-side { border: 3px solid #29486c; padding: 16px; background: #f8fdff; box-shadow: 3px 3px 0 #b3c5d4; }
+.pixel-theme .gap-side { border-left: 3px solid #29486c; }
+.pixel-theme .weeks { padding: 3px; gap: 4px; background: #29486c; }
+.pixel-theme .weeks button { border: 0; border-right: 2px solid #91aabd; border-radius: 0; background: #e5eef2; box-shadow: none; }
+.pixel-theme .weeks button:last-child { border-right: 0; }
+.pixel-theme .weeks button[aria-pressed=true] { background: #8ed477; color: #173b5e; }
+.pixel-theme .skill-meter { border: 2px solid #b7cad8; padding: 10px; background: #e8f3f6; }
+.pixel-theme .skill-meter progress { height: 14px; }
+.pixel-theme .insight-layout { padding: 12px; border: 3px solid #29486c; background: #e8f3f6; box-shadow: 3px 3px 0 #b3c5d4; }
+.pixel-theme .insight-radar { border: 3px solid #29486c; background: #f8fdff; image-rendering: pixelated; }
+.pixel-theme .radar-ring { stroke: #b7cad8; stroke-width: 2; }
+.pixel-theme .radar-axis { stroke: #7895a9; stroke-width: 2; }
+.pixel-theme .radar-shape { fill: #67b95755; stroke: #326b4d; stroke-width: 3; }
+.pixel-theme .insight-tabs { gap: 4px; padding: 3px; background: #29486c; }
+.pixel-theme .insight-tabs button { border: 0; border-right: 2px solid #91aabd; border-radius: 0; background: #e5eef2; box-shadow: none; }
+.pixel-theme .insight-tabs button:last-child { border-right: 0; }
+.pixel-theme .insight-tabs button[aria-pressed=true] { background: #8ed477; border-color: transparent; color: #173b5e; }
+.pixel-theme .insight-evidence, .pixel-theme .insight-next { border: 3px solid #7895a9; border-radius: 0; background: #f8fdff; box-shadow: 3px 3px 0 #d0dfe8; }
+.pixel-theme .insight-projects { border: 3px solid #b7cad8; padding: 10px; background: #e8f3f6; }
+.pixel-theme .insight-projects summary { color: #173b5e; font-weight: 700; }
+.pixel-theme .interview-history-panel { border-color: #29486c; }
+.pixel-theme .history-grid { gap: 7px; padding: 3px; background: #29486c; }
+.pixel-theme .history-card { border: 0; border-right: 2px solid #91aabd; border-radius: 0; background: #f8fdff; box-shadow: none; }
+.pixel-theme .history-card:last-child { border-right: 0; }
+.pixel-theme .history-card.selected, .pixel-theme .history-card:hover { background: #8ed477; color: #173b5e; }
+.pixel-theme .entry-options { gap: 10px; padding: 3px; background: #29486c; }
+.pixel-theme .entry-options > div { border: 0; border-right: 2px solid #91aabd; border-radius: 0; box-shadow: none; background: #f8fdff; }
+.pixel-theme .entry-options > div:last-child { border-right: 0; }
+.pixel-theme .entry-options .entry-voice { background: #d6f1e0; }
+.pixel-theme .entry-options .entry-text { background: #f8fdff; }
+.pixel-theme .entry-title .tile { border: 2px solid #29486c; border-radius: 0; }
+.pixel-theme .entry-note { border: 2px dashed #7895a9; padding: 8px; background: #e8f3f6; }
+.pixel-theme .market-page .panel { border-color: #29486c; }
+.pixel-theme .market-sample { border: 3px solid #29486c; background: #f8fdff; }
+.pixel-theme .market-metrics { gap: 6px; padding: 3px; background: #29486c; }
+.pixel-theme .market-metrics > div { border: 0; border-right: 2px solid #91aabd; border-radius: 0; background: #f8fdff; }
+.pixel-theme .market-metrics > div:last-child { border-right: 0; }
+.pixel-theme .market-coverage span { border: 2px solid #7895a9; border-radius: 0; background: #e8f3f6; }
+.pixel-theme .market-empty, .pixel-theme .market-ratio { border: 2px solid #7895a9; border-radius: 0; background: #e8f3f6; }
+.pixel-theme .market-reports article { border-top: 3px dashed #b7cad8; }
+.pixel-theme .job-card { border: 2px solid transparent; box-shadow: 2px 2px 0 transparent; }
+.pixel-theme .job-card:hover, .pixel-theme .job-card.selected { border-color: #29486c; box-shadow: 3px 3px 0 #9bb1c1; }
+.pixel-theme .job-card .company-logo { border-radius: 0; border: 2px solid currentColor; }
+.pixel-theme .job-card .data-badge, .pixel-theme .job-card .verification-badge, .pixel-theme .job-card .tag-row span { border-radius: 0; border: 2px solid #7895a9; }
