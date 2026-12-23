@@ -207,7 +207,8 @@ def init_db() -> None:
         for column,kind in (("archived","INTEGER NOT NULL DEFAULT 0"),("salary","TEXT NOT NULL DEFAULT ''"),
                             ("deadline","TEXT NOT NULL DEFAULT ''"),("revision","INTEGER NOT NULL DEFAULT 1"),
                             ("verification_status","TEXT NOT NULL DEFAULT 'unverified'"),
-                            ("verified_at","TEXT NOT NULL DEFAULT ''")):
+                            ("verified_at","TEXT NOT NULL DEFAULT ''"),
+                            ("source_closed","INTEGER NOT NULL DEFAULT 0")):
             if column not in job_columns:
                 db.execute(f"ALTER TABLE jobs ADD COLUMN {column} {kind}")
         db.execute("""CREATE TABLE IF NOT EXISTS bookmarks(
@@ -226,9 +227,29 @@ def init_db() -> None:
         db.execute("""CREATE TABLE IF NOT EXISTS members(
             class_id INTEGER REFERENCES classes(id), student INTEGER REFERENCES users(id),
             note TEXT DEFAULT '', PRIMARY KEY(class_id,student))""")
+        member_columns = {row["name"] for row in db.execute("PRAGMA table_info(members)")}
+        if "profile_shared" not in member_columns:
+            db.execute("ALTER TABLE members ADD COLUMN profile_shared INTEGER NOT NULL DEFAULT 0")
+        if "project_summary" not in member_columns:
+            db.execute("ALTER TABLE members ADD COLUMN project_summary TEXT NOT NULL DEFAULT ''")
         db.execute("""CREATE TABLE IF NOT EXISTS assessments(
             id INTEGER PRIMARY KEY, student INTEGER REFERENCES users(id), topic TEXT, score INTEGER, total INTEGER,
             updated TEXT DEFAULT CURRENT_TIMESTAMP)""")
         db.execute("""CREATE TABLE IF NOT EXISTS resume_history(
             resume INTEGER REFERENCES resumes(id), version INTEGER, title TEXT, content TEXT,
             saved TEXT DEFAULT CURRENT_TIMESTAMP, PRIMARY KEY(resume,version))""")
+        db.execute("""CREATE TABLE IF NOT EXISTS job_feed_cache(
+            source TEXT PRIMARY KEY,
+            jobs_json TEXT NOT NULL DEFAULT '[]',
+            last_success_at INTEGER,
+            last_checked_at INTEGER,
+            next_retry_at INTEGER,
+            attempt_id TEXT,
+            status TEXT NOT NULL DEFAULT 'never')""")
+        db.execute("""CREATE TABLE IF NOT EXISTS job_feed_imports(
+            source TEXT NOT NULL REFERENCES job_feed_cache(source),
+            external_id INTEGER NOT NULL,
+            job_id INTEGER NOT NULL UNIQUE REFERENCES jobs(id),
+            content_hash TEXT NOT NULL,
+            last_seen_at INTEGER NOT NULL,
+            PRIMARY KEY(source,external_id))""")

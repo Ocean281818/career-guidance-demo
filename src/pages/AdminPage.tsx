@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom'
 import { Usage } from '../components/Classroom'
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { Icon } from '../components/Icon'
@@ -110,7 +111,7 @@ export function AdminPage() {
 
   const visibleCodes = codes.filter(code => !filter || code.status === filter)
   return <div className="page admin-page">
-    <header className="page-header"><div><h1>管理后台</h1><p className="muted">管理邀请码、用户和模型设置。</p></div><button className="secondary-button" onClick={() => { setError(''); void reload() }}>刷新数据</button></header>
+    <header className="page-header"><div><h1>管理后台</h1><p className="muted">管理邀请码、用户和模型设置。</p></div><div className="header-actions"><Link className="secondary-button" to="/app/jobs/sources">岗位同步</Link><button className="secondary-button" onClick={() => { setError(''); void reload() }}>刷新数据</button></div></header>
     {!loaded && <PageState title={error ? '后台暂时不可用' : '正在读取后台数据'} description={error || undefined} loading={!error} action={error && <button className="secondary-button" onClick={() => { setError(''); void reload() }}>重新加载</button>} />}
     {loaded && <>
       <div className="admin-grid">

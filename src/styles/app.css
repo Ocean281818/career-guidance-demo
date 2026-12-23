@@ -685,6 +685,10 @@ label small, .track small, .answer-limit, .voice-call small { color: var(--muted
 .learning-split,.job-compare,.topic-grid { display:grid; gap:24px; grid-template-columns:repeat(2,minmax(0,1fr)); }
 .learning-split { gap:clamp(24px,5vw,70px); margin-top:14px; }
 .learning-split > div { min-width:0; }
+.class-market { margin-top:18px; padding:16px 0 4px; }
+.market-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:22px; margin-top:12px; }
+.market-grid strong { font-size:14px; }
+.market-grid p { margin:6px 0; color:#536780; font-size:13px; }
 .target { background:linear-gradient(115deg,#fff 55%,#edf6ff); }
 .target .panel-header { margin-bottom:10px; flex-wrap:wrap; }
 .target .round-pill { white-space:normal; }
@@ -710,6 +714,7 @@ label small, .track small, .answer-limit, .voice-call small { color: var(--muted
  .switcher button { flex:1; font-size:13px; padding:8px 0; }
  .topic-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
  .learning-split { grid-template-columns:minmax(0,1fr); gap:8px; }
+ .market-grid { grid-template-columns:minmax(0,1fr); gap:10px; }
  .job-actions { gap:8px 13px; }
  .job-actions button { font-size:13px; }
  .job-actions .primary-button { padding:8px 11px; }

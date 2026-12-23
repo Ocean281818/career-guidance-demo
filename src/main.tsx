@@ -1,3 +1,5 @@
+import { JobSourcesPage } from './components/JobSourcesPage'
+import { MarketInsights } from './components/MarketInsights'
 import { Stories } from './components/Learning'
 import { Classroom } from './components/Classroom'
 import { BrowserRouter, Navigate, Outlet, Route, Routes, useOutletContext } from 'react-router-dom'
@@ -65,6 +67,8 @@ function App() {
         <Route index element={<Home />} />
         <Route element={<RoleRoutes roles={['student', 'teacher', 'alumni','admin']} />}>
           <Route path="jobs" element={<JobsPage />} />
+          <Route path="jobs/sources" element={<JobSourcesPage />} />
+          <Route path="market" element={<MarketInsights />} />
         </Route>
         <Route element={<RoleRoutes roles={['alumni']} />}><Route path="stories" element={<Stories editor/>}/></Route>
         <Route element={<RoleRoutes roles={['student']} />}>

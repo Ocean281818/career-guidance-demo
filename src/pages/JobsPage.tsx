@@ -187,6 +187,7 @@ export function JobsPage() {
       <div className="search-tools">
         <label className="search"><Icon name="search" /><input type="search" aria-label="搜索岗位、企业、城市或技能" placeholder="岗位、企业、城市或技能" disabled={busy || adding} value={query}
           onChange={e => changeFilters('q',e.target.value)} /></label>
+        <Link className="secondary-button jobs-sources-link" to="/app/jobs/sources">招聘渠道</Link>
         <button type="button" className="secondary-button jobs-filter-toggle" aria-expanded={showFilters}
           aria-controls="jobs-filter-panel" disabled={busy || adding} onClick={()=>setShowFilters(value=>!value)}>
           筛选{filterCount > 0 ? ' · ' + filterCount : ''}

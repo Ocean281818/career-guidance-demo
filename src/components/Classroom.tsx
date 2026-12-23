@@ -1,12 +1,83 @@
 import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { apiFetch } from '../lib/api'
-import { errorMessage, type Skill } from '../lib/student'
+import { errorMessage, skillLevels, type ProfileInsight, type Skill } from '../lib/student'
+import { InsightPanel } from './InsightPanel'
 import { RequestError } from './PageState'
-type Group = { id: number; name: string; teacher?: string; code?: string; note?: string }
+import './classroom.css'
+
+type Group = {
+  id: number
+  name: string
+  teacher?: string
+  code?: string
+  note?: string
+  profile_shared?: boolean | number
+  project_summary?: string
+}
+type Student = {
+  id: number
+  name: string
+  skills: Skill[]
+  target: string
+  note: string
+  missing: string[]
+  profile_shared: boolean
+}
 type Stats = {
-  students: { id: number; name: string; skills: Skill[]; target: string; note: string; missing: string[] }[]
-  gaps: { name: string; missing: number; total: number }[]
+  students: Student[]
+  gaps: { name: string; missing: number; total: number; meets: number; below: number; unknown: number }[]
   targets: Record<string, number>
+  insights: { shared: number; assessed: number; active_growth: number; levels: { level: number; count: number }[] }
+}
+
+const sharingNote = '共享后，本班任课教师可查看能力雷达图、测评成绩、职业目标与成长进度，以及你在下方确认的项目摘要。简历授权独立设置。面试对话、测评答案和联系方式为私密内容。'
+
+function SharingForm({ group, onSaved }: { group: Group; onSaved: (enabled: boolean, summary: string) => void }) {
+  const [summary, setSummary] = useState(group.project_summary ?? '')
+  const [pending, setPending] = useState(false)
+  const [error, setError] = useState('')
+  const [saved, setSaved] = useState('')
+
+  async function save(enabled: boolean) {
+    setPending(true)
+    setError('')
+    setSaved('')
+    try {
+      const value = enabled ? summary.trim().normalize('NFKC') : ''
+      await apiFetch('/classes/' + group.id + '/profile-sharing', {
+        method: 'PUT',
+        body: JSON.stringify({ enabled, project_summary: value }),
+      })
+      setSummary(value)
+      onSaved(enabled, value)
+      setSaved(enabled ? '已向本班任课教师共享' : '已收回本班画像访问权')
+    } catch (problem) {
+      setError(errorMessage(problem))
+    } finally {
+      setPending(false)
+    }
+  }
+
+  return <details className="class-sharing">
+    <summary>画像共享 · {group.profile_shared ? '已共享' : '仅基础学情'}</summary>
+    <p className="muted">{sharingNote}</p>
+    <form onSubmit={event => { event.preventDefault(); void save(true) }}>
+      <label>教师可见的项目摘要（选填）
+        <textarea rows={3} maxLength={400} value={summary} onChange={event => setSummary(event.target.value)}
+          placeholder="项目名称、个人贡献和成果。请移除联系信息和私密内容。" />
+      </label>
+      <div className="header-actions class-actions">
+        <button className="primary-button" disabled={pending} type="submit">
+          {pending ? '正在保存…' : group.profile_shared ? '更新共享内容' : '确认共享完整画像'}
+        </button>
+        {group.profile_shared ? <button className="secondary-button" disabled={pending} type="button"
+          onClick={() => void save(false)}>收回画像共享</button> : null}
+      </div>
+    </form>
+    <RequestError message={error} />
+    {saved && <p role="status">{saved}</p>}
+  </details>
 }
 
 export function Classroom({ teacher = false }: { teacher?: boolean }) {
@@ -41,7 +112,7 @@ export function Classroom({ teacher = false }: { teacher?: boolean }) {
         <p className="muted">
           {teacher
             ? '将班级码分享给学生。只有主动加入的学生会出现在这里。'
-            : '加入后，任课教师可查看姓名、技能自评、职业目标和目标技能差距。简历、面试、测评答案和联系方式不会共享。'}
+            : '加入后，任课教师可查看姓名、技能自评、职业目标和目标技能差距。你可以在班级内预览并选择共享完整画像。'}
         </p>
         <form
           className="inline-form"
@@ -89,6 +160,9 @@ export function Classroom({ teacher = false }: { teacher?: boolean }) {
                 {g.name} · {g.teacher}
               </h3>
               <p>{g.note || '教师的个人指导将在这里显示。'}</p>
+              <SharingForm group={g} onSaved={(enabled, summary) => set(rows => rows?.map(row =>
+                row.id === g.id ? { ...row, profile_shared: enabled, project_summary: summary } : row
+              ))} />
               <button
                 type="button"
                 className="text-button"
@@ -113,12 +187,15 @@ function Report({ id }: { id: number }) {
   const [advice, tell] = useState('')
   const [busy, wait] = useState(false)
   const [saved, done] = useState(0)
+  const [refresh, setRefresh] = useState(0)
   const path = '/classes/' + id
   useEffect(() => {
-    apiFetch<Stats>(path)
+    const controller = new AbortController()
+    apiFetch<Stats>(path, { signal: controller.signal })
       .then(set)
-      .catch((e) => error(errorMessage(e)))
-  }, [path])
+      .catch((e) => { if (!controller.signal.aborted) error(errorMessage(e)) })
+    return () => controller.abort()
+  }, [path, refresh])
   async function submit(sid?: number, note?: string) {
     wait(true)
     done(0)
@@ -139,7 +216,21 @@ function Report({ id }: { id: number }) {
       <RequestError message={err} />
       {!stats ? null : (
         <>
-          <h2>学习概况 · {stats.students.length} 人</h2>
+          <div className="panel-header">
+            <h2>学习概况 · {stats.students.length} 人</h2>
+            <div className="header-actions">
+              <Link className="text-button" to="/app/market">市场洞察</Link>
+              <button type="button" className="secondary-button" onClick={() => { error(''); set(undefined); tell(''); setRefresh(value => value + 1) }}>
+                刷新学情
+              </button>
+            </div>
+          </div>
+          <dl className="class-overview">
+            <div><dt>已共享完整画像</dt><dd>{stats.insights.shared} 人</dd></div>
+            <div><dt>已完成测评</dt><dd>{stats.insights.assessed} 人</dd></div>
+            <div><dt>已记录成长成果</dt><dd>{stats.insights.active_growth} 人</dd></div>
+          </dl>
+          <p className="muted">测评和成长人数依据已共享画像的学情汇总。</p>
           <div className="learning-split">
             <div>
               <h3>职业目标</h3>
@@ -151,17 +242,22 @@ function Report({ id }: { id: number }) {
               {!Object.keys(stats.targets).length && <p>暂无目标记录</p>}
             </div>
             <div>
-              <h3>待提升或未自评</h3>
+              <h3>目标岗位技能差距</h3>
               {stats.gaps.map((g) => (
-                <div key={g.name}>
+                <div className="class-gap" key={g.name}>
                   <p>
-                    {g.name}　{g.missing} / {g.total} 人
+                    <strong>{g.name}</strong><span className="muted"> {g.total} 人涉及</span>
                   </p>
-                  <progress max={g.total} value={g.missing} />
+                  <div className="class-gap-bar" aria-hidden="true">
+                    <span style={{ flex: g.meets }} />
+                    <span style={{ flex: g.below }} />
+                    <span style={{ flex: g.unknown }} />
+                  </div>
+                  <p className="muted">自评达标 {g.meets} 人 · 有差距 {g.below} 人 · 未自评 {g.unknown} 人</p>
                 </div>
               ))}
-              <p className="muted">按设置该技能为岗位要求的学生统计。未自评不代表未掌握。</p>
-              {!!stats.gaps.length && (
+              {!stats.gaps.length && <p className="muted">学生选择目标岗位后显示技能差距。</p>}
+              {stats.gaps.some(gap => gap.missing > 0) && (
                 <button disabled={busy} className="secondary-button" onClick={() => submit()}>
                   生成 AI 教学建议
                 </button>
@@ -169,13 +265,21 @@ function Report({ id }: { id: number }) {
             </div>
           </div>
           {advice && <p className="notice">{advice}</p>}
-          {stats.students.map((s) => (
+          <div className="learning-line class-levels">
+            <h3>技能自评等级</h3>
+            {stats.insights.levels.length ? <p className="muted">{stats.insights.levels.map(level =>
+              skillLevels[level.level - 1] + ' ' + level.count + ' 项').join(' · ')}</p>
+              : <p className="muted">暂无自评记录。</p>}
+          </div>
+          {!stats.students.length && <p className="muted">将班级码发给学生，学生加入后可查看学情。</p>}
+          {stats.students.map(s => (
             <details key={s.id} className="learning-line explain">
               <summary>
                 {s.name} · {s.target || '待选择目标'}
               </summary>
               <p>技能自评　{s.skills.map((v) => v.name + ' ' + v.level + ' 级').join('、') || '暂无'}</p>
               <p>待提升或待确认　{s.missing.join('、') || '暂无记录'}</p>
+              {s.profile_shared && <SharedInsight key={s.id} path={path + '/students/' + s.id + '/profile'} />}
               <form
                 onSubmit={(e) => {
                   e.preventDefault()
@@ -198,6 +302,42 @@ function Report({ id }: { id: number }) {
     </section>
   )
 }
+
+function SharedInsight({ path }: { path: string }) {
+  const [open, setOpen] = useState(false)
+  const [insight, setInsight] = useState<(ProfileInsight & { project_summary: string })>()
+  const [error, setError] = useState('')
+  const [version, setVersion] = useState(0)
+
+  useEffect(() => {
+    if (!open) return
+    const controller = new AbortController()
+    setError('')
+    setInsight(undefined)
+    apiFetch<ProfileInsight & { project_summary: string }>(path, { signal: controller.signal })
+      .then(value => { if (!controller.signal.aborted) setInsight(value) })
+      .catch((problem: unknown) => { if (!controller.signal.aborted) setError(errorMessage(problem)) })
+    return () => controller.abort()
+  }, [path, open, version])
+
+  return <div className="class-shared-insight">
+    <div className="header-actions">
+      <button type="button" className="secondary-button" aria-expanded={open}
+        onClick={() => { setInsight(undefined); setError(''); setOpen(value => !value) }}>
+        {open ? '收起能力画像' : '查看能力画像'}
+      </button>
+      {open && insight && <button type="button" className="text-button" onClick={() => setVersion(value => value + 1)}>刷新画像</button>}
+    </div>
+    {open && (insight ? <>
+      <InsightPanel insight={insight} teacher />
+      {insight.project_summary && <section className="class-project-summary">
+        <h3>学生共享的项目摘要</h3><p>{insight.project_summary}</p>
+      </section>}
+    </> : error ? <RequestError message={error} retry={() => setVersion(value => value + 1)} />
+      : <p role="status" className="muted">正在读取已授权的能力画像…</p>)}
+  </div>
+}
+
 export function Usage({ actions }: { actions: Record<string, string> }) {
   const [data, set] = useState<{
     active: number

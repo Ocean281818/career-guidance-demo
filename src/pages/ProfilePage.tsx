@@ -2,7 +2,8 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { PageState, RequestError } from '../components/PageState'
 import { Icon } from '../components/Icon'
-import { errorMessage, getProfile, saveProfile, sections, skillLevels, type Profile } from '../lib/student'
+import { InsightPanel } from '../components/InsightPanel'
+import { errorMessage, getProfile, getProfileInsight, saveProfile, sections, skillLevels, type Profile, type ProfileInsight } from '../lib/student'
 
 export function ProfilePage() {
   const [profile, setProfile] = useState<Profile>()
@@ -11,6 +12,9 @@ export function ProfilePage() {
   const [busy, setBusy] = useState(false)
   const [dirty, setDirty] = useState(false)
   const [attempt, setAttempt] = useState(0)
+  const [insight, setInsight] = useState<ProfileInsight>()
+  const [insightError, setInsightError] = useState('')
+  const [insightVersion, refreshInsight] = useState(0)
 
   useEffect(() => {
     let active = true
@@ -18,6 +22,14 @@ export function ProfilePage() {
       .catch(problem => { if (active) setError(errorMessage(problem)) })
     return () => { active = false }
   }, [attempt])
+
+  useEffect(() => {
+    let active = true
+    setInsightError('')
+    getProfileInsight().then(value => { if (active) setInsight(value) })
+      .catch(problem => { if (active) setInsightError(errorMessage(problem)) })
+    return () => { active = false }
+  }, [attempt, insightVersion])
 
   if (!profile) return <div className="page profile-page"><PageState title={error ? '未能读取资料' : '正在读取个人资料'} description={error || undefined} loading={!error}
     action={error && <button className="secondary-button" onClick={() => { setError(''); setAttempt(attempt + 1) }}>重试</button>} /></div>
@@ -51,6 +63,7 @@ export function ProfilePage() {
       const updated = await saveProfile({ ...profile, major: profile.major.trim(), grade: profile.grade.trim(), skills, projects })
       setProfile(updated)
       setDirty(false)
+      refreshInsight(version => version + 1)
       setNotice('个人资料已保存')
     } catch (problem) {
       setError(errorMessage(problem))
@@ -67,6 +80,10 @@ export function ProfilePage() {
         <button className="primary-button" type="submit" form="profile-form" disabled={busy}>{busy?'正在保存…':dirty?'保存修改':'保存资料'}</button>
       </div>
     </header>
+    <div className="profile-insight-slot">
+      {insightError && <RequestError message={insightError} retry={() => refreshInsight(version => version + 1)} />}
+      {insight ? <InsightPanel insight={insight} /> : !insightError && <p className="muted" role="status">正在读取能力画像…</p>}
+    </div>
     <form id="profile-form" onSubmit={submit}>
       <fieldset className="form-stack unstyled-fieldset" disabled={busy}>
         <section className="panel"><h2 className="section-title">基本资料</h2>

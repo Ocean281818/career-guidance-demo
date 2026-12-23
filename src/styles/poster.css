@@ -1,0 +1,68 @@
+.career-poster {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(160px, 250px);
+  gap: clamp(16px, 3vw, 30px);
+  align-items: start;
+  margin-top: 22px;
+  border-top: 1px solid var(--line);
+  padding-top: 22px;
+}
+
+.career-poster-content {
+  display: grid;
+  min-width: 0;
+  gap: 12px;
+}
+
+.career-poster-content h3 {
+  margin: 0;
+  font-size: 17px;
+}
+
+.career-poster-content p {
+  margin: 0;
+  line-height: 1.6;
+}
+
+.career-poster-field {
+  display: grid;
+  gap: 6px;
+  max-width: 240px;
+}
+
+.career-poster-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.career-poster-status {
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.career-poster-preview {
+  margin: 0;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  overflow: hidden;
+  background: #f7faff;
+  box-shadow: 0 6px 20px #12284f0a;
+}
+
+.career-poster-preview canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+@media (max-width: 580px) {
+  .career-poster {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .career-poster-preview {
+    width: min(100%, 270px);
+    justify-self: center;
+  }
+}

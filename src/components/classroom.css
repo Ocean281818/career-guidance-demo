@@ -1,0 +1,22 @@
+.class-overview{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:0}
+.class-overview>div{background:#f1f6ff;border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.class-overview dt{color:var(--muted);font-size:13px}
+.class-overview dd{margin:4px 0 0;font-variant-numeric:tabular-nums;font-weight:650;font-size:20px;color:#174e9d}
+.class-gap p{margin:6px 0}
+.class-gap+.class-gap{margin-top:17px}
+.class-gap-bar{display:flex;overflow:hidden;height:8px;border-radius:6px;background:#edf2f9}
+.class-gap-bar span:nth-child(1){background:#488bed}
+.class-gap-bar span:nth-child(2){background:#8759b4}
+.class-gap-bar span:nth-child(3){background:#b5c0d0}
+.class-sharing,.class-project-summary{padding:14px 16px;border:1px solid var(--line);border-radius:12px;background:#f8faff;margin:12px 0}
+.class-sharing summary{font-weight:650;color:#174e9d;padding-block:4px}
+.class-actions{margin-top:10px}
+.class-shared-insight{margin:14px 0}
+.class-shared-insight .teacher-insight-panel{margin-top:17px}
+.class-project-summary p{white-space:pre-wrap}
+@media(max-width:480px){
+ .class-overview{gap:7px}
+ .class-overview>div{padding:9px 8px}
+ .class-overview dt{font-size:12px}
+ .class-overview dd{font-size:16px}
+}

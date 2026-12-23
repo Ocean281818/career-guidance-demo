@@ -24,9 +24,12 @@ from . import learning
 from .ai import AIError, ai_service, _context
 from .config import settings, validate_production_settings
 from .db import database_path, get_db, init_db
+from .job_feeds import job_feed_status, refresh_job_feeds
 from .matching import compare_profile, explicit_time_requirements
+from .market import public_market
 from .pdf import ResumeOverflow, render_resume_pdf
 from .privacy import remove_contacts
+from .profile_insight import build_profile_insight
 from .schemas import (
     Extra, DownloadRequest, InterviewCreate, InterviewQuestion, InterviewReport, InterviewTurn,
     InviteGenerate, JobAnalysis, JobCreate, LoginRequest, ProfileUpdate, RegisterRequest,
@@ -52,8 +55,11 @@ def _activity(db: sqlite3.Connection, user_id: int, action: str, **details: Any)
 def _bootstrap() -> None:
     validate_production_settings()
     init_db()
+    from .poster import init_poster_tables
+
     with get_db() as db:
         db.execute("BEGIN IMMEDIATE")
+        init_poster_tables(db)
         existing = db.execute("SELECT id, role FROM users WHERE username = ?", (settings.admin_username,)).fetchone()
         if existing is None:
             password = settings.admin_password or secrets.token_urlsafe(24)
@@ -268,7 +274,7 @@ def me(user: dict[str, Any] = Depends(current_user)) -> dict[str, Any]:
 def _job_info(row):
     job=_serialize(row)
     today=datetime.now(timezone(timedelta(hours=8))).date().isoformat()
-    job["expired"]=job["verification_status"]=="expired" or bool(job.get("deadline") and job["deadline"]<today)
+    job["expired"]=bool(job["source_closed"] or job["verification_status"]=="expired" or (job["deadline"] and job["deadline"]<today))
     if job["expired"]:
         job["verification_status"] = "expired"
     elif job["data_kind"] == "demo_template" or (
@@ -287,7 +293,7 @@ def _closed_recruitment_reason(job: dict[str, Any]) -> str:
 
 
 # Keep pending invitations and both reads in the download flow on the same job filter.
-_RECRUITMENT_OPEN = """j.archived=0 AND j.verification_status<>'expired'
+_RECRUITMENT_OPEN = """j.archived=0 AND j.source_closed=0 AND j.verification_status<>'expired'
     AND (j.deadline='' OR j.deadline>=date('now','+8 hours'))"""
 
 
@@ -321,6 +327,16 @@ def list_jobs(user: dict[str, Any] = Depends(current_user)) -> list[dict[str, An
             "SELECT * FROM jobs WHERE archived=0 OR created_by=? OR ?='admin' ORDER BY id DESC",(user["id"],user["role"]))]
 
 
+@app.get("/api/jobs/sources")
+def jobs_sources(user: dict[str, Any] = Depends(current_user)) -> dict:
+    return job_feed_status()
+
+
+@app.post("/api/admin/job-sync")
+async def admin_job_sync(user: dict[str, Any] = Depends(admin_only)) -> dict:
+    return await refresh_job_feeds(force=True)
+
+
 class JobEdit(JobCreate):
     revision: int = Field(ge=1)
 
@@ -339,7 +355,7 @@ def verify_job(job_id: int, request: JobVerification, user=Depends(admin_only)):
         if job["revision"] != request.revision:
             raise HTTPException(409, "岗位已更新，请刷新后再核验")
         if request.status == "open" and (
-            job["archived"] or job["data_kind"] == "demo_template" or not job["source_url"]
+            job["archived"] or job["source_closed"] or job["data_kind"] == "demo_template" or not job["source_url"]
             or (job["deadline"] and job["deadline"] < today)
         ):
             raise HTTPException(422, "标为可投前请确认岗位可见、有来源链接且未过截止日期")
@@ -445,6 +461,28 @@ def _profile(db: sqlite3.Connection, user_id: int) -> dict[str, Any]:
 def get_profile(user: dict[str, Any] = Depends(student_only)) -> dict[str, Any]:
     with get_db() as db:
         return _profile(db, user["id"])
+
+
+@app.get("/api/profile/insight")
+def profile_insight(user: dict[str, Any] = Depends(student_only)):
+    with get_db() as db:
+        return build_profile_insight(db, user["id"])
+
+
+class CareerPosterRequest(BaseModel):
+    direction: str = Field(default="", max_length=60)
+    style: Literal["ocean", "city", "minimal"] = "ocean"
+
+
+@app.post("/api/profile/poster")
+async def profile_poster(request: CareerPosterRequest, user=Depends(student_only)):
+    from .poster import generate_poster
+
+    # Prefer the student's saved route. The poster module further reduces this to a known label.
+    with get_db() as db:
+        row = db.execute("SELECT state_json FROM growth WHERE student_id=?", (user["id"],)).fetchone()
+    direction = json.loads(row[0]).get("direction", "") if row else ""
+    return await generate_poster(user["id"], direction, request.style)
 
 
 @app.put("/api/profile")
@@ -1414,7 +1452,7 @@ def classes(user=Depends(require_roles("teacher", "student"))):
         return [
             dict(r)
             for r in db.execute(
-                """SELECT c.id,c.name,u.display_name AS teacher,m.note
+                """SELECT c.id,c.name,u.display_name AS teacher,m.note,m.profile_shared,m.project_summary
              FROM classes c JOIN users u ON c.owner=u.id JOIN members m ON c.id=m.class_id WHERE m.student=?""",
                 (user["id"],),
             )
@@ -1451,6 +1489,41 @@ def classroom(cid: int, user=Depends(teacher_only)):
         return learning.classroom(db, cid, user["id"])
 
 
+@app.put("/api/classes/{cid}/profile-sharing")
+def class_profile_sharing(cid: int, request: learning.ProfileSharing, user=Depends(student_only)):
+    with get_db() as db:
+        learning.share_class_profile(db, cid, user["id"], request)
+        _activity(db, user["id"], "class_profile_sharing", class_id=cid, enabled=request.enabled)
+    return {"ok": True}
+
+
+@app.get("/api/classes/{cid}/students/{student_id}/profile")
+def class_student_profile(cid: int, student_id: int, user=Depends(teacher_only)):
+    with get_db() as db:
+        return learning.class_profile(db, cid, user["id"], student_id)
+
+
+@app.get("/api/market")
+def market(
+    days: Literal["7", "30", "90"] = "30",
+    city: str = "",
+    recruitment: Literal["", "internship", "graduate"] = "",
+    _=Depends(current_user),
+):
+    if len(city) > 40:
+        raise HTTPException(422, "城市名称最多 40 字")
+    with get_db() as db:
+        return public_market(db, days=int(days), city=city.strip(), recruitment=recruitment)
+
+
+@app.get("/api/classes/{cid}/market")
+def class_market(cid: int, user=Depends(teacher_only)):
+    with get_db() as db:
+        if not db.execute("SELECT 1 FROM classes WHERE id=? AND owner=?", (cid, user["id"])).fetchone():
+            raise HTTPException(404, "班级不存在")
+        return public_market(db)
+
+
 @app.put("/api/classes/{cid}/notes/{sid}")
 def guidance(cid: int, sid: int, data: learning.Comment, user=Depends(teacher_only)):
     with get_db() as db:
@@ -1470,14 +1543,25 @@ class Teaching(BaseModel):
 
 @app.post("/api/classes/{cid}/advice")
 async def advice(cid: int, user=Depends(teacher_only)):
-    data = classroom(cid, user)
+    with get_db() as db:
+        data = learning.classroom(db, cid, user["id"])
+        demand = public_market(db)
     if not data["gaps"]:
         raise HTTPException(422, "尚无可分析的目标岗位差距")
+    priority = max(data["gaps"], key=lambda item: (item["below"], item["unknown"]))
+    if not priority["missing"]:
+        raise HTTPException(422, "暂未发现需要补充的目标技能")
+    resource_prompt = (
+        "根据匿名班级目标技能差距和公开招聘样本，给出教学重点、分组练习、可用材料和验收标准。"
+        "低于目标是技能差距，未自评需要先核实。只有样本量大于零时才可引用招聘占比。"
+        "说明引用的统计周期与样本量，禁止根据岗位发布量判断市场紧缺或饱和，不编造材料地址。"
+        "只返回 {advice:中文字符串}，350字以内。"
+    )
     return await _ask(
         Teaching,
-        "根据匿名班级岗位差距统计，给出下节课的主题、一个分组练习和验收标准。未自评不代表不会。只返回 {advice:中文字符串}，200字以内。",
-        {"gaps": data["gaps"]},
-        {"advice": "演示模式。围绕" + data["gaps"][0]["name"] + "安排一次分组实践，互评成果并记录复现步骤。"},
+        resource_prompt,
+        {"gaps": data["gaps"], "market": {"sample_count": demand["sample_count"], "period": demand["period"], "skills": demand["skills"]}},
+        {"advice": "围绕" + priority["name"] + "安排分组实践。未自评的学生先完成短测，其余学生使用课程样例数据完成基础任务。按结果正确性和复现步骤验收。"},
     )
 
 
