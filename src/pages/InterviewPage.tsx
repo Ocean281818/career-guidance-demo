@@ -278,7 +278,6 @@ export function InterviewPage() {
             <div className="entry-title"><span className="tile"><Icon name="phone" size={22}/></span>
             <h3>语音面试</h3></div>
             <p>可随时插话，停顿后自动提交。</p>
-            <div className="pause-row"><PauseSelect pause={pause} onChange={setPause} disabled={!!busy}/><span>后自动提交</span></div>
             <button className="primary-button" disabled={!!busy||incompatible} onClick={()=>start(true)}>
               <Icon name="phone"/>{busy==='microphone'?'等待麦克风授权…':busy==='dial'?'正在准备第一题…':'直接拨打语音'}
             </button>
@@ -292,8 +291,11 @@ export function InterviewPage() {
             </button>
           </div>
         </div>
-        <div className="entry-note"><span><Icon name="lock" size={15}/> 语音由豆包处理，本站保存文字记录，不保存录音。</span>
-        {!!busy&&<button className="text-button" onClick={cancelStart}>取消准备</button>}</div>
+        <div className="entry-preferences">
+          <div className="pause-row"><PauseSelect pause={pause} onChange={setPause} disabled={!!busy}/><span>后自动提交语音回答</span></div>
+          <div className="entry-note"><span><Icon name="lock" size={15}/> 语音由豆包处理，本站保存文字记录，不保存录音。</span>
+          {!!busy&&<button className="text-button" onClick={cancelStart}>取消准备</button>}</div>
+        </div>
         <RequestError message={startError} />
       </section>}
       {!selected&&recent&&!historyOpen&&<button className="panel continue-session" disabled={!!busy} onClick={()=>selectHistory(recent)}>

@@ -52,11 +52,7 @@ export function DashboardPage({ user }: { user: ApiUser }) {
     <RequestError message={error} retry={() => { setError(''); setAttempt(attempt + 1) }} />
     {!overview && !error && <PageState title="正在读取你的进度" loading />}
     {overview && <>
-      <Target compact/>{nextStep&&<section className="panel dashboard-next pixel-card" aria-label="下一步">
-        <span className={'tile '+nextStep.icon}><Icon name={nextStep.icon} size={23}/></span>
-        <div><p className="eyebrow">下一步</p><h2>{nextStep.title}</h2><p className="muted">{nextStep.text}</p></div>
-        <Link className="primary-button" to={nextStep.to}>{nextStep.label}<Icon name="arrow"/></Link>
-      </section>}<NextSteps/><h2 className="pixel-section-title">求职进度</h2>
+      <h2 className="pixel-section-title">求职进度</h2>
       <section className="stats-grid" aria-label="求职进度">
         {[
           {to:'profile', icon:'user', label:'已记录技能', count:overview.skills, unit:'项', action:'编辑资料'},
@@ -68,6 +64,13 @@ export function DashboardPage({ user }: { user: ApiUser }) {
           <span className="stat-action">{item.action}<Icon name="next" size={14} /></span>
         </Link>)}
       </section>
+      <Target compact/>
+      {nextStep&&<section className="panel dashboard-next pixel-card" aria-label="下一步">
+        <span className={'tile '+nextStep.icon}><Icon name={nextStep.icon} size={23}/></span>
+        <div><p className="eyebrow">下一步</p><h2>{nextStep.title}</h2><p className="muted">{nextStep.text}</p></div>
+        <Link className="primary-button" to={nextStep.to}>{nextStep.label}<Icon name="arrow"/></Link>
+      </section>}
+      <NextSteps/>
       {!!recent.length && <>
         <h2 className="pixel-section-title">最近使用</h2>
         <section className="panel recent pixel-card">

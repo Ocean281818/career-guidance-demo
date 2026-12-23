@@ -107,8 +107,11 @@ export function Classroom({ teacher = false }: { teacher?: boolean }) {
   }, [])
   return (
     <div className={teacher ? 'page learning' : 'learning'}>
+      {teacher && <header className="page-header">
+        <div><h1>班级学情</h1><p className="muted">查看班级进度、能力画像和技能差距。</p></div>
+      </header>}
       <section className="panel">
-        <h2>{teacher ? '班级学情' : '我的班级'}</h2>
+        <h2 className="section-title">{teacher ? '班级管理' : '我的班级'}</h2>
         <p className="muted">
           {teacher
             ? '将班级码分享给学生。只有主动加入的学生会出现在这里。'

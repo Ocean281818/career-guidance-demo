@@ -1,3 +1,5 @@
+@import './workspace-layout.css';
+
 /* Shared controls, including the pages outside the signed-in shell. */
 .pixel-theme {
   --ink: #223f5c;
