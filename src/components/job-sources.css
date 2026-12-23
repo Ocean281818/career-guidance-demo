@@ -1,6 +1,21 @@
 .jobs-sources-link { min-height: 44px; padding-inline: 12px; }
 .source-kicker { color: #505597; font-size: 13px; font-weight: 650; margin-bottom: 4px; }
 .sources-panels { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-bottom: 16px; }
+.source-directory { min-width: 0; }
+.source-directory-header { align-items: flex-start; gap: 16px; }
+.source-counts { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; color: #45518e; font-size: 12px; white-space: nowrap; }
+.source-counts span { padding: 6px 9px; border-radius: 999px; background: #f0f3ff; }
+.source-directory-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 14px; }
+.source-card { min-width: 0; padding: 13px; border: 1px solid var(--line); border-radius: 14px; background: #fbfcff; }
+.source-card-auto { background: linear-gradient(135deg, #f8fbff, #f5f4ff); }
+.source-card-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+.source-card-top > div { min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.source-mode { color: #59677d; font-size: 12px; }
+.source-card-detail, .source-card-retry { margin: 9px 0 0; font-size: 12px; line-height: 1.5; }
+.source-card-retry { color: #8b5605; }
+.source-card-link-button { display: inline-flex; margin-top: 10px; min-height: 30px; align-items: center; }
+.source-guide { display: grid; gap: 12px; margin-top: 14px; line-height: 1.65; }
+.source-guide p { margin: 0; }
 .source-status { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 8px 18px; margin-top: 12px; }
 .source-status p { margin-block: 2px; }
 .source-chip { background: #edf0fc; color: #424789; border-radius: 9px; padding: 4px 8px; width: max-content; max-width: 100%; font-size: 12px; }
@@ -19,6 +34,8 @@
 .source-out a { min-height: 44px; white-space: normal; }
 @media (max-width: 650px) {
   .sources-panels { grid-template-columns: minmax(0, 1fr); }
+  .source-directory-grid { grid-template-columns: minmax(0, 1fr); }
+  .source-counts { justify-content: flex-start; white-space: normal; }
   .source-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .source-filters label:first-child { grid-column: 1 / -1; }
   .source-list li { grid-template-columns: minmax(0, 1fr); }

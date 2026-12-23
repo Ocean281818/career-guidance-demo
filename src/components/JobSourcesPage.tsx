@@ -15,6 +15,7 @@ type Source = {
   next_retry_at?: string | null
   status: string
   cached_jobs: number
+  market_eligible?: boolean
 }
 type FeedJob = {
   id: string
@@ -41,6 +42,11 @@ const stateLabels: Record<string, string> = {
   partial: '部分查询已更新',
   rate_limited: '请求受限，稍后重试',
   unavailable: '来源暂不可用',
+  link_only: '原站入口',
+}
+
+const modeLabels: Record<string, string> = {
+  automatic: '自动同步',
   link_only: '原站入口',
 }
 
@@ -97,6 +103,8 @@ export function JobSourcesPage() {
   const cities = [...new Set(feed?.jobs.map(job => job.location).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'zh'))
   const term = keyword.trim().toLowerCase()
   const sourceNames = [...new Set(feed?.jobs.flatMap(job => [job.source_name, ...(job.references ?? []).map(ref => ref.source_name)]))]
+  const automaticSources = feed?.sources.filter(source => source.mode === 'automatic') ?? []
+  const linkSources = feed?.sources.filter(source => source.mode === 'link_only') ?? []
   const jobs = feed?.jobs.filter(job =>
     (showExpired || job.status !== 'expired') && (!city || job.location === city) &&
     (!sourceId || job.source_name === sourceId || job.references?.some(ref => ref.source_name === sourceId)) &&
@@ -118,20 +126,29 @@ export function JobSourcesPage() {
     {!feed && !error && <PageState title="正在读取招聘渠道" loading />}
     {feed && <>
       <div className="sources-panels">
-        <section className="panel">
-          <h2 className="section-title">可查询的来源</h2>
-          {feed.sources.filter(source => source.status !== 'link_only').map(source => <div key={source.id} className="source-status">
-            <div><strong>{source.name}</strong><p className="muted">最近成功 · {timeText(source.last_success_at)}</p>
-              {source.next_retry_at && <p className="muted">预计重试 · {timeText(source.next_retry_at)}</p>}
-            </div>
-            <span className="source-chip">{stateLabels[source.status] || source.status}</span>
-          </div>)}
+        <section className="panel source-directory">
+          <div className="panel-header source-directory-header">
+            <div><h2 className="section-title">来源总览</h2><p className="muted">已接入 {feed.sources.length} 个国内招聘渠道，自动同步与原站入口分开标注。</p></div>
+            <div className="source-counts"><span>{automaticSources.length} 个自动同步</span><span>{linkSources.length} 个原站入口</span></div>
+          </div>
+          <div className="source-directory-grid">
+            {feed.sources.map(source => <article key={source.id} className={'source-card ' + (source.mode === 'automatic' ? 'source-card-auto' : 'source-card-link')}>
+              <div className="source-card-top"><div><strong>{source.name}</strong><span className="source-mode">{modeLabels[source.mode] || source.mode}</span></div>
+                <span className="source-chip">{stateLabels[source.status] || source.status}</span></div>
+              {source.mode === 'automatic' ? <>
+                <p className="muted source-card-detail">缓存 {source.cached_jobs} 条 · 最近成功 {timeText(source.last_success_at)}</p>
+                {source.next_retry_at && <p className="source-card-retry">预计重试 · {timeText(source.next_retry_at)}</p>}
+              </> : <p className="muted source-card-detail">打开平台后搜索岗位，投递前请以原站状态为准。</p>}
+              <a className="text-button source-card-link-button" href={webUrl(source.url)} target="_blank" rel="noreferrer">{source.mode === 'automatic' ? '打开来源 ↗' : '前往平台 ↗'}</a>
+            </article>)}
+          </div>
         </section>
         <section className="panel">
-          <h2 className="section-title">前往招聘平台</h2>
-          <div className="source-links">
-            {feed.sources.map(source => ({ ...source, href: webUrl(source.url) })).filter(source => source.href && source.status === 'link_only').map(source =>
-              <a key={source.id} className="secondary-button" href={source.href} target="_blank" rel="noreferrer">{source.name} ↗</a>)}
+          <h2 className="section-title">使用说明</h2>
+          <div className="source-guide">
+            <p><strong>自动同步</strong>来源会把公开岗位线索带入下方列表，并保留原文链接。</p>
+            <p><strong>原站入口</strong>用于需要登录、授权或受平台规则限制的招聘网站。我们不绕过登录和反爬。</p>
+            <p className="muted">岗位状态、薪资和截止日期请以招聘平台原文为准。</p>
           </div>
         </section>
       </div>
