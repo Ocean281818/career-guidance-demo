@@ -68,7 +68,7 @@ function emit(target: ParticleTarget) {
   }
 
   document.body.appendChild(burst)
-  window.setTimeout(() => burst.remove(), 820)
+  window.setTimeout(() => burst.remove(), 700)
 }
 
 export function installPixelParticles() {
