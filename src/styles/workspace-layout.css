@@ -299,3 +299,72 @@ html:has(.app-shell) { scrollbar-width: thin; }
     padding-block: 6px;
   }
 }
+
+/* Give the career-growth workspace a deliberate two-column rhythm on wide
+   screens. The roadmap stays primary while the skill-gap summary balances its
+   right side, instead of leaving a large unused area below the timeline. */
+@media (min-width: 761px) {
+  .pixel-theme .growth-page > .switcher {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    width: min(100%, 760px);
+    margin-inline: auto;
+  }
+
+  .pixel-theme .growth-page > .switcher button { width: 100%; }
+
+  .pixel-theme .growth-page :is(.target, .direction-plan) {
+    display: grid;
+    grid-template-columns: minmax(0, 1.28fr) minmax(280px, .72fr);
+    column-gap: var(--layout-gap);
+    row-gap: var(--layout-section);
+    align-items: start;
+  }
+
+  .pixel-theme .growth-page :is(.target, .direction-plan) > :is(.panel-header, h2, .job-horizon, .year-line) {
+    grid-column: 1 / -1;
+  }
+
+  .pixel-theme .growth-page :is(.target, .direction-plan) > .roadmap-task {
+    grid-column: 1;
+    min-width: 0;
+    margin-top: 0;
+  }
+
+  .pixel-theme .growth-page :is(.target, .direction-plan) > .roadmap-skills {
+    grid-column: 2;
+    align-self: stretch;
+    min-width: 0;
+    margin-top: 0;
+    padding-top: 0;
+    padding-left: var(--layout-pad);
+    border-top: 0;
+    border-left: 2px solid var(--line);
+  }
+
+  .pixel-theme .growth-page :is(.target, .direction-plan) > .roadmap-skills .panel-header {
+    display: block;
+    margin-bottom: var(--layout-gap);
+  }
+
+  .pixel-theme .growth-page :is(.target, .direction-plan) > .roadmap-skills .header-actions {
+    justify-content: flex-start;
+    margin-top: var(--layout-tools-gap);
+  }
+
+  .pixel-theme .growth-page :is(.target, .direction-plan) > .roadmap-skills .roadmap-skill-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 760px) {
+  .pixel-theme .growth-page > .switcher {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .pixel-theme .growth-page :is(.target, .direction-plan) > .roadmap-skills {
+    padding-top: var(--layout-section);
+    border-top: 2px solid var(--line);
+  }
+}
