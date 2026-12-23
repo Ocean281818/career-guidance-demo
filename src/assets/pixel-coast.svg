@@ -1,0 +1,89 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 104" shape-rendering="crispEdges">
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1">
+      <stop stop-color="#a9e3ff"/><stop offset="1" stop-color="#f4fcff"/>
+    </linearGradient>
+    <linearGradient id="bay" x2="0" y2="1">
+      <stop stop-color="#64d8ed"/><stop offset="1" stop-color="#298acc"/>
+    </linearGradient>
+    <pattern id="waves" width="53" height="11" patternUnits="userSpaceOnUse">
+      <path fill="#ceffff" d="M1 1h6v1H1zM8 1h2v1H8zM25 7h10v1H25zM38 4h4v1H38zM13 9h3v1h-3z"/>
+      <path fill="#1368bd" d="M2 5h10v1H2zM43 8h8v1h-8zM20 2h8v1h-8z"/>
+    </pattern>
+    <pattern id="soil" width="12" height="10" patternUnits="userSpaceOnUse">
+      <path fill="#945738" d="M0 0h12v10H0z"/>
+      <path fill="#b67847" d="M0 1h3v2H0zM4 6h4v2H4zM8 4h2v2H8z"/>
+      <path fill="#734434" d="M1 7h2v2H1zM5 2h3v2H5zM10 0h2v2h-2zM9 8h3v2H9z"/>
+    </pattern>
+    <pattern id="sod" width="14" height="10" patternUnits="userSpaceOnUse">
+      <path fill="#448943" d="M0 0h14v5h-3v3H8V6H6V4H3v2H0z"/>
+      <path fill="#82c841" d="M0 0h14v2h-3v2H8V3H4v1H1V2H0z"/>
+      <path fill="#c3eb62" d="M0 0h5v1H0zM8 0h3v1H8z"/>
+    </pattern>
+    <g id="cloud">
+      <path fill="#e0f5ff" d="M0 0v-3h6v-3h4v-4h10v3h5v3h5v2h7v4H0z"/>
+      <path fill="#fff" d="M0 0v-3h6v-3h4v-4h10v3h4v4h5v2h5v1z"/>
+    </g>
+    <g id="tree">
+      <path fill="#653728" d="M-2 0v-15h5V0z"/><path fill="#b8753c" d="M-1-1v-12h2v12z"/>
+      <path fill="#21594a" d="M-10-8v-7h-2v-7h4v-6h14v3h4v7h2v8H7v3h-9v-2z"/>
+      <path fill="#35934e" d="M-10-10v-6h-2v-6h4v-6H5v3h4v6H6v6H1v3z"/>
+      <path fill="#69bb40" d="M-12-18v-4h4v-6H5v3h2v3H1v4h-4v-2h-4v3zM-8-15h4v3h-4zM3-17h3v2H3z"/>
+      <path fill="#b6e957" d="M-8-28H4v2h-8v2h-4zM-12-22h4v2h-4zM0-24h2v2H0z"/>
+      <path fill="#267547" d="M-2-15h3v2h-3zM4-21h3v2H4zM7-14h3v2H7z"/>
+    </g>
+    <g id="flower"><path fill="#377640" d="M0 0v-5h1v3h2v1H1v1z"/><path fill="currentColor" d="M-1-6h3v3h-3z"/><path fill="#ffea89" d="M0-5h1v1H0z"/></g>
+    <path id="gull" fill="#39658d" d="M0 0h3v1h2v1h2V1h2V0h3v1h-2v1H8v1H4V2H2V1H0z"/>
+  </defs>
+  <path fill="url(#sky)" d="M0 0h320v76H0z"/>
+  <path fill="#fff7ca" opacity=".5" d="M182 8h26v26h-26z"/>
+  <path fill="#ffe56a" d="M186 12h18v18h-18z"/><path fill="#fff8a6" d="M186 12h18v2h-16v15h-2z"/>
+  <use href="#cloud" x="138" y="26"/><use href="#cloud" x="211" y="39"/>
+  <use href="#cloud" x="282" y="19"/><use href="#cloud" x="92" y="62"/>
+  <use href="#gull" x="166" y="40"/><use href="#gull" x="180" y="35"/><use href="#gull" x="230" y="16"/>
+  <path fill="#acdfec" d="M0 72h110v-3h16v-3h9v-4h7v-6h6v-5h8v4h8v4h4v5h10v4h18v-5h7v-5h8v-4h5v-7h10v6h7v6h16v-8h22v-6h16v-7h8v-4h9v-6h16v47H0z"/>
+  <path fill="#79c2dd" d="M0 74h98v-2h27v-3h18v-4h13v-4h8v2h6v5h10v3h21v-4h9v-5h5v-4h11v4h9v-4h7v-6h7v-4h6v6h25v-6h10v-4h9v-5h8v-5h13v42H0z"/>
+  <path fill="#499ab4" d="M123 74h19v-2h17v-2h8v2h8v2h40v-5h9v-3h9v-4h9v-4h12v-3h66v21H123z"/>
+  <path fill="url(#bay)" d="M0 74h320v30H0z"/><path fill="url(#waves)" opacity=".48" d="M0 75h320v29H0z"/>
+  <path fill="#e2fffe" d="M0 74h320v1H0zM182 78h21v1h-21zM191 81h17v1h-17zM186 85h10v1h-10zM199 87h6v1h-6zM180 90h23v1h-23zM195 93h15v1h-15zM187 98h9v1h-9z"/>
+  <!-- Sailboat -->
+  <g transform="translate(165 87)">
+    <path fill="#2979af" d="M-16 2h29v2h-29z"/>
+    <path fill="#34496a" d="M-1-23h1V0h-1zM-13-3h25v2H9v2H-9v-2h-4z"/>
+    <path fill="#cf7642" d="M-12-3h23v1H-12z"/>
+    <path fill="#fffef1" d="M-2-21v17h-12v-2h2v-3h2v-2h2v-3h2v-3h2v-4zM1-17h2v3h2v4h2v3h2v3H1z"/>
+    <path fill="#ceeafa" d="M-2-15v11h-6v-2h2v-3h2v-6zM1-9h2v4h4v1H1z"/>
+    <path fill="#fa6743" d="M0-23h6v2H0z"/>
+  </g>
+  <!-- Watch tower and cottage -->
+  <path fill="#36425c" d="M250 68V51h2V31h-3v-4h3V16h-2v-2h3v-3h4V8h3V4h1v4h4v3h4v3h3v2h-2v11h3v4h-3v20h2v17z"/>
+  <path fill="#fa6443" d="M253 14v-2h5V9h6v3h4v2zM253 34h16v8h-16zM251 53h20v8h-20z"/>
+  <path fill="#b73538" d="M262 9h2v3h4v2h-6zM264 34h5v8h-5zM265 53h6v8h-6z"/>
+  <path fill="#fffbe0" d="M253 31h16v3h-16zM253 42h16v10h2v1h-20v-1h2zM251 61h20v7h-20z"/>
+  <path fill="#b0cadb" d="M264 31h5v3h-5zM264 42h5v10h-5zM265 61h6v7h-6z"/>
+  <path fill="#ffbc39" d="M254 18h3v8h-3zM259 18h4v8h-4zM265 18h3v8h-3z"/>
+  <path fill="#fff5a1" d="M254 18h3v5h-3zM259 18h4v5h-4z"/>
+  <path fill="#384663" d="M256 45h3v5h-3zM257 60h5v8h-5z"/>
+  <path fill="#5a3641" d="M270 68V54h3v-3h3v-4h6v-4h4v7h4v3h3v4h-2v11z"/>
+  <path fill="#ef5938" d="M270 56v-2h4v-2h3v-3h9v3h3v2h2v2z"/>
+  <path fill="#ffe5a5" d="M271 57h18v10h-18z"/><path fill="#544156" d="M274 59h3v4h-3zM281 59h5v8h-5z"/>
+  <use href="#tree" transform="translate(241 73) scale(.8)"/>
+  <use href="#tree" x="303" y="64"/>
+  <path fill="url(#soil)" d="M203 104v-9h13V83h12V72h18v-6h39v-3h35v41z"/>
+  <path fill="#563b39" opacity=".62" d="M216 98h12v6h-12zM246 76h9v15h-9zM228 80h6v12h-6zM283 72h37v32h-37z"/>
+  <path fill="url(#sod)" d="M0 0h35v8H0z" transform="translate(246 66)"/>
+  <path fill="url(#sod)" d="M0 0h18v8H0z" transform="translate(228 72)"/>
+  <path fill="url(#sod)" d="M0 0h12v8H0z" transform="translate(216 83)"/>
+  <path fill="url(#sod)" d="M0 0h13v8H0z" transform="translate(203 95)"/>
+  <path fill="url(#sod)" d="M0 0h39v8H0z" transform="translate(281 63)"/>
+  <path fill="#6bae4a" d="M242 104v-9h13v-6h16v-6h16v-6h33v27z"/>
+  <path fill="url(#soil)" d="M241 104v-8h16v-7h15v-6h17v-5h31v26z"/>
+  <use href="#tree" x="286" y="83"/><use href="#tree" transform="translate(316 78) scale(1.42)"/>
+  <path fill="url(#sod)" d="M0 0h16v8H0z" transform="translate(241 96)"/>
+  <path fill="url(#sod)" d="M0 0h15v8H0z" transform="translate(257 89)"/>
+  <path fill="url(#sod)" d="M0 0h17v8H0z" transform="translate(272 83)"/>
+  <path fill="url(#sod)" d="M0 0h31v8H0z" transform="translate(289 78)"/>
+  <use href="#flower" x="262" y="89" color="#ff6659"/><use href="#flower" x="267" y="89" color="#fff"/>
+  <use href="#flower" x="235" y="72" color="#ffe062"/><use href="#flower" x="296" y="78" color="#fa594d"/>
+  <use href="#flower" x="220" y="83" color="#fff"/>
+</svg>

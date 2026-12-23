@@ -42,8 +42,8 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
   }
 
   return (
-    <main className="auth-page">
-      <section className="auth-hero">
+    <main className="auth-page pixel-public-page">
+      <section className="auth-hero pixel-auth-hero">
         <Brand />
         <div className="auth-copy">
           <h1>看见方向，<br /><ShinyText>从这里启航。</ShinyText></h1>
