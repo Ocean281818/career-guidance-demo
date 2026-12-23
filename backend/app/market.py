@@ -73,7 +73,7 @@ def _publication_day(value: str) -> date | None:
         return None
 
 
-def _top(counter: Counter, size: int) -> list[dict]:
+def _top(counter: Counter, size: int | None) -> list[dict]:
     return [
         {"name": name, "count": count}
         for name, count in sorted(counter.items(), key=lambda entry: (-entry[1], entry[0]))[:size]
@@ -163,7 +163,8 @@ def _cached_jobs(db, now: datetime):
 
 
 def public_market(db, *, days: int = 30, city: str = "", recruitment: str = "",
-                  today: date | None = None, include_synced: bool = False) -> dict:
+                  today: date | None = None, include_synced: bool = False,
+                  skill_limit: int | None = 10) -> dict:
     """Count public listings by publication date within the available samples."""
     now = datetime.now(CHINA)
     today = today or now.date()
@@ -304,9 +305,9 @@ def public_market(db, *, days: int = 30, city: str = "", recruitment: str = "",
             for unit, items in sorted(salary_ranges.items())
         ],
         "skills": [
-            {**row, "rate": round(row["count"] / verified_count * 100)} for row in _top(skills, 10)
+            {**row, "rate": round(row["count"] / verified_count * 100)} for row in _top(skills, skill_limit)
         ],
-        "skill_mentions": _top(mentions, 10),
+        "skill_mentions": _top(mentions, skill_limit),
         "cities": _top(cities, 10),
         "city_options": sorted(options),
         "categories": {

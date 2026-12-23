@@ -14,6 +14,7 @@ from .profile_insight import build_profile_insight
 from .privacy import remove_contacts
 from .matching import compare_profile
 from .assessment_bank import PAPERS
+from .teaching import skill_key
 
 
 class Submission(BaseModel):
@@ -61,6 +62,36 @@ class Comment(BaseModel):
     text: str = Field(max_length=600)
 
 
+# A fixed catalog keeps the class rollup useful and prevents free-form private
+# information from entering a teacher's aggregate or a teaching prompt.
+LEARNING_SKILLS = {
+    "专业基础": ("Python", "SQL", "Java", "C/C++", "JavaScript", "Linux", "Git", "Excel"),
+    "技术实践": ("数据分析", "机器学习", "深度学习", "计算机视觉", "大模型应用", "RAG",
+             "模型评测", "前端开发", "后端开发", "接口测试", "Docker", "数据可视化", "隐私与数据合规"),
+    "通用能力": ("项目管理", "团队协作", "问题排查", "技术写作", "英语", "简历撰写", "面试表达"),
+}
+_LEARNING_SKILL_NAMES = frozenset(name for names in LEARNING_SKILLS.values() for name in names)
+MAX_LEARNING_SKILLS = 6
+
+
+class LearningSkills(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    skills: list[str] = Field(max_length=MAX_LEARNING_SKILLS)
+
+
+def save_learning_skills(db, class_id, student, skills):
+    selected = list(dict.fromkeys(skills))
+    if any(name not in _LEARNING_SKILL_NAMES for name in selected):
+        raise HTTPException(422, "请选择列表内的技能")
+    updated = db.execute(
+        "UPDATE members SET learning_skills=? WHERE class_id=? AND student=?",
+        (json.dumps(selected, ensure_ascii=False), class_id, student),
+    )
+    if not updated.rowcount:
+        raise HTTPException(404, "你尚未加入此班级")
+    return selected
+
+
 class ProfileSharing(BaseModel):
     model_config = ConfigDict(str_strip_whitespace=True, extra="forbid")
     enabled: bool
@@ -97,7 +128,7 @@ def classroom(db, class_id, owner):
     if not db.execute("SELECT 1 FROM classes WHERE id=? AND owner=?", (class_id, owner)).fetchone():
         raise HTTPException(404, "班级不存在")
     rows = db.execute(
-        """SELECT u.display_name,m.student,m.note,m.profile_shared,p.skills_json,p.extra_json,
+        """SELECT u.display_name,m.student,m.note,m.profile_shared,m.learning_skills,p.skills_json,p.extra_json,
                   g.state_json,j.title,j.analysis_json
         FROM members m JOIN users u ON m.student=u.id
         LEFT JOIN student_profiles p ON p.user_id=m.student LEFT JOIN growth g ON g.student_id=m.student
@@ -107,21 +138,29 @@ def classroom(db, class_id, owner):
     )
     people = []
     demands, gaps, unknown, levels = Counter(), Counter(), Counter(), Counter()
+    labels: dict[str, str] = {}
     shared = 0
     active_growth = 0
+    interests = Counter()
+    interest_respondents = 0
     for r in rows:
         skills = json.loads(r["skills_json"] or "[]")
         growth = json.loads(r["state_json"] or "{}")
+        chosen = _LEARNING_SKILL_NAMES.intersection(json.loads(r["learning_skills"]))
+        if chosen:
+            interest_respondents += 1
+            interests.update(chosen)
         target = r["title"] or json.loads(r["extra_json"] or "{}").get("target") or growth.get("direction", "")
         required = json.loads(r["analysis_json"] or "{}")
         breakdown = compare_profile(required, {"skills": skills}).get("breakdown", [])
         for row in breakdown:
-            name = row["skill"]
-            demands[name] += 1
+            key = skill_key(row["skill"])
+            labels.setdefault(key, remove_contacts(row["skill"]))
+            demands[key] += 1
             if row["level"] <= 0:
-                unknown[name] += 1
+                unknown[key] += 1
             elif row["level"] < row["target"]:
-                gaps[name] += 1
+                gaps[key] += 1
         for skill in skills:
             levels[skill["level"]] += 1
         people.append(
@@ -149,11 +188,18 @@ def classroom(db, class_id, owner):
     return dict(
         students=people,
         gaps=[
-            dict(name=remove_contacts(name), missing=gaps[name] + unknown[name], total=demands[name],
-                 below=gaps[name], unknown=unknown[name], meets=demands[name] - gaps[name] - unknown[name])
-            for name in sorted(demands, key=lambda name: (-(gaps[name] + unknown[name]), -demands[name], name))[:8]
+            dict(name=labels[key], missing=gaps[key] + unknown[key], total=demands[key],
+                 below=gaps[key], unknown=unknown[key], meets=demands[key] - gaps[key] - unknown[key])
+            for key in sorted(demands, key=lambda name: (-(gaps[name] + unknown[name]), -demands[name], name))[:8]
         ],
         targets=Counter(p["target"] for p in people if p["target"]),
+        learning_interests={
+            "respondents": interest_respondents,
+            "skills": [
+                {"name": name, "count": count}
+                for name, count in sorted(interests.items(), key=lambda entry: (-entry[1], entry[0]))
+            ],
+        },
         insights={
             "shared": shared,
             "assessed": assessed,
