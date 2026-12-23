@@ -26,12 +26,12 @@ from .ai import AIError, ai_service, _context
 from .config import settings, validate_production_settings
 from .db import database_path, get_db, init_db
 from .job_feeds import job_feed_status, refresh_job_feeds
-from .matching import compare_profile, explicit_time_requirements
+from .matching import compare_profile, explain_student_match, explicit_time_requirements
 from .market import public_market
 from .teaching import skill_comparison
 from .pdf import ResumeOverflow, render_resume_pdf
 from .privacy import remove_contacts
-from .profile_insight import build_profile_insight
+from .profile_insight import build_profile_insight, prioritize_profile_actions
 from .schemas import (
     Extra, DownloadRequest, InterviewCreate, InterviewQuestion, InterviewReport, InterviewTurn,
     InviteGenerate, JobAnalysis, JobCreate, LoginRequest, ProfileUpdate, RegisterRequest,
@@ -471,6 +471,13 @@ def profile_insight(user: dict[str, Any] = Depends(student_only)):
         return build_profile_insight(db, user["id"])
 
 
+@app.post("/api/profile/insight/priorities")
+async def profile_insight_priorities(user: dict[str, Any] = Depends(student_only)):
+    with get_db() as db:
+        insight = build_profile_insight(db, user["id"])
+    return await prioritize_profile_actions(insight["actions"])
+
+
 class CareerPosterRequest(BaseModel):
     direction: str = Field(default="", max_length=60)
     style: Literal["ocean", "city", "minimal"] = "ocean"
@@ -525,15 +532,7 @@ def update_profile(request: ProfileUpdate, user: dict[str, Any] = Depends(studen
 def match_job(job_id: int, user: dict[str, Any] = Depends(student_only)) -> dict[str, Any]:
     with get_db() as db:
         job = _job(db, job_id)
-        profile=_profile(db,user["id"])
-        result = compare_profile(job["analysis"],profile)
-        extra=profile["extra"]
-        result["preferences"]=[]
-        for label,key,field in (("城市","city","location"),("方向","target","title"),("兴趣","interests","description")):
-            values=[v.strip() for v in re.split(r"[、，,;/；]",extra.get(key,"")) if v.strip()]
-            if values and job[field]:
-                hit=any(v.casefold() in job[field].casefold() for v in values)
-                result["preferences"].append(label+("关键词一致" if hit else "需核对"))
+        result = explain_student_match(job, _profile(db, user["id"]))
         _activity(db, user["id"], "match_job", job_id=job_id)
     return result
 

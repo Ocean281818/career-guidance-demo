@@ -111,18 +111,27 @@ def compare_profile(analysis: dict[str, Any], profile: dict[str, Any]) -> dict[s
     preferred = analysis.get("preferred_skills", [])
     bonus = [s for s in preferred if levels.get(_skill_key(s), 0) >= 2]
     score = None
+    score_parts = []
     if required:
         core = sum(min(1, r["level"] / r["target"]) for r in breakdown) / len(required)
         project = sum(r["project"] for r in breakdown) / len(required)
         practice = sum(r["experience"] for r in breakdown) / len(required)
-        score = round(
-            (60 if preferred else 70) * core
-            + 20 * project
-            + 10 * practice
-            + 10 * len(bonus) / max(1, len(preferred))
-        )
+        core_weight = 60 if preferred else 70
+        factors = [
+            ("required", core_weight, core_weight * core),
+            ("projects", 20, 20 * project),
+            ("experience", 10, 10 * practice),
+        ]
+        if preferred:
+            factors.append(("preferred", 10, 10 * len(bonus) / len(preferred)))
+        score = round(sum(points for _, _, points in factors))
+        score_parts = [
+            {"key": key, "maximum": maximum, "points": round(points, 1)}
+            for key, maximum, points in factors
+        ]
 
     reasons = []
+    time_checks = []
     if not analysis:
         return {
             "score": None,
@@ -147,14 +156,19 @@ def compare_profile(analysis: dict[str, Any], profile: dict[str, Any]) -> dict[s
             continue
         available_time = availability.get(student_key)
         if type(available_time) is not int or available_time <= 0:
+            available_time = None
+            status = "unknown"
             if time_status != "ineligible":
                 time_status = "unknown"
             reasons.append(f"{units}要求至少为 {required_time}，学生尚未填写。")
         elif available_time < required_time:
+            status = "ineligible"
             time_status = "ineligible"
             reasons.append(f"{units}要求至少为 {required_time}，当前可实习 {available_time}。")
         else:
+            status = "eligible"
             reasons.append(f"{units}要求至少为 {required_time}，当前可实习 {available_time}，已满足。")
+        time_checks.append({"key": job_key, "required": required_time, "available": available_time, "status": status})
     if not reasons:
         time_status = "unspecified"
         reasons.append("企业未明确最低实习时间，请与招聘方确认。")
@@ -180,6 +194,8 @@ def compare_profile(analysis: dict[str, Any], profile: dict[str, Any]) -> dict[s
         "has_profile": bool(levels or projects.strip() or experience.strip()),
         "unreported": unreported,
         "score": score,
+        "score_parts": score_parts,
+        "time_checks": time_checks,
         "breakdown": breakdown,
         "bonus": bonus,
         "matched_skills": matched,
@@ -192,3 +208,42 @@ def compare_profile(analysis: dict[str, Any], profile: dict[str, Any]) -> dict[s
         "time_reasons": reasons,
         "learning_suggestion": suggestion,
     }
+
+
+def explain_student_match(job: dict[str, Any], profile: dict[str, Any]) -> dict[str, Any]:
+    """Add private preference and manual-review signals without changing eligibility."""
+    analysis = job.get("analysis") or {}
+    result = compare_profile(analysis, profile)
+    extra = profile.get("extra") or {}
+    preferences = []
+    for key, field in (("city", "location"), ("target", "title"), ("interests", "description")):
+        configured = extra.get(key) or ""
+        terms = [_skill_key(term) for term in re.split(r"[、，,;/；]", configured) if term.strip()]
+        text = _skill_key(job.get(field) or "")
+        status = (
+            "not_set" if not terms else "not_available" if not text else
+            "keyword_match" if any(term in text for term in terms) else "review"
+        )
+        preferences.append({"key": key, "status": status})
+    breakdown = result.get("breakdown", [])
+    result["skill_counts"] = {
+        "met": len(result["matched_skills"]),
+        "below": sum(0 < row["level"] < row["target"] for row in breakdown),
+        "unreported": sum(row["level"] == 0 for row in breakdown),
+        "project_mentions": sum(row["project"] for row in breakdown),
+        "experience_mentions": sum(row["experience"] for row in breakdown),
+    }
+    result["preference_checks"] = preferences
+    result["qualification_checks"] = [
+        {
+            "key": "education",
+            "requirement": analysis.get("education") or "",
+            "has_material": any((extra.get("school"), profile.get("major"), profile.get("grade"))),
+        },
+        {
+            "key": "experience",
+            "requirement": analysis.get("experience") or "",
+            "has_material": bool(profile.get("projects") or any(extra.get(key) for key in ("internships", "awards", "portfolio"))),
+        },
+    ]
+    return result

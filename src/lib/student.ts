@@ -16,6 +16,14 @@ export type Profile = {
 
 export type InsightDimension = { key: string; label: string; score: number | null; evidence: string[]; scale: string }
 
+export type ProfileAction = {
+  id: string
+  title: string
+  detail: string
+  evidence: string
+  target: 'profile' | 'growth' | 'assessment' | 'jobs'
+}
+
 export type ProfileInsight = {
   display_name: string
   generated_at: string
@@ -31,14 +39,28 @@ export type ProfileInsight = {
   } | null
   dimensions: InsightDimension[]
   skills: Skill[]
-  assessments: Array<{ topic: string; score: number; total: number; updated: string }>
+  assessments: Array<{ topic: string; paper?: 'foundation' | 'application'; score: number; total: number; updated: string }>
   projects?: { name: string; detail: string }[]
   growth: { weeks: number; milestones: number; direction: string }
   suggestions: string[]
+  actions?: ProfileAction[]
+  evidence_overview?: {
+    self_rated: number
+    self_rated_independent: number
+    foundation_topics: number
+    application_topics: number
+    project_count: number
+  }
 }
 
 export type Match = {
-  has_profile?:boolean; preferences?:string[];unreported?:string[]
+  has_profile?: boolean
+  unreported?: string[]
+  score_parts?: { key: 'required' | 'projects' | 'experience' | 'preferred'; maximum: number; points: number }[]
+  skill_counts?: { met: number; below: number; unreported: number; project_mentions: number; experience_mentions: number }
+  time_checks?: { key: 'days_per_week' | 'minimum_months'; required: number; available: number | null; status: 'unknown' | 'ineligible' | 'eligible' }[]
+  preference_checks?: { key: 'city' | 'target' | 'interests'; status: 'not_set' | 'not_available' | 'keyword_match' | 'review' }[]
+  qualification_checks?: { key: 'education' | 'experience'; requirement: string; has_material: boolean }[]
   score: number | null
   matched_skills: string[]
   missing_skills: string[]

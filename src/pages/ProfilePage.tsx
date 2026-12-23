@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 import { PageState, RequestError } from '../components/PageState'
 import { Icon } from '../components/Icon'
 import { InsightPanel } from '../components/InsightPanel'
@@ -15,6 +15,18 @@ export function ProfilePage() {
   const [insight, setInsight] = useState<ProfileInsight>()
   const [insightError, setInsightError] = useState('')
   const [insightVersion, refreshInsight] = useState(0)
+  const { hash } = useLocation()
+  const ready = Boolean(profile && (insight || insightError))
+
+  useEffect(() => {
+    if (hash !== '#profile-form' || !ready) return
+    const frame = requestAnimationFrame(() => {
+      const form = document.getElementById('profile-form')
+      form?.scrollIntoView({block: 'start'})
+      form?.focus({preventScroll: true})
+    })
+    return () => cancelAnimationFrame(frame)
+  }, [hash, ready])
 
   useEffect(() => {
     let active = true
@@ -76,6 +88,7 @@ export function ProfilePage() {
     <header className="page-header">
       <div><h1>个人资料</h1><p className="muted">岗位匹配和简历生成会使用这里填写的经历与技能。</p></div>
       <div className="header-actions">
+        <a className="secondary-button" href="#profile-form">编辑资料</a>
         <Link className="secondary-button" to="/app/jobs" onClick={event=>{if(dirty&&!window.confirm('个人资料尚未保存，确定离开？'))event.preventDefault()}}>查看岗位 <Icon name="arrow" /></Link>
         <button className="primary-button" type="submit" form="profile-form" disabled={busy}>{busy?'正在保存…':dirty?'保存修改':'保存资料'}</button>
       </div>
@@ -84,7 +97,7 @@ export function ProfilePage() {
       {insightError && <RequestError message={insightError} retry={() => refreshInsight(version => version + 1)} />}
       {insight ? <InsightPanel insight={insight} /> : !insightError && <p className="muted" role="status">正在读取能力画像…</p>}
     </div>
-    <form id="profile-form" onSubmit={submit}>
+    <form id="profile-form" onSubmit={submit} tabIndex={-1} aria-label="编辑个人资料">
       <fieldset className="form-stack unstyled-fieldset" disabled={busy}>
         <section className="panel"><h2 className="section-title">基本资料</h2>
           <div className="form-grid">

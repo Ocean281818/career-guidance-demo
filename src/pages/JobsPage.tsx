@@ -2,12 +2,12 @@ import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from 're
 import { Link, useLocation, useNavigate, useOutletContext, useSearchParams } from 'react-router-dom'
 import { Icon } from '../components/Icon'
 import { PageState, RequestError } from '../components/PageState'
+import { JobMatchPanel } from '../components/JobMatchPanel'
 import { companyName, earlyCareer, jobKind, jobTitle, kindLabels, orderJobs, verificationLabel, verificationStatus } from '../lib/jobDisplay'
 import { analyzeJob, apiFetch, type ApiUser } from '../lib/api'
-import { errorMessage, getMatch, listStudentJobs, submitJob, skillLevels, type Match, type StudentJob } from '../lib/student'
+import { errorMessage, getMatch, listStudentJobs, submitJob, type Match, type StudentJob } from '../lib/student'
 
 const emptyJob = { title: '', company: '', location: '', description: '', source_url: '',salary:'',deadline:'' }
-const timeStatus = { unspecified: '企业未明确', eligible: '时间符合', ineligible: '时间不符合', unknown: '时间待确认' }
 const isCompact = () => window.matchMedia('(max-width: 760px)').matches
 const filterNames = ['q', 'kind', 'city', 'verification'] as const
 
@@ -278,7 +278,7 @@ export function JobsPage() {
             </div>
             {match?.score != null && !match.has_profile&&<span className="round-pill">待自评</span>}
             {match?.score != null && match.has_profile && <div className="detail-match">
-              <strong>{match.score}%</strong><progress aria-label="岗位匹配度" max={100} value={match.score} />岗位匹配度
+              <strong>{match.score}%</strong><progress aria-label="岗位匹配度" max={100} value={match.score} />匹配度参考
             </div>}
           </div>
           <div className="detail-meta">
@@ -326,6 +326,8 @@ export function JobsPage() {
           </div>
           {compare&&(compare.id===selected.id?<p className="notice">已选中此岗位，请在列表选择另一份岗位进行对比。</p>:<div className="job-compare">{[compare,selected].map(j=><div key={j.id}><strong>{jobTitle(j)}</strong><p>{companyName(j)} · {j.location}</p><p>{j.salary||'薪资未披露'}</p><p>每周 {j.analysis.days_per_week||'—'} 天 · {j.analysis.minimum_months||'—'} 个月</p><p>{j.analysis.required_skills?.join('、')}</p></div>)}</div>)}
           {notice&&<p role="status">{notice}</p>}
+          {available && match && <JobMatchPanel key={selected.id} match={match} />}
+          {available && user.role === 'student' && !match && !matchError && <p className="muted" role="status">正在计算匹配结果…</p>}
           {label==='public'&&<p className="muted">公开资料摘要，技能为学习参考。招聘进度和具体要求以企业原页面为准。</p>}
           {selected.analysis?.responsibilities && !details?.includes(selected.analysis.responsibilities) && <><h3>核心职责</h3><p>{selected.analysis.responsibilities}</p></>}
           <h3>岗位描述</h3>
@@ -345,23 +347,7 @@ export function JobsPage() {
               </span>)}
             </div> : <p className="muted">未提取到必备技能。</p>}
             {!!selected.analysis.preferred_skills?.length && <p className="muted">加分项 {selected.analysis.preferred_skills.join('、')}</p>}
-            {match && <section className="match-result">
-              <div className="panel-header"><h3><Icon name="spark" />匹配分析</h3><span className={match.time_status}>{timeStatus[match.time_status]}</span></div>
-              {!match.has_profile&&<p>填写技能或项目经历后，即可查看匹配度。</p>}
-              {!!match.preferences?.length&&<p>个人偏好 · {match.preferences.join('、')}（仅本人可见，不计入技能分）</p>}
-              {match.time_reasons.map(reason => <p key={reason}>{reason}</p>)}
-              {!!match.missing_skills.length && <p>待提升或未自评 · {match.missing_skills.join('、')}</p>}
-              <p>{match.learning_suggestion}</p>
-              {!!match.breakdown?.length && <details className="explain"><summary>能力差距与评分依据</summary>
-                <p>必备技能按掌握程度计 {selected.analysis.preferred_skills?.length ? 60 : 70}%，项目关键词计 20%，实习、竞赛或作品关键词计 10%{selected.analysis.preferred_skills?.length ? '，加分项计 10%' : ''}。时间单独判断。关键词只作参考，未自评的技能暂不计掌握分。</p>
-                {match.breakdown.map(row=><div key={row.skill} className="skill-meter"><strong>{row.skill}</strong>
-                  <progress max={row.target} value={Math.min(row.level,row.target)}/>
-                  <span>{skillLevels[row.level-1]||'未填写'} → {skillLevels[row.target-1]}{row.explicit?'':'（参考）'}{row.project?' · 项目相关':''}{row.experience?' · 实践相关':''}</span></div>)}
-                {!!match.bonus?.length && <p>加分技能 · {match.bonus.join('、')}</p>}
-              </details>}
-              <Link className="text-button" to="/app/profile">更新技能和实习时间 <Icon name="arrow" size={16}/></Link>
-            </section>}
-            {user.role === 'student' && !match && !matchError && <p className="muted" role="status">正在计算匹配结果…</p>}
+
           </>}
           <div className="header-actions wrapping-actions">
             {user.role==='admin'&&<button className="secondary-button" disabled={busy} onClick={()=>run(async()=>{
