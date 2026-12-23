@@ -122,7 +122,6 @@ export function JobSourcesPage() {
   function showSource(name: string) {
     search('')
     setCity('')
-    setShowExpired(false)
     selectSource(name)
     setVisible(pageSize)
     const results = document.getElementById('synced-leads')
