@@ -14,8 +14,8 @@ export function ShinyText({ children }: { children: string }) {
         if (!active) return
         const app = vue.createApp(component.default, {
           text: children,
-          color: '#e2f5ff',
-          shineColor: '#ffffff',
+          color: '#135993',
+          shineColor: '#23729c',
           trigger: 'view',
           speed: 2.8,
           glow: 0,

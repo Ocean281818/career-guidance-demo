@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { apiFetch } from '../lib/api'
 import { errorMessage } from '../lib/student'
 import { PageState, RequestError } from './PageState'
+import { Icon } from './Icon'
 import './market.css'
 
 type Count = { name: string; count: number }
@@ -124,9 +125,9 @@ export function MarketInsights() {
           <div><h2>岗位样本</h2><p className="muted">{data.period.from} 至 {data.period.through} · 北京时间</p></div>
         </div>
         <dl className="market-metrics">
-          <div><dt>去重岗位</dt><dd>{number.format(data.sample_count)}</dd></div>
-          <div><dt>实习 / 校招</dt><dd>{data.categories.internship} / {data.categories.graduate}</dd></div>
-          <div><dt>薪资可比较</dt><dd>{data.salary_disclosure_rate === null ? '—' : data.salary_disclosure_rate + '%'}</dd></div>
+          <div><dt><Icon name="jobs" size={16} />去重岗位</dt><dd>{number.format(data.sample_count)}</dd></div>
+          <div><dt><Icon name="teacher" size={16} />实习 / 校招</dt><dd>{data.categories.internship} / {data.categories.graduate}</dd></div>
+          <div><dt><Icon name="market" size={16} />薪资可比较</dt><dd>{data.salary_disclosure_rate === null ? '—' : data.salary_disclosure_rate + '%'}</dd></div>
         </dl>
         <div className="market-coverage" aria-label="样本组成">
           <span>站内已核验 {data.sample_count - data.synced_count} 条</span>

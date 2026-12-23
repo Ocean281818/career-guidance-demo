@@ -26,7 +26,7 @@ function Radar({ dimensions, active }: { dimensions: InsightDimension[]; active:
       return <g key={item.key}>
         <line x1="114" y1="112" x2={x} y2={y} className={item.key === active ? 'radar-axis active' : 'radar-axis'} />
         <text x={tx} y={ty} textAnchor="middle" dominantBaseline="middle">{i + 1}</text>
-        {value && <circle cx={value[0]} cy={value[1]} r={item.key === active ? 6 : 4} />}
+        {value && <rect x={value[0] - 4} y={value[1] - 4} width="8" height="8" className={item.key === active ? 'radar-point active' : 'radar-point'} />}
       </g>
     })}
     {values.every(Boolean) && <polygon className="radar-shape" points={values.map(value => value!.join(',')).join(' ')} />}
