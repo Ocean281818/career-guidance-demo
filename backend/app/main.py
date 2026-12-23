@@ -474,15 +474,25 @@ class CareerPosterRequest(BaseModel):
     style: Literal["ocean", "city", "minimal"] = "ocean"
 
 
+def _poster_direction(student_id: int) -> str:
+    with get_db() as db:
+        row = db.execute("SELECT state_json FROM growth WHERE student_id=?", (student_id,)).fetchone()
+    return json.loads(row[0]).get("direction", "") if row else ""
+
+
+@app.get("/api/profile/poster")
+def profile_saved_poster(style: Literal["ocean", "city", "minimal"] = "ocean", user=Depends(student_only)):
+    from .poster import saved_poster
+
+    return saved_poster(user["id"], _poster_direction(user["id"]), style)
+
+
 @app.post("/api/profile/poster")
 async def profile_poster(request: CareerPosterRequest, user=Depends(student_only)):
     from .poster import generate_poster
 
-    # Prefer the student's saved route. The poster module further reduces this to a known label.
-    with get_db() as db:
-        row = db.execute("SELECT state_json FROM growth WHERE student_id=?", (user["id"],)).fetchone()
-    direction = json.loads(row[0]).get("direction", "") if row else ""
-    return await generate_poster(user["id"], direction, request.style)
+    # Only the saved route and a preset style affect the provider prompt.
+    return await generate_poster(user["id"], _poster_direction(user["id"]), request.style)
 
 
 @app.put("/api/profile")
