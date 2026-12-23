@@ -1,7 +1,7 @@
 .market-page{max-width:1060px}
 .market-page .panel{margin-bottom:20px}
 .market-page .panel p{margin-top:8px}
-.market-filters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.market-filters{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
 .market-filters label{min-width:0}
 .market-sample{background:linear-gradient(135deg,#fff 55%,#f2f6ff)}
 .market-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:12px 0}
@@ -10,8 +10,15 @@
 .market-metrics dd{font-size:22px;font-weight:650;color:#164e9d;font-variant-numeric:tabular-nums;margin:2px 0 0}
 .market-method summary{color:#23599d;font-weight:600;padding-top:9px}
 .market-method p{color:var(--muted);font-size:14px}
-.market-empty{background:#f1f6fe;border-radius:10px;padding:10px 12px;color:#456080}
+.market-coverage,.market-actions{display:flex;align-items:center;flex-wrap:wrap;gap:8px 16px}
+.market-coverage{font-size:14px;color:#385d88}
+.market-coverage span{border-radius:7px;background:#edf4ff;padding:4px 8px}
+.market-note{font-size:14px}
+.market-empty{background:#f1f6fe;border-radius:10px;padding:12px;margin-top:12px;color:#456080}
+.market-page .market-empty p{margin:0 0 8px}
+.market-actions :is(button,a){min-height:44px}
 .market-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.market-skill-heading{margin:18px 0 0;font-size:16px}
 .market-ranking,.market-source-list{list-style:none;margin:12px 0 0;padding:0}
 .market-ranking li+li{margin-top:8px}
 .market-ranking li>div,.market-source-list li,.market-ratio{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
@@ -25,7 +32,7 @@
 @media(max-width:650px){
  .market-pair{grid-template-columns:1fr;gap:0}
  .market-filters{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
- .market-filters label:last-child{grid-column:1/-1}
+ .market-filters select{font-size:14px;padding-inline:10px 14px}
  .market-metrics{gap:6px}
  .market-metrics>div{padding:8px}
  .market-metrics dd{font-size:19px}

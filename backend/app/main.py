@@ -1508,12 +1508,14 @@ def market(
     days: Literal["7", "30", "90"] = "30",
     city: str = "",
     recruitment: Literal["", "internship", "graduate"] = "",
+    scope: Literal["public", "verified"] = "public",
     _=Depends(current_user),
 ):
     if len(city) > 40:
         raise HTTPException(422, "城市名称最多 40 字")
     with get_db() as db:
-        return public_market(db, days=int(days), city=city.strip(), recruitment=recruitment)
+        return public_market(db, days=int(days), city=city.strip(), recruitment=recruitment,
+                             include_synced=scope == "public")
 
 
 @app.get("/api/classes/{cid}/market")
