@@ -235,19 +235,6 @@ export function InterviewPage() {
       action={error && <button className="secondary-button" onClick={() => { setError(''); setAttempt(attempt + 1) }}>重试</button>} />}
 
     {interviews && <div className="interview-flow">
-      {historyOpen && <section className="panel interview-history-panel">
-        <div className="panel-header"><h2 className="section-title">历史面试</h2><span className="muted">共 {interviews.length} 场</span></div>
-        {!interviews.length && <p className="muted">还没有面试记录。</p>}
-        <div className="history-grid">{interviews.map(interview => <button type="button" key={interview.id} disabled={!!busy}
-          className={'history-card ' + (selectedId === interview.id ? 'selected' : '')} onClick={() => selectHistory(interview)}>
-          <Icon name="interview" size={21}/>
-          <div><strong>{jobs.find(job => job.id === interview.job_id)?.title || '通用面试'}</strong>
-            <span>{dateLabel(interview.updated_at)} · {interview.mode||'综合面试'} · {interview.status === 'finished' ? reportTitle(interview.report) : interview.status === 'active' ? '进行中' : '待生成复盘'}</span>
-          </div>
-          <Icon name="next" size={16}/>
-        </button>)}</div>
-      </section>}
-
       {!selected&&<section className="panel interview-setup">
         <h2 className="section-title">准备面试</h2>
         <div className="setup-form">
@@ -354,6 +341,19 @@ export function InterviewPage() {
             return lines?.length ? <div key={field}><strong>{title}</strong><ul>{lines.map((item,i) => <li key={i}>{item}</li>)}</ul></div> : null
           })}
         </section>}
+      </section>}
+
+      {historyOpen && <section className="panel interview-history-panel">
+        <div className="panel-header"><h2 className="section-title">历史面试</h2><span className="muted">共 {interviews.length} 场</span></div>
+        {!interviews.length && <p className="muted">还没有面试记录。</p>}
+        <div className="history-grid">{interviews.map(interview => <button type="button" key={interview.id} disabled={!!busy}
+          className={'history-card ' + (selectedId === interview.id ? 'selected' : '')} onClick={() => selectHistory(interview)}>
+          <Icon name="interview" size={21}/>
+          <div><strong>{jobs.find(job => job.id === interview.job_id)?.title || '通用面试'}</strong>
+            <span>{dateLabel(interview.updated_at)} · {interview.mode||'综合面试'} · {interview.status === 'finished' ? reportTitle(interview.report) : interview.status === 'active' ? '进行中' : '待生成复盘'}</span>
+          </div>
+          <Icon name="next" size={16}/>
+        </button>)}</div>
       </section>}
     </div>}
   </div>
